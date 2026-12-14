@@ -121,7 +121,11 @@ test("a store past a thousand items pages, keeping the sort", async ({
   await expect(buyer.locator("[data-tile]")).toHaveCount(1000);
 
   await pages.getByRole("link", { name: "Next" }).click();
-  await expect(buyer).toHaveURL(new RegExp(`/${slug}\\?sort=name&page=2$`));
+  // The URL changes once the next page is rendered: a full 1,000-tile page,
+  // which on a busy CI runner overran the default 5 s (flaky since #72).
+  await expect(buyer).toHaveURL(new RegExp(`/${slug}\\?sort=name&page=2$`), {
+    timeout: 20_000,
+  });
   await expect(pages).toContainText(
     `1,001 to ${total.toLocaleString("en-US")}`,
   );
