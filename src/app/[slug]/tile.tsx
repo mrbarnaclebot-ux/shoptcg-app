@@ -295,7 +295,9 @@ function PriceBlock({
       <span className="font-display num flex items-baseline gap-1 leading-[0.9] font-extrabold">
         <span className="text-[0.8125rem] font-bold tracking-wide text-muted-foreground">
           {unit}
-        </span>{" "}
+        </span>
+        {/* "LKR 91,598" and "A$ 404" read as words; "$2" stays one. */}
+        {unit.length > 1 && " "}
         <span className={amount.length > 7 ? "text-xl" : "text-2xl"}>
           {amount}
         </span>

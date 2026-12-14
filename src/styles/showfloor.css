@@ -487,27 +487,21 @@
       animation: lamp-breathe 2.4s ease-in-out 1.5s infinite;
     }
   }
+  /* The off frames show the unlit sign, not a faded one, so the word keeps
+     its contrast at every frame. */
   @keyframes sign-on {
-    0% {
-      opacity: 0.3;
-      text-shadow: none;
-    }
-    10% {
-      opacity: 1;
-    }
-    18% {
-      opacity: 0.35;
-      text-shadow: none;
-    }
-    26% {
-      opacity: 1;
-    }
+    0%,
+    18%,
     34% {
-      opacity: 0.55;
+      color: var(--muted-foreground);
+      text-shadow: none;
+      box-shadow: inset 0 0 0 1px var(--border-strong);
     }
+    10%,
+    26%,
     44%,
     100% {
-      opacity: 1;
+      color: var(--success);
     }
   }
   @keyframes lamp-breathe {
