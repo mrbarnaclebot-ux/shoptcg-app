@@ -62,3 +62,8 @@ next-env.d.ts
 drizzle.base.config.tmp.ts
 .base-migrations/
 results.sarif
+
+# local tooling output
+graphify-out/
+.court/
+.playwright-mcp/

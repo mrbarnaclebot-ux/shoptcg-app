@@ -5,7 +5,7 @@ import { ViewTransition, type CSSProperties } from "react";
 import { FadeImage } from "@/components/fade-image";
 import { Stamp } from "@/components/stamp";
 import { TapeHatch } from "@/components/tape-hatch";
-import { formatAlt, usdTag } from "@/lib/fx";
+import { pricePair, splitUnit } from "@/lib/fx";
 import { isCardArt } from "@/lib/pricing/images";
 import { gradeLabel, LANGUAGE_LABEL } from "@/lib/format";
 import type { PublicItem } from "@/lib/storefront";
@@ -45,14 +45,17 @@ export function metaLine(
   return where ? `${where}. ${grade}` : grade;
 }
 
-/** "3 left", "Last one", the hold line, or "Sold out". Short fits a tile's one line. */
+/** "8 left", "Only 3 left", "Last one", the hold line, or "Sold out". Short fits a tile's one line. */
 export function stockLine(it: PublicItem, short = false) {
   if (!it.qty) return "Sold out";
   if (!it.available)
     return short
       ? `On hold, about ${it.holdMin ?? 1} min`
       : `On hold. Back in about ${it.holdMin ?? 1} min if not sold.`;
-  return it.available === 1 ? "Last one" : `${it.available} left`;
+  if (it.available === 1) return "Last one";
+  return it.available <= 3
+    ? `Only ${it.available} left`
+    : `${it.available} left`;
 }
 
 type ArtItem = Pick<
@@ -149,6 +152,7 @@ export function Tile(props: {
   it: PublicItem;
   slug: string;
   currency: string | null;
+  rate: number | null;
   canAdd: boolean;
   /** "Ask at the table" or "Ask the seller", for an unpriced item. */
   askPrice: string;
@@ -159,6 +163,7 @@ export function Tile(props: {
   const { it } = props;
   const soldOut = !it.qty;
   const onHold = !soldOut && !it.available;
+  const scarce = !soldOut && !onHold && it.available <= 3;
   const art = (
     <Art
       it={it}
@@ -172,6 +177,11 @@ export function Tile(props: {
         <Stamp className="absolute bottom-2 left-2 bg-bg">
           {it.underPct}% under market
         </Stamp>
+      )}
+      {it.isNew && !soldOut && (
+        <span className="absolute top-1.5 right-1.5 bg-brand px-1.5 py-0.5 text-xs font-bold tracking-wide text-on-brand uppercase">
+          New
+        </span>
       )}
       <LinkPending />
     </Art>
@@ -224,6 +234,7 @@ export function Tile(props: {
           <PriceBlock
             it={it}
             currency={props.currency}
+            rate={props.rate}
             askPrice={props.askPrice}
           />
         )}
@@ -244,15 +255,19 @@ export function Tile(props: {
             />
           ))}
       </div>
+      {/* Few left is worth a glance: lamp-coloured with a dot; plenty stays quiet. */}
       <p
         className={cn(
-          "mt-1.5 truncate text-xs",
-          it.available === 1 && !onHold
-            ? "font-semibold text-text"
-            : "text-muted-foreground",
-          soldOut && "text-muted-foreground",
+          "mt-1.5 flex items-center gap-1.5 truncate text-xs",
+          scarce ? "font-semibold text-brand-text" : "text-muted-foreground",
         )}
       >
+        {scarce && (
+          <span
+            aria-hidden
+            className="size-1.5 shrink-0 rounded-full bg-current"
+          />
+        )}
         {stockLine(it, true)}
       </p>
     </article>
@@ -262,26 +277,35 @@ export function Tile(props: {
 function PriceBlock({
   it,
   currency,
+  rate,
   askPrice,
 }: {
   it: PublicItem;
   currency: string | null;
+  rate: number | null;
   askPrice: string;
 }) {
   if (it.price === null)
     return <span className="text-sm font-semibold">{askPrice}</span>;
+  const { main, sub } = pricePair(it.price, currency, rate);
+  const [unit, amount] = splitUnit(main);
   return (
-    <span className="flex flex-col">
-      <span className="font-display num text-2xl leading-[0.9] font-extrabold">
-        {usdTag(it.price)}
+    <span className="flex min-w-0 flex-col">
+      {/* The unit sits small, so "LKR 1,250,000" still fits beside the add button. */}
+      <span className="font-display num flex items-baseline gap-1 leading-[0.9] font-extrabold">
+        <span className="text-[0.8125rem] font-bold tracking-wide text-muted-foreground">
+          {unit}
+        </span>
+        {/* "LKR 91,598" and "A$ 404" read as words; "$2" stays one. */}
+        {unit.length > 1 && " "}
+        <span className={amount.length > 7 ? "text-xl" : "text-2xl"}>
+          {amount}
+        </span>
       </span>
-      {currency && it.alt !== null && (
+      {sub && (
         // One line: wrapped, it overflowed the h-14 row into the set line.
         <span className="num mt-1 text-xs whitespace-nowrap text-muted-foreground">
-          <abbr title="approximately" className="no-underline">
-            ≈
-          </abbr>{" "}
-          {formatAlt(currency, it.alt)}
+          {sub}
         </span>
       )}
     </span>

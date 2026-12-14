@@ -90,6 +90,7 @@ export function Controls(props: { slug: string; f: PublicFilter }) {
       {/* On phones the row scrolls; the fade says there is more to the right. */}
       <nav
         aria-label="Filters"
+        data-browse-nav
         className="-mx-4 mt-2.5 flex items-center gap-1.5 overflow-x-auto pr-8 pl-4 [mask-image:linear-gradient(to_right,#000_calc(100%_-_2rem),transparent)] [scrollbar-width:none] md:mx-0 md:px-0 md:[mask-image:none] lg:mt-0"
       >
         {TYPES.map(([type, label]) => (

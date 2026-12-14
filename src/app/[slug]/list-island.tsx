@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Stepper } from "@/components/stepper";
 import { basketTag, DEVICE_ID } from "@/lib/basket-tag";
-import { usdTag } from "@/lib/fx";
+import { pricePair } from "@/lib/fx";
 
 // The buyer's list lives on this phone only, per store, for 24 hours
 // (SCREENS 7). It is the one client island on the public pages.
@@ -318,7 +318,16 @@ export function CopyButton(props: { text: string; label: string }) {
 }
 
 /** Paper stub pinned to the bottom once the list has something on it. */
-export function ListBar({ slug }: { slug: string }) {
+export function ListBar({
+  slug,
+  currency,
+  rate,
+}: {
+  slug: string;
+  /** The buyer's currency, which leads the total as it leads every tile. */
+  currency: string | null;
+  rate: number | null;
+}) {
   const lines = useLines(slug);
   // The same tag the seller sees on this list, so they can match it to you.
   const tag = useSyncExternalStore(
@@ -344,7 +353,8 @@ export function ListBar({ slug }: { slug: string }) {
             key={n}
             className="cart-bump font-display num inline-block text-[1.625rem] leading-none font-extrabold"
           >
-            {n} {n === 1 ? "item" : "items"}, {usdTag(total)}
+            {n} {n === 1 ? "item" : "items"},{" "}
+            {pricePair(total, currency, rate).main}
           </span>
         </p>
         <Link

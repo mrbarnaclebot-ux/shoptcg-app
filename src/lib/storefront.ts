@@ -84,6 +84,8 @@ export type PublicFilter = {
   page?: number;
 };
 
+const NEW_MS = 7 * 24 * 60 * 60 * 1000;
+
 function toPublic(s: PublicStore, held: Held) {
   return (r: StockRow) => {
     const price = vendorPrice(
@@ -116,6 +118,8 @@ function toPublic(s: PublicStore, held: Held) {
       alt: altPrice(price, s.fxRate),
       underPct: underMarket(price, r.market),
       qty: r.qty,
+      // Listed in the last week: the tile flags it, the header counts them.
+      isNew: +r.createdAt > Date.now() - NEW_MS,
       available: Math.max(0, r.qty - (hold?.qty ?? 0)),
       // Whole minutes until the hold lapses, at least 1; null when not held.
       holdMin: hold
@@ -157,15 +161,23 @@ export async function listPublicStock(
 export const countPublicStock = (db: Db, s: PublicStore, f: PublicFilter) =>
   countStock(db, s.id, stockFilter(f));
 
-/** Header numbers: active items and the newest market price date. */
+/** Header numbers: active items, those listed this week, and the newest market price date. */
 export async function storeSummary(db: Db, storeId: string) {
   const active = and(
     eq(listing.storeId, storeId),
     eq(listing.active, true),
     isNull(listing.removedAt),
   );
-  const [[{ items }], [{ updatedOn }]] = await Promise.all([
-    db.select({ items: count() }).from(listing).where(active),
+  const [[{ items, fresh }], [{ updatedOn }]] = await Promise.all([
+    db
+      .select({
+        items: count(),
+        fresh: count(
+          sql`case when ${listing.createdAt} > now() - interval '7 days' and ${listing.qty} > 0 then 1 end`,
+        ),
+      })
+      .from(listing)
+      .where(active),
     db
       .select({ updatedOn: max(pricePoint.date) })
       .from(pricePoint)
@@ -176,7 +188,7 @@ export async function storeSummary(db: Db, storeId: string) {
         ),
       ),
   ]);
-  return { items, updatedOn };
+  return { items, fresh, updatedOn };
 }
 
 export const UUID =

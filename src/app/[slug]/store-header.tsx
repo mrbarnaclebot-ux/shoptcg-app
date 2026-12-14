@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import Link from "next/link";
 import { RefreshAt } from "@/components/refresh-at";
 import { TableNumber } from "@/components/table-number";
@@ -29,76 +30,155 @@ export function NotVending({ store }: { store: PublicStore }) {
 export function StoreHeader(props: {
   store: PublicStore;
   items?: number;
+  /** In-stock items listed this week. */
+  fresh?: number;
   updatedOn?: string | null;
 }) {
   const { store } = props;
-  // A store with no images keeps exactly the header it always had.
-  const art = Boolean(store.bannerUrl || store.avatarUrl);
   return (
-    <>
+    <header>
       {store.bannerUrl && (
-        // Edge to edge on a phone. Already 1500 x 500 WebP, so no optimiser pass.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={store.bannerUrl}
-          alt=""
-          width={1500}
-          height={500}
-          fetchPriority="high"
-          className={`-mx-4 block aspect-[3/1] w-[calc(100%+2rem)] max-w-none bg-surface object-cover md:mx-0 md:mt-6 md:w-full lg:aspect-[4/1] ${store.state === "off" ? "grayscale" : ""}`}
-        />
+        <div
+          className={cn(
+            "relative -mx-4 aspect-[3/1] overflow-hidden bg-surface md:mx-0 md:mt-6 lg:aspect-[4/1]",
+            store.state === "off" && "grayscale",
+          )}
+        >
+          {/* Banners are stored 3:1, so the wider desktop frame shows the whole
+              banner and lets a blurred copy of it fill the sides. Already 1500 x
+              500 WebP, so no optimiser pass. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={store.bannerUrl}
+            alt=""
+            aria-hidden
+            className="absolute inset-0 hidden size-full scale-125 object-cover opacity-70 blur-3xl lg:block"
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={store.bannerUrl}
+            alt=""
+            width={1500}
+            height={500}
+            fetchPriority="high"
+            // At 4:1 the 3:1 banner spans the middle 75%: its edges feather
+            // into the blurred copy instead of meeting it in a seam.
+            className="relative size-full object-cover lg:object-contain lg:[mask-image:linear-gradient(to_right,transparent_12.5%,#000_21%,#000_79%,transparent_87.5%)]"
+          />
+          {/* Fades into the page, so the profile picture sits on one surface. */}
+          <span
+            aria-hidden
+            className="absolute inset-x-0 bottom-0 h-2/5 bg-linear-to-t from-bg to-transparent"
+          />
+          <OpenSign
+            store={store}
+            className="absolute top-3 right-3 md:top-4 md:right-4"
+          />
+        </div>
       )}
-      {store.avatarUrl && (
-        // A square print on paper stock, set two degrees off true like the stamps.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={store.avatarUrl}
-          alt=""
-          width={400}
-          height={400}
-          className={`relative z-[1] size-[72px] -rotate-2 border-4 border-[var(--paper)] bg-surface object-cover lg:size-28 ${store.bannerUrl ? "-mt-9 ml-1 lg:-mt-14" : "mt-6 md:mt-10"}`}
-        />
-      )}
-      <StoreTitle {...props} tight={art} />
-    </>
+      <StoreTitle {...props} />
+    </header>
   );
 }
 
 function StoreTitle(props: {
   store: PublicStore;
   items?: number;
+  fresh?: number;
   updatedOn?: string | null;
-  tight: boolean;
 }) {
   const { store } = props;
+  const banner = Boolean(store.bannerUrl);
+  const table = store.tableLabel && modeCopy(store.sellingMode).showTable;
   return (
-    <header
-      className={`grid grid-cols-[1fr_auto] items-start gap-x-4 gap-y-2 pb-4 ${props.tight ? "pt-4" : "pt-6 md:pt-10"}`}
+    <div
+      className={cn(
+        "grid items-end gap-x-4 gap-y-3 pb-5",
+        store.avatarUrl
+          ? "grid-cols-[auto_minmax(0,1fr)_auto]"
+          : "grid-cols-[minmax(0,1fr)_auto]",
+        banner ? "pt-0" : "pt-6 md:pt-10",
+      )}
     >
-      <h1 className="font-display text-3xl font-black text-balance md:text-[4rem]">
-        {store.name}
-      </h1>
-      {store.tableLabel && modeCopy(store.sellingMode).showTable && (
-        <TableNumber
-          label="Table"
-          value={store.tableLabel}
-          className="row-span-2"
+      {store.avatarUrl && (
+        // Square and level, cut out of the banner by a ring of page colour.
+        // Stored at 400 px already, so no optimiser pass.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={store.avatarUrl}
+          alt=""
+          width={400}
+          height={400}
+          className={cn(
+            "relative z-[1] size-20 border-[3px] border-bg bg-surface object-cover shadow-[0_10px_30px_-10px_oklch(0_0_0/0.7)] lg:size-28",
+            banner && "-mt-10 lg:-mt-14",
+          )}
         />
       )}
-      {/* Under the name, never beside it: a long name squeezed it to one word a line. */}
-      <p className="col-start-1 text-sm leading-snug text-muted-foreground">
-        <Status store={store} />
+      <h1 className="pb-1 font-display text-3xl font-black text-balance md:text-5xl lg:text-[4rem]">
+        {store.name}
+      </h1>
+      {table && <TableNumber label="Table" value={store.tableLabel!} />}
+      <p className="col-span-full flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm leading-snug text-muted-foreground">
+        {/* With a banner the sign hangs on it; without one it leads this line. */}
+        {!banner && <OpenSign store={store} className="mr-1" />}
         {props.items !== undefined && (
+          <span>
+            <span className="num font-semibold text-text">{props.items}</span>{" "}
+            {props.items === 1 ? "item" : "items"}
+          </span>
+        )}
+        {!!props.fresh && (
           <>
-            <span aria-hidden> · </span>
-            <span className="num">{props.items}</span>{" "}
-            {props.items === 1 ? "item" : "items"}.
-            {props.updatedOn &&
-              ` Prices updated ${shortDate(props.updatedOn)}.`}
+            <span aria-hidden>·</span>
+            <Link
+              href={`/${store.slug}?sort=new`}
+              scroll={false}
+              className="font-semibold text-brand-text underline decoration-brand/50 underline-offset-4 hover:decoration-brand"
+            >
+              <span className="num">{props.fresh}</span> new this week
+            </Link>
+          </>
+        )}
+        {props.updatedOn && (
+          <>
+            <span aria-hidden>·</span>
+            <span>Prices updated {shortDate(props.updatedOn)}</span>
+          </>
+        )}
+        {/* The converted prices are ≈: say at which rate. */}
+        {props.items !== undefined && store.secondCurrency && store.fxRate && (
+          <>
+            <span aria-hidden>·</span>
+            <span>
+              <span className="num">
+                {store.secondCurrency} {store.fxRate.toLocaleString("en-US")}
+              </span>{" "}
+              to US$1
+            </span>
           </>
         )}
       </p>
-    </header>
+    </div>
+  );
+}
+
+/** The stall's sign: lit when open, flickering on once like a tube; dark otherwise. */
+function OpenSign({
+  store,
+  className,
+}: {
+  store: PublicStore;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn("open-sign", className)}
+      data-lit={store.isOpen || undefined}
+    >
+      <span aria-hidden className="open-sign-dot" />
+      {STATUS[store.state]}
+    </span>
   );
 }
 

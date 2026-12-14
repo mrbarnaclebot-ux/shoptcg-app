@@ -438,6 +438,79 @@
     }
   }
 
+  /*
+    The stall's sign. Lit: success-green with a soft glow, flickering on once
+    like a tube warming up, then the dot breathes. Dark: an outlined plate.
+    Frosted so it reads over any banner.
+  */
+  .open-sign {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 11px 6px 10px;
+    font: 800 0.8125rem/1 var(--font-display);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+    background: color-mix(in oklch, var(--bg) 70%, transparent);
+    backdrop-filter: blur(10px);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+  }
+  @media (min-width: 64rem) {
+    .open-sign {
+      gap: 10px;
+      padding: 9px 14px 8px 12px;
+      font-size: 0.9375rem;
+    }
+  }
+  .open-sign-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .open-sign[data-lit] {
+    color: var(--success);
+    text-shadow: 0 0 12px color-mix(in oklch, var(--success) 65%, transparent);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--success) 55%, transparent),
+      0 0 28px -8px color-mix(in oklch, var(--success) 70%, transparent);
+  }
+  .open-sign[data-lit] .open-sign-dot {
+    box-shadow: 0 0 8px currentColor;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .open-sign[data-lit] {
+      animation: sign-on 1.1s steps(1, end) 250ms both;
+    }
+    .open-sign[data-lit] .open-sign-dot {
+      animation: lamp-breathe 2.4s ease-in-out 1.5s infinite;
+    }
+  }
+  /* The off frames show the unlit sign, not a faded one, so the word keeps
+     its contrast at every frame. */
+  @keyframes sign-on {
+    0%,
+    18%,
+    34% {
+      color: var(--muted-foreground);
+      text-shadow: none;
+      box-shadow: inset 0 0 0 1px var(--border-strong);
+    }
+    10%,
+    26%,
+    44%,
+    100% {
+      color: var(--success);
+    }
+  }
+  @keyframes lamp-breathe {
+    50% {
+      opacity: 0.45;
+      box-shadow: 0 0 2px currentColor;
+    }
+  }
+
   /* Tile art growing into the item page's art (React <ViewTransition>). */
   ::view-transition-group(.morph) {
     animation-duration: 380ms;
@@ -451,4 +524,38 @@
       filter: blur(3px);
     }
   }
+}
+
+/*
+  Browsing the stock (browse.tsx). A tapped chip lights at once, before the
+  server answers; the grid it will replace dims and stops taking taps, then
+  the new one settles back to full strength.
+  Unlayered on purpose: it must beat the chips' own Tailwind utilities.
+*/
+[data-browse-nav]:has([data-going]) [aria-current="true"]:not([data-going]) {
+  background: transparent;
+  color: var(--muted-foreground);
+  font-weight: 500;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+[data-browse-nav] [data-going] {
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+  box-shadow: none;
+}
+[data-browse-nav] a {
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+[data-browse-grid] {
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+[data-browsing] [data-browse-grid] {
+  opacity: 0.45;
+  pointer-events: none;
+  /* Only after a beat, so a quick answer never flashes. */
+  transition-delay: 120ms;
 }
