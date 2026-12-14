@@ -140,7 +140,7 @@ test("a vendor runs a whole show", async ({ page, browser }) => {
     await a.goto(`/${slug}?src=sign`);
     // 8 seeded tiles (one listing is hidden), the custom item and 3 imported.
     await expect(stock(a)).toHaveCount(12);
-    await expect(tile(a, "Charizard ex")).toContainText("approx. A$404");
+    await expect(tile(a, "Charizard ex")).toContainText("≈ A$404");
     await expect(tile(a, "Charizard ex")).toContainText("10% under market");
     await check(a, "store");
 

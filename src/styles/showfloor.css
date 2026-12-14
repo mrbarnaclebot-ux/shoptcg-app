@@ -417,6 +417,27 @@
     }
   }
 
+  /*
+    A menu grows out of the corner it hangs from. A keyframe on [open]:
+    a closed <details> hides its content without display:none, so
+    @starting-style never fires there. Closing is instant, so there is
+    no exit to interrupt.
+  */
+  .pop-from-top-right {
+    transform-origin: top right;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    details[open] > .pop-from-top-right {
+      animation: pop-in var(--dur-base) var(--ease-out-expo);
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.96);
+    }
+  }
+
   /* Tile art growing into the item page's art (React <ViewTransition>). */
   ::view-transition-group(.morph) {
     animation-duration: 380ms;

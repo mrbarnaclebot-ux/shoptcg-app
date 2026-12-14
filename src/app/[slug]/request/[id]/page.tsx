@@ -17,6 +17,7 @@ import { saleForRequest } from "@/lib/sales";
 import { modeCopy } from "@/lib/selling-mode";
 import { UUID } from "@/lib/storefront";
 import { goneText } from "@/lib/toast";
+import { orderMessage, waLink } from "@/lib/whatsapp";
 import { CopyButton } from "../../list-island";
 import { storeOr404 } from "../../store-lookup";
 import {
@@ -130,7 +131,15 @@ export default async function RequestPage({
             <Checkout r={r} />
             {r.whatsapp && (
               <a
-                href={whatsappHref(r.whatsapp, store.name, r.code, r.payWith)}
+                href={waLink(
+                  r.whatsapp,
+                  orderMessage(
+                    store.name,
+                    r.code,
+                    r.lines,
+                    r.payWith === "transfer",
+                  ),
+                )}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`${lineButton} mt-4`}
@@ -245,20 +254,6 @@ function Checkout({
       )}
     </div>
   );
-}
-
-/** wa.me with a first message that names the order, so the seller can find it. */
-function whatsappHref(
-  number: string,
-  storeName: string,
-  code: string,
-  payWith: string | null,
-) {
-  const text =
-    payWith === "transfer"
-      ? `Hi ${storeName}, I've paid for order ${code} by bank transfer. Here is the slip:`
-      : `Hi ${storeName}, about my order ${code}:`;
-  return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
 }
 
 function Ended(props: { title: string; sub: string; action: ReactNode }) {

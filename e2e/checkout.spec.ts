@@ -81,7 +81,11 @@ test("an online buyer picks delivery and bank transfer, then sees where to pay",
     .getByRole("link", { name: "Message the seller on WhatsApp" })
     .getAttribute("href");
   expect(wa).toMatch(/^https:\/\/wa\.me\/94771234567\?text=/);
-  expect(decodeURIComponent(wa!)).toContain(`order ${code} by bank transfer`);
+  // Code, items and total, so the seller can answer without the dashboard.
+  const text = decodeURIComponent(wa!);
+  expect(text).toContain(`about my order ${code}:`);
+  expect(text).toMatch(/\nTotal \$[\d,.]+\n/);
+  expect(text).toContain("I've paid by bank transfer.");
 
   // The seller sees where to send it and who to call, with transfer picked.
   await page.goto("/dashboard");

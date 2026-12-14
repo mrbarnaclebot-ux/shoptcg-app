@@ -344,8 +344,8 @@ function CheckoutFields(props: {
           aria-describedby="whatsapp-hint whatsapp-error"
         />
         <p id="whatsapp-hint" className="text-sm text-muted-foreground">
-          Buyers get a button on their order to message you, for example to send
-          the transfer slip.
+          Buyers can message you from each item page to ask about it, and from
+          their order, with the items and total filled in.
         </p>
         <Err id="whatsapp-error" msg={e.whatsapp} />
       </div>

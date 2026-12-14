@@ -19,9 +19,12 @@ type Status = "idle" | "loading" | "more" | "done";
 type Problem = SearchFailure | "offline" | "failed";
 
 // The cached answer is cheap, so it comes quickly; the provider is asked
-// only once typing has paused a while longer, since each ask costs a lookup.
+// only once typing has stopped, since each ask costs a lookup. 450 ms fired
+// between words ("charizard", pause, "199"), so one card cost two or three.
 const CACHED_MS = 150;
-const FRESH_MS = 450;
+const FRESH_MS = 1_000;
+// "ch" asks the provider for ten cards nobody wants.
+const FRESH_MIN = 3;
 const SKELETONS = 3;
 
 const ONLY_CACHED = "so only cards already in the catalog show.";
@@ -44,6 +47,7 @@ async function post(body: object, signal: AbortSignal) {
   return (await res.json()) as {
     items?: SearchItem[];
     answered?: boolean;
+    exact?: boolean;
     failure?: SearchFailure;
     limit?: number;
   };
@@ -53,26 +57,41 @@ function useCatalogSearch() {
   const [items, setItems] = useState<SearchItem[]>([]);
   const [problem, setProblem] = useState<Problem>();
   const [status, setStatus] = useState<Status>("idle");
+  // The cache had the exact card, so the provider wasn't asked.
+  const [canAsk, setCanAsk] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const latest = useRef(0);
   const abort = useRef<AbortController>(undefined);
-  const run = async (query: string, kind: Kind, language: Lang) => {
+  /** `ask`: skip the cache and its shortcuts, straight to the provider. */
+  const run = async (
+    query: string,
+    kind: Kind,
+    language: Lang,
+    ask = false,
+  ) => {
     const id = ++latest.current;
     abort.current?.abort();
     const ctl = (abort.current = new AbortController());
     // A slower earlier search must not overwrite a newer one.
     const stale = () => id !== latest.current;
-    setStatus("loading");
+    setStatus(ask ? "more" : "loading");
     setProblem(undefined);
+    setCanAsk(false);
     const body = { query, kind, language };
     try {
-      const cached = await post({ ...body, phase: "cached" }, ctl.signal);
-      if (stale()) return;
-      setItems(cached.items ?? []);
-      if (cached.answered) return setStatus("done");
-      setStatus("more");
-      await new Promise((r) => setTimeout(r, FRESH_MS - CACHED_MS));
-      if (stale()) return;
+      if (!ask) {
+        const cached = await post({ ...body, phase: "cached" }, ctl.signal);
+        if (stale()) return;
+        setItems(cached.items ?? []);
+        if (cached.answered) return setStatus("done");
+        if (cached.exact || query.trim().length < FRESH_MIN) {
+          setCanAsk(true);
+          return setStatus("done");
+        }
+        setStatus("more");
+        await new Promise((r) => setTimeout(r, FRESH_MS - CACHED_MS));
+        if (stale()) return;
+      }
       const fresh = await post({ ...body, phase: "fresh" }, ctl.signal);
       if (stale()) return;
       if (fresh.failure) setProblem(fresh.failure);
@@ -88,6 +107,7 @@ function useCatalogSearch() {
     clearTimeout(timer.current);
     // Any keystroke retires the search in flight.
     latest.current++;
+    setCanAsk(false);
     if (query.trim().length < 2) {
       abort.current?.abort();
       setStatus("idle");
@@ -99,7 +119,7 @@ function useCatalogSearch() {
     setStatus((s) => (s === "idle" ? "loading" : s));
     timer.current = setTimeout(() => run(query, kind, language), CACHED_MS);
   };
-  return { items, problem, status, run, schedule };
+  return { items, problem, status, canAsk, run, schedule };
 }
 
 // The last Type, Language and Condition picked, so a vendor listing JP
@@ -228,6 +248,7 @@ export function CatalogSearch(props: {
         {...search}
         onPick={pick}
         onRetry={() => search.run(query, kind, language)}
+        onAsk={() => search.run(query, kind, language, true)}
       />
     </div>
   );
@@ -237,8 +258,10 @@ function Results(props: {
   items: SearchItem[];
   problem?: Problem;
   status: Status;
+  canAsk: boolean;
   onPick: (item: SearchItem) => void;
   onRetry: () => void;
+  onAsk: () => void;
 }) {
   const { items, problem, status } = props;
   if (status === "idle") return null;
@@ -295,6 +318,15 @@ function Results(props: {
             </li>
           ))}
         </ul>
+      )}
+      {props.canAsk && status === "done" && (
+        <button
+          type="button"
+          onClick={props.onAsk}
+          className="min-h-11 self-start font-semibold underline decoration-brand decoration-[1.5px] underline-offset-[5px]"
+        >
+          Not the one? Look up more cards
+        </button>
       )}
     </div>
   );

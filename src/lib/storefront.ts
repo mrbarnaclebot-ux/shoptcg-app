@@ -56,6 +56,10 @@ export async function getPublicStore(db: Db, slug: string) {
       acceptCash: store.acceptCash,
       acceptTransfer: store.acceptTransfer,
       checkoutNote: store.checkoutNote,
+      // Online sales are settled in WhatsApp; a table store talks in person.
+      whatsapp: sql<
+        string | null
+      >`case when ${store.sellingMode} = 'online' then ${store.whatsapp} end`,
     })
     .from(store)
     .where(eq(store.slug, slug));
@@ -102,6 +106,8 @@ function toPublic(s: PublicStore, held: Held) {
       grade: r.grade,
       imageUrl: safeImageUrl(r.imageUrl) ?? ownPhotoUrl(r.imageUrl),
       market: r.market,
+      // A played single's market is this share of it; buyers compare with it.
+      nmMarket: r.nmMarket,
       // The day that market price is from.
       asOf: r.asOf,
       // Played singles are priced off Near Mint; the chart scales by this.

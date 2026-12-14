@@ -6,9 +6,10 @@ import { scale, trend, type Point } from "./chart-scale";
 
 const W = 320;
 const H = 160;
-// Whole dollars once the range is wide enough that cents are noise.
+// Whole dollars once the range is wide enough that cents are noise
+// ("$150.43" reads as machine output; a reader wants "$150").
 const tick = (v: number, range: number) =>
-  range >= 10 ? usdTag(Math.round(v)) : usd(v);
+  range >= 3 ? usdTag(Math.round(v)) : usd(v);
 
 const ICON = { up: ArrowUpRight, down: ArrowDownRight, flat: ArrowRight };
 
@@ -119,7 +120,8 @@ export function PriceChart(props: {
               aria-hidden
               className="w-5 border-t-2 border-dashed border-brand"
             />
-            This table {usdTag(price)}
+            {/* Online stores have no table. */}
+            Seller&apos;s price {usdTag(price)}
           </span>
         )}
       </figcaption>

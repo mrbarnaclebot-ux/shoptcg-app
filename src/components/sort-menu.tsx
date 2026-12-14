@@ -16,7 +16,7 @@ export function SortMenu(props: {
           className="size-4 transition-transform group-open:rotate-180"
         />
       </summary>
-      <ul className="paper absolute right-0 z-10 mt-1 w-52 py-1 shadow-[0_12px_24px_oklch(0_0_0/0.5)]">
+      <ul className="paper pop-from-top-right absolute right-0 z-10 mt-1 w-52 py-1 shadow-[0_12px_24px_oklch(0_0_0/0.5)]">
         {props.options.map((o) => (
           <li key={o.label}>
             <Link
