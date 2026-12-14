@@ -31,8 +31,9 @@ import {
 const LIMIT = 10;
 // A trailing card number, optionally with the set total: "199", "199/165", "TG05", "SV107/SV122".
 const NUMBER = /^([a-z]{0,3}\d+)(?:\/([a-z]{0,3}\d+))?$/i;
-// Provider calls (cache misses) each signed-in user may cause per hour.
-export const MISSES_PER_HOUR = 30;
+// Provider calls (cache misses) each signed-in user may cause per hour. A
+// search bills 10 credits; 100 an hour is 1,000 of the plan's 20,000 a day.
+export const MISSES_PER_HOUR = 100;
 const QUERY_TTL_MS = 10 * 60_000;
 // The provider's answer to each whole query (catalog row ids, maybe none), so
 // a repeat costs no provider call and no throttle wait.
@@ -320,6 +321,8 @@ async function askProvider(
  * The add flow's first, instant answer: cached rows, merged with the
  * provider's recent answer to this query if there is one. `answered` says
  * that answer exists, so asking the provider again would add nothing.
+ * `exact` says the box has a card number and a cached row has that number and
+ * every word, so the provider isn't asked unless the vendor wants more.
  */
 export async function searchCached(
   db: Db,
@@ -327,13 +330,15 @@ export async function searchCached(
   opts: SearchOpts,
   providerName = defaultProvider().name,
 ) {
-  if (!words(text).length) return { items: [], answered: true };
+  if (!words(text).length) return { items: [], answered: true, exact: false };
   const o = asRaw(opts);
   const seen = recentAnswer(providerName, o, text);
   const local = await searchLocal(db, providerName, text, o);
   return {
     items: mergeRows(text, local, seen ? await byIds(db, seen) : []),
     answered: Boolean(seen),
+    // searchLocal already requires every word, so rank 0 adds the number.
+    exact: !seen && local.some((r) => rank(r, text) === 0),
   };
 }
 

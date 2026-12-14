@@ -22,7 +22,7 @@ import { stockMeta, usd } from "@/lib/format";
 import { vendorPrice } from "@/lib/vendor-price";
 
 /** Bumped when the buyer consent wording or the Terms change; /terms shows it as the date. */
-export const TERMS_VERSION = "2026-11-19";
+export const TERMS_VERSION = "2026-12-13";
 /** A table hold: the vendor's own table sale and test requests use it. */
 export const HOLD_MS = MODE_HOLD_MS.table;
 export const MAX_LINES = 30;

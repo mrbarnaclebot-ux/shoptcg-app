@@ -33,7 +33,8 @@ export default function TermsPage() {
               Vendors: your email address and password, used to sign you in.
               Passwords are stored only as a one-way hash. An online store can
               add bank details, which buyers who pay by transfer see, and a
-              WhatsApp number, which buyers see on their order.
+              WhatsApp number, which buyers can message from your item pages and
+              their order.
             </li>
             <li>
               Asking for an invite: your name, email and what you tell us about

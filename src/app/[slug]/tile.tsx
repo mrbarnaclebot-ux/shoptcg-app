@@ -104,7 +104,11 @@ export function Art(props: {
         />
       ) : (
         // No photo: an empty case well that still says which card it is.
-        <span className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 p-3 text-center shadow-[inset_0_0_0_1px_var(--border)]">
+        // Hidden from screen readers: the name and set line already say it.
+        <span
+          aria-hidden
+          className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 p-3 text-center shadow-[inset_0_0_0_1px_var(--border)]"
+        >
           <span
             className={cn(
               "font-display num text-[2rem] leading-none font-black text-muted-foreground",
@@ -199,17 +203,20 @@ export function Tile(props: {
         ) : (
           art
         )}
-        {/* Two lines kept whether the name needs them or not. */}
-        <h2
-          lang={HTML_LANG[it.language]}
-          className="mt-2 line-clamp-2 h-[2lh] text-[0.96875rem] leading-tight font-semibold group-hover:underline"
-        >
-          {it.name}
-        </h2>
+        {/* Room for a two-line name, kept below the set line so a short
+            name's set still sits right under it and the row stays level. */}
+        <div className="mt-2 h-[calc(2lh+1.225rem)] text-[0.96875rem] leading-tight">
+          <h2
+            lang={HTML_LANG[it.language]}
+            className="line-clamp-2 font-semibold group-hover:underline"
+          >
+            {it.name}
+          </h2>
+          <span className="num mt-0.5 block truncate text-xs text-muted-foreground">
+            {metaLine(it)}
+          </span>
+        </div>
       </Link>
-      <p className="num mt-0.5 truncate text-xs text-muted-foreground">
-        {metaLine(it)}
-      </p>
       <div className="mt-2 flex h-14 items-end justify-between gap-2">
         {soldOut ? (
           <span />
@@ -269,22 +276,36 @@ function PriceBlock({
         {usdTag(it.price)}
       </span>
       {currency && it.alt !== null && (
-        <span className="num mt-1 text-xs text-muted-foreground">
-          approx. {formatAlt(currency, it.alt)}
+        // One line: wrapped, it overflowed the h-14 row into the set line.
+        <span className="num mt-1 text-xs whitespace-nowrap text-muted-foreground">
+          <abbr title="approximately" className="no-underline">
+            ≈
+          </abbr>{" "}
+          {formatAlt(currency, it.alt)}
         </span>
       )}
     </span>
   );
 }
 
-/** Same box as a tile so the grid does not jump when stock streams in. */
+/**
+ * Same box as a tile so the grid does not jump when stock streams in: each
+ * row keeps the tile's own height (two name lines, meta, price row, stock).
+ */
 export function TileSkeleton() {
   return (
     <div aria-hidden className="flex flex-col">
       <span className="skeleton block aspect-[63/88]" />
-      <span className="mt-3 block h-4 w-3/4 bg-surface" />
-      <span className="mt-2 block h-3 w-1/2 bg-surface" />
-      <span className="mt-3 block h-8 w-16 bg-surface" />
+      <span className="mt-2 block h-[calc(2lh+1.225rem)] text-[0.96875rem] leading-tight">
+        <span className="block h-4 w-3/4 bg-surface" />
+        <span className="mt-1.5 block h-3 w-1/2 bg-surface" />
+      </span>
+      <span className="mt-2 flex h-14 items-end">
+        <span className="block h-8 w-16 bg-surface" />
+      </span>
+      <span className="mt-1.5 flex h-[1.1rem] items-center">
+        <span className="block h-3 w-1/3 bg-surface" />
+      </span>
     </div>
   );
 }

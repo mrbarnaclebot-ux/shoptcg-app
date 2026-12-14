@@ -1,3 +1,5 @@
+import { cn } from "cn";
+import { MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -21,6 +23,8 @@ import { NotVending, SellerLine } from "../../store-header";
 import { storeOr404 } from "../../store-lookup";
 import { Art, HTML_LANG, metaLine, stockLine } from "../../tile";
 import { CONDITION_NAME, CONDITION_NOTE } from "@/lib/condition";
+import { appUrl } from "@/lib/deployed";
+import { askMessage, waLink } from "@/lib/whatsapp";
 import { PriceChart } from "./price-chart";
 import { priceHistory, salesHistory } from "./price-history";
 
@@ -174,10 +178,23 @@ function Details({ item, store }: { item: PublicItem; store: PublicStore }) {
       {item.market !== null && (
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
           <span>
-            Market{" "}
+            {/* A played single's market is a share of Near Mint: say so. */}
+            {item.conditionPct !== 100 && item.condition
+              ? `${item.condition} market `
+              : "Market "}
             <span className="num font-semibold text-text">
               {usdTag(item.market)}
             </span>
+            {item.conditionPct !== 100 && item.nmMarket !== null && (
+              <>
+                {" "}
+                (Near Mint{" "}
+                <span className="num font-semibold text-text">
+                  {usdTag(item.nmMarket)}
+                </span>
+                )
+              </>
+            )}
             {item.asOf && (
               <span className="text-sm">
                 {" "}
@@ -207,7 +224,27 @@ function Details({ item, store }: { item: PublicItem; store: PublicStore }) {
           </Fragment>
         ))}
       </dl>
-      <ShareItem title={`${item.name} - ${store.name}`} />
+      <div className="flex flex-wrap items-center gap-x-6">
+        <ShareItem title={`${item.name} - ${store.name}`} />
+        {store.whatsapp && item.qty > 0 && (
+          <a
+            href={waLink(
+              store.whatsapp,
+              askMessage(
+                store.name,
+                item,
+                `${appUrl().origin}/${store.slug}/item/${item.id}`,
+              ),
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center gap-2 font-semibold underline decoration-brand decoration-[1.5px] underline-offset-[5px]"
+          >
+            <MessageCircle aria-hidden className="size-5" />
+            Ask on WhatsApp
+          </a>
+        )}
+      </div>
     </div>
   );
 }
@@ -301,6 +338,8 @@ async function Chart(props: {
   );
 }
 
+const SALES_FIRST = 4;
+
 /** Recent market sales: what copies of this card actually sold for. */
 async function Sales({ id, item }: { id: string; item: PublicItem }) {
   const today = new Date().toISOString().slice(0, 10);
@@ -311,7 +350,10 @@ async function Sales({ id, item }: { id: string; item: PublicItem }) {
       ? `${gradeLabel(item)} copies on ${SOURCE.graded}. Price is the day's average sale.`
       : `Near Mint copies on ${SOURCE.raw}. Price is the day's market price.`;
   return (
-    <section aria-labelledby="sales" className="flex flex-col gap-3">
+    <section
+      aria-labelledby="sales"
+      className="group/sales flex flex-col gap-3"
+    >
       <h2 id="sales" className="text-lg font-semibold">
         Recent sales
       </h2>
@@ -331,8 +373,15 @@ async function Sales({ id, item }: { id: string; item: PublicItem }) {
           </tr>
         </thead>
         <tbody>
-          {days.map((d) => (
-            <tr key={d.date} className="border-t border-border">
+          {days.map((d, i) => (
+            <tr
+              key={d.date}
+              className={cn(
+                "border-t border-border",
+                i >= SALES_FIRST &&
+                  "hidden group-has-[details[open]]/sales:table-row",
+              )}
+            >
               <td className="py-2">{saleDate(d.date)}</td>
               <td className="py-2 text-right">{d.sales}</td>
               <td className="py-2 text-right">{usd(d.market)}</td>
@@ -340,6 +389,18 @@ async function Sales({ id, item }: { id: string; item: PublicItem }) {
           ))}
         </tbody>
       </table>
+      {/* The latest few answer "what does it go for"; the rest on request. */}
+      {days.length > SALES_FIRST && (
+        <details className="group">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center font-semibold underline decoration-brand decoration-[1.5px] underline-offset-[5px] [&::-webkit-details-marker]:hidden">
+            <span className="group-open:hidden">
+              Show {days.length - SALES_FIRST} earlier{" "}
+              {days.length - SALES_FIRST === 1 ? "day" : "days"}
+            </span>
+            <span className="hidden group-open:inline">Show fewer</span>
+          </summary>
+        </details>
+      )}
     </section>
   );
 }

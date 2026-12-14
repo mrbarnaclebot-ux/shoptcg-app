@@ -85,11 +85,12 @@ function StoreTitle(props: {
           className="row-span-2"
         />
       )}
-      <p className="text-sm leading-snug text-muted-foreground">
+      {/* Under the name, never beside it: a long name squeezed it to one word a line. */}
+      <p className="col-start-1 text-sm leading-snug text-muted-foreground">
         <Status store={store} />
         {props.items !== undefined && (
           <>
-            <br />
+            <span aria-hidden> · </span>
             <span className="num">{props.items}</span>{" "}
             {props.items === 1 ? "item" : "items"}.
             {props.updatedOn &&

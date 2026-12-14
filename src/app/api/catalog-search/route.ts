@@ -35,8 +35,12 @@ export async function POST(req: Request) {
   const { query, phase, ...opts } = parsed.data;
   const db = getDb();
   if (phase === "cached") {
-    const { items, answered } = await searchCached(db, query, opts);
-    return Response.json({ items: await withMarket(db, items), answered });
+    const { items, answered, exact } = await searchCached(db, query, opts);
+    return Response.json({
+      items: await withMarket(db, items),
+      answered,
+      exact,
+    });
   }
   try {
     const items = await searchFresh(

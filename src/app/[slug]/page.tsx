@@ -105,7 +105,8 @@ export default async function StorePage({
       <Suspense fallback={<GridSkeleton />}>
         <Grid store={store} f={f} />
       </Suspense>
-      <footer className="mt-10 border-t border-border pt-4 pb-32 text-xs text-muted-foreground">
+      {/* Clear of the fixed cart bar, which grows by the home-bar inset. */}
+      <footer className="mt-10 border-t border-border pt-4 pb-[calc(8rem+env(safe-area-inset-bottom))] text-xs text-muted-foreground">
         Prices are this seller&apos;s asking prices. Market prices from public
         sales data, updated daily.{" "}
         <Link href="/terms" className="underline underline-offset-2">

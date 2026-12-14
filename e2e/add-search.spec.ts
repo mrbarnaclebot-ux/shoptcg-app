@@ -38,6 +38,10 @@ test("cached cards show at once, then the provider's are merged in", async ({
   await box.fill("base set charizard 4");
   await expect(result(page, /^Charizard Base Set #4/)).toBeVisible();
   await expect(page.getByText(/^1 card\./)).toBeVisible();
+  // The cache had that exact number, so no lookup was spent; one is on offer.
+  await expect(
+    page.getByRole("button", { name: "Not the one? Look up more cards" }),
+  ).toBeVisible();
   await box.press("Enter");
   await expect(page.getByRole("heading", { name: "Charizard" })).toBeVisible();
   await page.getByRole("button", { name: "Add to stock" }).click();

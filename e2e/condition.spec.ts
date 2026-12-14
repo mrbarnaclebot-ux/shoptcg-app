@@ -40,5 +40,8 @@ test("played cards follow the store's share of Near Mint, and items show recent 
   const sales = buyer.getByRole("region", { name: "Recent sales" });
   await expect(sales).toContainText("Near Mint copies on TCGplayer");
   // Seeded: 1 to 3 copies a day over the last week; days with none are left out.
+  // The latest four show; the rest wait behind a disclosure.
+  await expect(sales.getByRole("row")).toHaveCount(1 + 4);
+  await sales.getByText("Show 1 earlier day", { exact: true }).click();
   await expect(sales.getByRole("row")).toHaveCount(1 + 5);
 });

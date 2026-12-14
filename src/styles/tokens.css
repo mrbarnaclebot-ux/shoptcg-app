@@ -190,11 +190,19 @@
     color: var(--text);
     font-family: var(--font-sans);
     -webkit-text-size-adjust: 100%;
+    /* Safari drops kerning on small text unless asked; prices are small text. */
+    font-kerning: normal;
   }
   h1,
   h2,
   h3 {
     text-wrap: balance;
+  }
+  /* No one-word last lines in running text. */
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
   }
   /* Big Shoulders ships an optical-size axis; pin the poster cut. */
   .font-display {

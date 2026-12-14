@@ -303,6 +303,16 @@ describe("two-phase search", () => {
     expect(provider.search).toHaveBeenCalledTimes(1);
   });
 
+  it("calls a cached card with the typed number exact, so the provider can wait", async () => {
+    await upsertHits(db, [card("15", "Ralts ex"), card("16", "Ralts ex")]);
+    const exact = await searchCached(db, "ralts ex 15", opts, "two");
+    expect(exact.exact).toBe(true);
+    expect(exact.items[0].number).toBe("15");
+    // No number typed, or no cached card has it: the provider is still asked.
+    expect((await searchCached(db, "ralts ex", opts, "two")).exact).toBe(false);
+    expect((await searchCached(db, "ralts 99", opts, "two")).exact).toBe(false);
+  });
+
   it("keeps the cached answer when the hourly limit is reached", async () => {
     await upsertHits(db, [card("20", "Kirlia")]);
     const provider = { ...fakeProvider([]), name: "two" };

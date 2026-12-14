@@ -44,7 +44,7 @@ test("a buyer browses, filters and opens an item", async ({
   await expect(count(buyer)).toHaveCount(8);
   const zard = buyer.locator("article").filter({ hasText: "Charizard ex" });
   await expect(zard).toContainText("$265.50");
-  await expect(zard).toContainText("approx. A$404");
+  await expect(zard).toContainText("≈ A$404");
   await expect(zard).toContainText("10% under market");
 
   // Sold out sorts last and shows no price; hidden stock never appears.
