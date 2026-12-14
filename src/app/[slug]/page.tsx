@@ -14,6 +14,7 @@ import {
   type PublicFilter,
   type PublicStore,
 } from "@/lib/storefront";
+import { Browse } from "./browse";
 import { Controls, StoreSort } from "./controls";
 import { ListBar, RememberStore } from "./list-island";
 import { filterHref, parseFilter } from "./params";
@@ -101,10 +102,15 @@ export default async function StorePage({
           </span>
         </Link>
       )}
-      <Controls slug={store.slug} f={f} />
-      <Suspense fallback={<GridSkeleton />}>
-        <Grid store={store} f={f} />
-      </Suspense>
+      <Browse>
+        <Controls slug={store.slug} f={f} />
+        {/* No view transition on a filter change: a page holds up to 1,000
+            tiles, each named for the item-page morph, and pairing them all
+            stalled the swap. Browse dims the old grid and it settles back. */}
+        <Suspense fallback={<GridSkeleton />}>
+          <Grid store={store} f={f} />
+        </Suspense>
+      </Browse>
       {/* Clear of the fixed cart bar, which grows by the home-bar inset. */}
       <footer className="mt-10 border-t border-border pt-4 pb-[calc(8rem+env(safe-area-inset-bottom))] text-xs text-muted-foreground">
         Prices are this seller&apos;s asking prices. Market prices from public
@@ -113,7 +119,13 @@ export default async function StorePage({
           Terms
         </Link>
       </footer>
-      {store.isOpen && <ListBar slug={store.slug} />}
+      {store.isOpen && (
+        <ListBar
+          slug={store.slug}
+          currency={store.secondCurrency}
+          rate={store.fxRate}
+        />
+      )}
       <RememberStore slug={store.slug} href={filterHref(store.slug, f)} />
     </main>
   );
@@ -143,7 +155,7 @@ async function Grid({ store, f }: { store: PublicStore; f: PublicFilter }) {
   const filtered = Boolean(f.type || f.langs?.length || f.q || f.page);
   if (!items.length) return <Empty store={store} f={f} filtered={filtered} />;
   return (
-    <section aria-label="Stock">
+    <section aria-label="Stock" data-browse-grid>
       <div className="flex items-center justify-between py-2 text-sm text-muted-foreground">
         <p>
           <span className="num font-semibold text-text">
@@ -160,6 +172,7 @@ async function Grid({ store, f }: { store: PublicStore; f: PublicFilter }) {
             it={it}
             slug={store.slug}
             currency={store.secondCurrency}
+            rate={store.fxRate}
             canAdd={store.isOpen}
             askPrice={modeCopy(store.sellingMode).askPrice}
             // One row on desktop, two on phones: the art above the fold.
@@ -188,7 +201,12 @@ function Pages(props: { slug: string; f: PublicFilter; total: number }) {
   const n = (v: number) => v.toLocaleString("en-US");
   const to = (p: number) => filterHref(props.slug, { ...f, page: p });
   return (
-    <nav aria-label="Pages" className="mt-10 flex flex-wrap items-center gap-3">
+    // data-plain: Browse leaves these as ordinary links (see browse.tsx).
+    <nav
+      aria-label="Pages"
+      data-plain
+      className="mt-10 flex flex-wrap items-center gap-3"
+    >
       <p className="num mr-auto text-muted-foreground">
         {n((page - 1) * PAGE_ROWS + 1)} to{" "}
         {n(Math.min(total, page * PAGE_ROWS))} of {n(total)}

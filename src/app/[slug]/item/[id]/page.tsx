@@ -9,7 +9,7 @@ import { RefreshAt } from "@/components/refresh-at";
 import { Stamp } from "@/components/stamp";
 import { getDb } from "@/db";
 import { modeCopy } from "@/lib/selling-mode";
-import { formatAlt, usdTag } from "@/lib/fx";
+import { pricePair, usdTag } from "@/lib/fx";
 import { gradeLabel, shortDate, usd } from "@/lib/format";
 import {
   getPublicItem,
@@ -153,6 +153,10 @@ export default async function ItemPage({
 }
 
 function Details({ item, store }: { item: PublicItem; store: PublicStore }) {
+  const tag =
+    item.price === null
+      ? null
+      : pricePair(item.price, store.secondCurrency, store.fxRate);
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -164,15 +168,12 @@ function Details({ item, store }: { item: PublicItem; store: PublicStore }) {
         </h1>
         <p className="num mt-2 text-muted-foreground">{metaLine(item)}</p>
       </div>
-      {item.qty > 0 && item.price !== null && (
+      {item.qty > 0 && tag && (
+        // The buyer's currency leads, as on the tiles; USD is the small print.
         <HangTag
           className="self-start"
-          price={usdTag(item.price)}
-          sub={
-            store.secondCurrency && item.alt !== null
-              ? `approx. ${formatAlt(store.secondCurrency, item.alt)}`
-              : undefined
-          }
+          price={tag.main}
+          sub={tag.sub ?? undefined}
         />
       )}
       {item.market !== null && (

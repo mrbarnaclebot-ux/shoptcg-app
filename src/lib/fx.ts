@@ -28,3 +28,25 @@ const tagFmt = new Intl.NumberFormat("en-US", {
  */
 export const usdTag = (n: number) =>
   Math.round(n * 100) % 100 === 0 ? tagFmt.format(n) : usd(n);
+
+/**
+ * A price as the buyer reads it. A seller's second currency is their buyers'
+ * own (LKR for a Colombo store), so it leads; USD, what prices are set in,
+ * follows in small print. Without one, USD alone. The converted figure is
+ * marked ≈: it rides on a rate the seller typed, and the USD is the price.
+ */
+export function pricePair(
+  usd: number,
+  code: string | null,
+  rate: number | null,
+) {
+  const alt = code ? altPrice(usd, rate) : null;
+  if (!code || alt === null) return { main: usdTag(usd), sub: null };
+  return { main: `≈ ${formatAlt(code, alt)}`, sub: `US${usdTag(usd)}` };
+}
+
+/** "LKR 50,725" -> ["LKR", "50,725"], so the unit can sit small beside the number. */
+export function splitUnit(tag: string): [string, string] {
+  const m = tag.match(/^(\D*?)\s*([\d.,]+)$/);
+  return m ? [m[1], m[2]] : ["", tag];
+}

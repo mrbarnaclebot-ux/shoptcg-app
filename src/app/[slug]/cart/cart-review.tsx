@@ -299,13 +299,16 @@ export function CartReview(props: {
       <div>
         <p className="flex items-baseline justify-between font-semibold">
           {copy.cartTotal}
+          {/* The buyer's currency leads, as on the tiles; USD is the small print. */}
           <span className="font-display num text-[2rem] leading-none font-extrabold">
-            {usdTag(total)}
+            {store.currency && alt !== null
+              ? `≈ ${formatAlt(store.currency, alt)}`
+              : usdTag(total)}
           </span>
         </p>
         {store.currency && alt !== null && (
           <p className="num text-right text-sm text-muted-foreground">
-            approx. {formatAlt(store.currency, alt)}
+            US{usdTag(total)}
           </p>
         )}
         <p className="mt-1 text-sm text-muted-foreground">{copy.adjust}</p>

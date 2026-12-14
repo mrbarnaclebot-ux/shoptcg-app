@@ -136,6 +136,8 @@ describe("summary and history", () => {
   it("counts active items and finds the newest price date", async () => {
     expect(await storeSummary(db, s.id)).toEqual({
       items: 3,
+      // All seeded just now; the sold-out one isn't worth pointing buyers to.
+      fresh: 2,
       updatedOn: "2026-11-08",
     });
   });
