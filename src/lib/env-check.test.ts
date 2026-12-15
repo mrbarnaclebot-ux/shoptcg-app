@@ -7,6 +7,7 @@ const ok = {
   RESEND_API_KEY: "r",
   DATABASE_URL: "postgres://x",
   PPT_API_KEY: "k",
+  OPENROUTER_API_KEY: "k",
   VAPID_PUBLIC_KEY: "a",
   VAPID_PRIVATE_KEY: "b",
   VAPID_SUBJECT: "mailto:o@example.test",

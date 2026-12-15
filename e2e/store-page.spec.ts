@@ -76,10 +76,22 @@ test("a buyer browses, filters and opens an item", async ({
   await expect(count(shared)).toHaveCount(2);
 
   await buyer.goto(`/${slug}`);
-  await buyer.getByLabel("Search name or number").fill("199");
-  await buyer.getByLabel("Search name or number").press("Enter");
+  // Typing alone searches: no Enter, and the grid follows.
+  await buyer.getByLabel("Search name or number").pressSequentially("199");
   await expect(buyer).toHaveURL(/q=199/);
   await expect(count(buyer)).toHaveCount(1);
+  await buyer.getByLabel("Search name or number").fill("");
+  await expect(buyer).not.toHaveURL(/q=/);
+  await expect(count(buyer)).toHaveCount(8);
+  // The buyer's own visit is counted, once the ping lands.
+  await expect(async () => {
+    await buyer.reload();
+    await expect(buyer.getByText(/^\d+ visitors? today$/)).toBeVisible({
+      timeout: 1000,
+    });
+  }).toPass();
+  if (process.env.SHOTS)
+    await buyer.screenshot({ path: "test-results/store-page.png" });
 
   await buyer.goto(`/${slug}/item/${ids.zard}`);
   await expect(

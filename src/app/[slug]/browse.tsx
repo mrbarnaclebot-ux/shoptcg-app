@@ -22,10 +22,14 @@ export function Browse({ children }: { children: React.ReactNode }) {
 
   // Two frames first: a prefetched filter starts rendering at once and held
   // the main thread for about a second, so the lit chip never got painted.
-  const go = (url: URL) =>
+  const go = (url: URL, replace = false) =>
     requestAnimationFrame(() =>
       requestAnimationFrame(() =>
-        start(() => router.push(url.pathname + url.search, { scroll: false })),
+        start(() =>
+          router[replace ? "replace" : "push"](url.pathname + url.search, {
+            scroll: false,
+          }),
+        ),
       ),
     );
 
@@ -52,9 +56,12 @@ export function Browse({ children }: { children: React.ReactNode }) {
         const url = new URL(form.action);
         if (form.method !== "get" || !sameView(url)) return;
         e.preventDefault();
+        // Typing (search-input.tsx) replaces the entry; Enter adds one.
+        const typed = "typed" in form.dataset;
+        delete form.dataset.typed;
         for (const [k, v] of new FormData(form))
-          if (typeof v === "string" && v) url.searchParams.append(k, v);
-        go(url);
+          if (typeof v === "string" && v.trim()) url.searchParams.append(k, v);
+        go(url, typed);
       }}
     >
       {children}

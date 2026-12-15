@@ -53,6 +53,10 @@ export function checkEnv(env: Env) {
   }
   if (!env.PPT_API_KEY)
     warnings.push("PPT_API_KEY unset: catalog search falls back to TCGdex");
+  if (!env.OPENROUTER_API_KEY)
+    warnings.push(
+      "OPENROUTER_API_KEY unset: weekly notes and Ask the guide are off",
+    );
   if (isDeployed(env))
     for (const k of TEST_ONLY)
       if (env[k]) errors.push(`${k} must never be set on a deployed service`);

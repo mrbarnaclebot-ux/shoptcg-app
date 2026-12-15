@@ -20,8 +20,10 @@ import { ListBar, RememberStore } from "./list-island";
 import { filterHref, parseFilter } from "./params";
 import { SentStub } from "./sent-stub";
 import { storeOr404 } from "./store-lookup";
-import { NotVending, StoreHeader } from "./store-header";
+import { NotVending, StoreFooter, StoreHeader } from "./store-header";
 import { Tile, TileSkeleton } from "./tile";
+import { VisitorCount } from "./visitor-count";
+import { TimeZoneCookie } from "../dashboard/time-zone-cookie";
 
 // The store lookup runs before any Suspense boundary so an unknown slug is a
 // real 404 (streaming would have committed a 200). That blocks the shell on
@@ -64,7 +66,18 @@ export default async function StorePage({
   ]);
   return (
     <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-4 md:px-6 lg:px-8">
-      <StoreHeader store={store} {...summary} />
+      <StoreHeader
+        store={store}
+        {...summary}
+        visitors={
+          <Suspense fallback={null}>
+            <VisitorCount storeId={store.id} />
+          </Suspense>
+        }
+      />
+      {/* "Visitors today" is the viewer's day from their next load on; no
+          refresh, which would cut off a buyer's first tap. */}
+      <TimeZoneCookie refresh={false} />
       {/* A closed page polls so a reopening shows within a minute; an open one waits for its timer. */}
       <RefreshAt
         inMs={store.changesInMs}
@@ -112,13 +125,10 @@ export default async function StorePage({
         </Suspense>
       </Browse>
       {/* Clear of the fixed cart bar, which grows by the home-bar inset. */}
-      <footer className="mt-10 border-t border-border pt-4 pb-[calc(8rem+env(safe-area-inset-bottom))] text-xs text-muted-foreground">
-        Prices are this seller&apos;s asking prices. Market prices from public
-        sales data, updated daily.{" "}
-        <Link href="/terms" className="underline underline-offset-2">
-          Terms
-        </Link>
-      </footer>
+      <StoreFooter
+        store={store}
+        className="pb-[calc(8rem+env(safe-area-inset-bottom))]"
+      />
       {store.isOpen && (
         <ListBar
           slug={store.slug}
