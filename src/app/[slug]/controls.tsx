@@ -6,6 +6,7 @@ import { SortMenu } from "@/components/sort-menu";
 import type { PublicFilter, Sort } from "@/lib/storefront";
 import { LinkPending } from "./link-pending";
 import { filterHref, SORT_LABEL } from "./params";
+import { SearchInput } from "./search-input";
 
 const TYPES = [
   [undefined, "All"],
@@ -67,16 +68,7 @@ export function Controls(props: { slug: string; f: PublicFilter }) {
           <input key={l} type="hidden" name="lang" value={l} />
         ))}
         {f.sort && <input type="hidden" name="sort" value={f.sort} />}
-        <input
-          type="search"
-          name="q"
-          defaultValue={f.q}
-          maxLength={60}
-          enterKeyHint="search"
-          placeholder="Search name or number"
-          aria-label="Search name or number"
-          className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
-        />
+        <SearchInput defaultValue={f.q} />
         {f.q && (
           <Link
             href={filterHref(slug, { ...f, q: undefined })}

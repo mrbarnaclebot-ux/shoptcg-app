@@ -2,7 +2,9 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  date,
   index,
+  jsonb,
   integer,
   numeric,
   pgTable,
@@ -277,4 +279,24 @@ export const till = pgTable(
       sql`(${t.closedAt} is null) = (${t.counted} is null) and (${t.counted} is null) = (${t.expected} is null)`,
     ),
   ],
+);
+
+export type WeeklyNoteBody = { headline: string; points: string[] };
+
+// A short write-up of one week (Monday to Sunday, in the seller's zone), shown
+// on the dashboard. The figures come from SQL; a model only words them
+// (src/lib/weekly-note.ts). Kept, so a week is written once.
+export const weeklyNote = pgTable(
+  "weekly_note",
+  {
+    storeId: uuid("store_id")
+      .notNull()
+      .references(() => store.id, { onDelete: "cascade" }),
+    weekStart: date("week_start").notNull(),
+    body: jsonb("body").$type<WeeklyNoteBody>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.storeId, t.weekStart] })],
 );

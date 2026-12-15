@@ -22,6 +22,17 @@ function subscribe(onChange: () => void) {
  * the session check then confirms or corrects it.
  */
 export function SellerLink({ className }: { className?: string }) {
+  const signedIn = useSignedIn();
+  // Either way it opens /dashboard; signed out, the proxy sends it to /login.
+  return (
+    <Link href="/dashboard" className={className}>
+      {signedIn ? "Dashboard" : "Seller sign in"}
+    </Link>
+  );
+}
+
+/** Whether a seller is signed in, from the last answer, then the session check. */
+export function useSignedIn() {
   const signedIn = useSyncExternalStore(
     subscribe,
     () => localStorage.getItem(KEY) === "1",
@@ -39,10 +50,5 @@ export function SellerLink({ className }: { className?: string }) {
       .catch(() => {});
     return () => ac.abort();
   }, []);
-  // Either way it opens /dashboard; signed out, the proxy sends it to /login.
-  return (
-    <Link href="/dashboard" className={className}>
-      {signedIn ? "Dashboard" : "Seller sign in"}
-    </Link>
-  );
+  return signedIn;
 }

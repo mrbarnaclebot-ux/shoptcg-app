@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 /** Tells the server the seller's zone, so "today" is their day and a move follows them. */
-export function TimeZoneCookie() {
+export function TimeZoneCookie({ refresh = true }: { refresh?: boolean }) {
   const router = useRouter();
   useEffect(() => {
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -12,7 +12,7 @@ export function TimeZoneCookie() {
     const changed = !document.cookie.split("; ").includes(tz);
     document.cookie = `${tz}; path=/; max-age=31536000; samesite=lax`;
     // This render used the old zone. Runs once a mount, so it can't loop.
-    if (changed) router.refresh();
-  }, [router]);
+    if (changed && refresh) router.refresh();
+  }, [router, refresh]);
   return null;
 }

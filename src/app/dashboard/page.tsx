@@ -25,6 +25,7 @@ import { StoreControl } from "./store-control";
 import { Floor } from "./requests/floor";
 import { RequestQueue } from "./requests/queue";
 import { StoreCreated } from "./store-created";
+import { WeeklyNote } from "./weekly-note";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -111,6 +112,11 @@ async function Dashboard({
         <div className="order-3 lg:order-none">
           <Floor slug={store.slug} />
         </div>
+        <Suspense fallback={null}>
+          <div className="order-5 empty:hidden lg:order-none">
+            <WeeklyNote store={store} />
+          </div>
+        </Suspense>
         {!store.tipsDismissedAt && (
           <div className="order-5 lg:order-none">
             <GettingStarted store={store} />

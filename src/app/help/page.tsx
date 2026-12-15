@@ -19,6 +19,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { bento } from "@/components/bento";
 import { PublicFooter, PublicHeader } from "@/components/public-chrome";
+import { AskGuide } from "./ask-guide";
 
 export const metadata: Metadata = {
   title: "Help",
@@ -185,6 +186,7 @@ export default function HelpPage() {
         <article
           className={`mt-10 text-muted-foreground lg:mt-0 [&_h2]:scroll-mt-6 [&_h2]:border-t-[1.5px] [&_h2]:border-text [&_h2]:pt-3 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-foreground lg:[&_h2]:border-t-0 lg:[&_h2]:pt-0 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 ${bento}`}
         >
+          <AskGuide />
           <Section id="start" wide shots={["tips"]}>
             <ol>
               <li>

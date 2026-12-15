@@ -84,6 +84,20 @@ export async function syncBasket(
   return JSON.stringify(old?.lines) !== JSON.stringify(lines);
 }
 
+/** Distinct devices on the store page since midnight in `timeZone`: the public counter. */
+export async function visitorsToday(db: Db, storeId: string, timeZone: string) {
+  const [{ n }] = await db
+    .select({ n: sql<number>`count(distinct ${visit.deviceId})::int` })
+    .from(visit)
+    .where(
+      and(
+        eq(visit.storeId, storeId),
+        sql`${visit.lastSeen} >= ${dayStart(timeZone)}`,
+      ),
+    );
+  return n;
+}
+
 export type FloorBasket = {
   tag: string;
   /** False once the buyer's page stopped pinging: they left or locked the phone. */

@@ -4,6 +4,7 @@ import { RefreshAt } from "@/components/refresh-at";
 import { TableNumber } from "@/components/table-number";
 import { shortDate } from "@/lib/format";
 import { modeCopy } from "@/lib/selling-mode";
+import { waLink } from "@/lib/whatsapp";
 import type { PublicStore } from "@/lib/storefront";
 
 const STATUS = { open: "Open", paused: "Paused", off: "Not vending" } as const;
@@ -18,11 +19,7 @@ export function NotVending({ store }: { store: PublicStore }) {
         {store.name} isn&apos;t vending right now.{" "}
         {modeCopy(store.sellingMode).notVending}
       </p>
-      <footer className="mt-auto border-t border-border pt-4 pb-16 text-xs text-muted-foreground">
-        <Link href="/terms" className="underline underline-offset-2">
-          Terms
-        </Link>
-      </footer>
+      <StoreFooter store={store} className="mt-auto pb-16" />
     </main>
   );
 }
@@ -33,6 +30,8 @@ export function StoreHeader(props: {
   /** In-stock items listed this week. */
   fresh?: number;
   updatedOn?: string | null;
+  /** The visitor plate, set beside the open sign. */
+  visitors?: React.ReactNode;
 }) {
   const { store } = props;
   return (
@@ -70,10 +69,10 @@ export function StoreHeader(props: {
             aria-hidden
             className="absolute inset-x-0 bottom-0 h-2/5 bg-linear-to-t from-bg to-transparent"
           />
-          <OpenSign
-            store={store}
-            className="absolute top-3 right-3 md:top-4 md:right-4"
-          />
+          <div className="absolute top-3 right-3 flex flex-wrap justify-end gap-2 md:top-4 md:right-4">
+            {props.visitors}
+            <OpenSign store={store} />
+          </div>
         </div>
       )}
       <StoreTitle {...props} />
@@ -86,6 +85,7 @@ function StoreTitle(props: {
   items?: number;
   fresh?: number;
   updatedOn?: string | null;
+  visitors?: React.ReactNode;
 }) {
   const { store } = props;
   const banner = Boolean(store.bannerUrl);
@@ -122,6 +122,7 @@ function StoreTitle(props: {
       <p className="col-span-full flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm leading-snug text-muted-foreground">
         {/* With a banner the sign hangs on it; without one it leads this line. */}
         {!banner && <OpenSign store={store} className="mr-1" />}
+        {!banner && props.visitors}
         {props.items !== undefined && (
           <span>
             <span className="num font-semibold text-text">{props.items}</span>{" "}
@@ -215,5 +216,64 @@ export function SellerLine({ store }: { store: PublicStore }) {
         <span className="num font-semibold text-text">Table {table}</span>
       )}
     </p>
+  );
+}
+
+/** The page's foot: whose prices these are, how to reach the seller, and whose site this is. */
+export function StoreFooter(props: { store: PublicStore; className?: string }) {
+  const { store } = props;
+  const link =
+    "underline decoration-border-strong underline-offset-4 hover:text-text hover:decoration-current";
+  return (
+    <footer
+      className={cn("mt-16 border-t border-border pt-8", props.className)}
+    >
+      <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
+        <div className="max-w-[56ch]">
+          <p className="font-display text-xl font-extrabold break-words">
+            {store.name}
+          </p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Prices are this seller&apos;s asking prices. Market prices come from
+            public sales data and update daily.
+          </p>
+        </div>
+        <nav
+          aria-label="Store links"
+          className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold"
+        >
+          {store.whatsapp && (
+            <a
+              href={waLink(
+                store.whatsapp,
+                `Hi ${store.name}, I found your store on tcgmart.app.`,
+              )}
+              target="_blank"
+              rel="noreferrer"
+              className={link}
+            >
+              Message on WhatsApp
+            </a>
+          )}
+          <a href="#top" className={link}>
+            Back to top
+          </a>
+          <Link href="/terms" className={link}>
+            Terms
+          </Link>
+        </nav>
+      </div>
+      <p className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-xs text-muted-foreground">
+        <span>
+          A store on{" "}
+          <Link href="/" className="font-display font-extrabold text-text">
+            tcgmart<span className="text-brand">.</span>app
+          </Link>
+        </span>
+        <Link href="/" className={link}>
+          Sell your cards here
+        </Link>
+      </p>
+    </footer>
   );
 }
