@@ -1408,13 +1408,6 @@
     translate: 0 27px;
   }
 }
-@keyframes collector-pop {
-  from {
-    opacity: 0;
-    scale: 0.44;
-    rotate: 8deg;
-  }
-}
 @keyframes collector-twinkle {
   from {
     scale: 0;
@@ -1487,10 +1480,5 @@
     transform: perspective(900px) rotate(var(--angle)) rotateY(90deg);
     opacity: 1;
     visibility: hidden;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .auction-pop {
-    animation: collector-pop 0.35s cubic-bezier(0.2, 1.45, 0.35, 1);
   }
 }

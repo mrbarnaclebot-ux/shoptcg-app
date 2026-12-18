@@ -104,7 +104,9 @@ export async function sendRequest(
       lines: lines.data,
       buyerName: fields.data.name,
       buyerUserId: buyer?.id,
-      buyerEmail: buyer?.email ?? fields.data.email,
+      buyerEmail: isTest
+        ? fields.data.email
+        : (buyer?.email ?? fields.data.email),
       promo: fields.data.promo === "on",
       holdMs: hold,
       isTest,
