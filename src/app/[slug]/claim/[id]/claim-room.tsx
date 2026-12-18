@@ -4,7 +4,13 @@ import { cn } from "cn";
 import { Check } from "lucide-react";
 import Link from "next/link";
 import Script from "next/script";
-import { useEffect, useRef, useState, useTransition } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  useSyncExternalStore,
+} from "react";
 import { TapeHatch } from "@/components/tape-hatch";
 import { lineButton, TicketButton } from "@/components/ticket-button";
 import { Input } from "@/components/ui/input";
@@ -66,6 +72,7 @@ export function ClaimRoom(props: {
   slug: string;
   id: string;
   initial: Room;
+  accountEmail?: string;
   siteKey: string | null;
   storeName: string;
   currency: string | null;
@@ -159,6 +166,7 @@ export function ClaimRoom(props: {
         <JoinForm
           slug={slug}
           id={id}
+          accountEmail={props.accountEmail}
           siteKey={props.siteKey}
           storeName={props.storeName}
           onJoined={take}
@@ -215,9 +223,11 @@ export function ClaimRoom(props: {
   );
 }
 
+const subscribeReady = () => () => {};
 function JoinForm(props: {
   slug: string;
   id: string;
+  accountEmail?: string;
   siteKey: string | null;
   storeName: string;
   scheduled: boolean;
@@ -228,16 +238,22 @@ function JoinForm(props: {
   const [banner, setBanner] = useState<string | null>(null);
   const widget = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLFormElement>(null);
+  const hydrated = useSyncExternalStore(
+    subscribeReady,
+    () => true,
+    () => false,
+  );
 
   // Details from the last event or cart on this phone, filled in after hydration.
   useEffect(() => {
+    if (props.accountEmail) return;
     const saved = readDetails();
     for (const k of ["name", "phone", "email"] as const) {
       const el = form.current?.elements.namedItem(k);
       if (el instanceof HTMLInputElement && saved[k] && !el.value)
         el.value = saved[k];
     }
-  }, []);
+  }, [props.accountEmail]);
 
   const submit = (f: HTMLFormElement) =>
     start(async () => {
@@ -260,7 +276,7 @@ function JoinForm(props: {
         setBanner(res.error);
       } else {
         // Remembered on this phone for the next event, and the cart.
-        saveDetails(data);
+        if (!props.accountEmail) saveDetails(data);
         props.onJoined(res.room);
         return;
       }
@@ -290,6 +306,7 @@ function JoinForm(props: {
         <Input
           id="name"
           name="name"
+          disabled={!hydrated}
           autoComplete="name"
           maxLength={80}
           aria-invalid={errors.name ? true : undefined}
@@ -320,6 +337,8 @@ function JoinForm(props: {
         <Input
           id="email"
           name="email"
+          readOnly={!!props.accountEmail}
+          defaultValue={props.accountEmail}
           type="email"
           autoComplete="email"
           maxLength={254}

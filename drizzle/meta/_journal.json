@@ -267,6 +267,13 @@
       "when": 1797356424808,
       "tag": "0037_weekly_note",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797587032565,
+      "tag": "0038_collector_market",
+      "breakpoints": true
     }
   ]
 }

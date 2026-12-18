@@ -4,7 +4,7 @@ test("home loads", async ({ page }) => {
   await page.goto("/");
   await expect(
     page.getByRole("heading", {
-      name: "Your shop, priced live.",
+      name: "Find your chase card.",
     }),
   ).toBeVisible();
   await expect(

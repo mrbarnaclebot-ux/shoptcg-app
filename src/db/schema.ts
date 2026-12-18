@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
+  foreignKey,
+  bigint,
   boolean,
   check,
   date,
@@ -327,6 +329,7 @@ export const STOCK_REASONS = [
   "sold",
   "voided",
   "bought",
+  "auction_handoff",
   "removed",
   "restored",
   // Why a vendor lowered a count by hand ("adjusted" is a plain correction).
@@ -359,7 +362,7 @@ export const stockMove = pgTable(
     index("stock_move_store_at_idx").on(t.storeId, t.at.desc()),
     check(
       "stock_move_reason",
-      sql`${t.reason} in ('opening', 'added', 'adjusted', 'sold', 'voided', 'bought', 'removed', 'restored', 'counted', 'damaged', 'lost')`,
+      sql`${t.reason} in ('opening', 'added', 'adjusted', 'sold', 'voided', 'bought', 'removed', 'restored', 'counted', 'damaged', 'lost', 'auction_handoff')`,
     ),
   ],
 );
@@ -417,4 +420,142 @@ export const inviteRequest = pgTable(
       sql`${t.outcome} is null or ${t.outcome} in ('invited', 'dismissed')`,
     ),
   ],
+);
+
+const created = () =>
+  timestamp("created_at", { withTimezone: true }).defaultNow().notNull();
+const linkedUser = () =>
+  text("user_id")
+    .references(() => user.id, { onDelete: "cascade" })
+    .notNull();
+
+export const sellerAccess = pgTable("seller_access", {
+  userId: linkedUser().primaryKey(),
+  vendor: boolean("vendor").notNull().default(false),
+  auctioneer: boolean("auctioneer").notNull().default(false),
+  reviewed: boolean("reviewed").notNull().default(false),
+  createdAt: created(),
+});
+
+export const sellerApplication = pgTable(
+  "seller_application",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: linkedUser(),
+    role: text("role", { enum: ["vendor", "auctioneer", "both"] }).notNull(),
+    name: text("name").notNull(),
+    region: text("region").notNull(),
+    evidence: text("evidence").notNull(),
+    decision: text("decision", {
+      enum: ["approved", "declined", "changes", "withdrawn"],
+    }),
+    feedback: text("feedback"),
+    reviewer: text("reviewer").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    createdAt: created(),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("one_pending_application")
+      .on(t.userId)
+      .where(sql`${t.decision} is null`),
+  ],
+);
+
+const units = (name: string) => bigint(name, { mode: "number" }).notNull();
+export const auction = pgTable(
+  "auction",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    storeId: uuid("store_id")
+      .references(() => store.id, { onDelete: "cascade" })
+      .notNull(),
+    listingId: uuid("listing_id")
+      .references(() => listing.id, { onDelete: "cascade" })
+      .notNull(),
+    title: text("title").notNull(),
+    image: text("image"),
+    description: text("description").notNull(),
+    currency: text("currency").notNull(),
+    scale: integer("scale").notNull(),
+    opening: units("opening"),
+    increment: units("increment"),
+    starts: timestamp("starts", { withTimezone: true }).notNull(),
+    originalEnd: timestamp("original_end", { withTimezone: true }).notNull(),
+    ends: timestamp("ends", { withTimezone: true }).notNull(),
+    result: text("result", { enum: ["cancelled", "unsold", "won"] }),
+    reason: text("reason"),
+    closed: timestamp("closed", { withTimezone: true }),
+    released: timestamp("released", { withTimezone: true }),
+    createdAt: created(),
+  },
+  (t) => [
+    uniqueIndex("auction_reservation")
+      .on(t.listingId)
+      .where(sql`${t.released} is null`),
+    index("auction_deadlines")
+      .on(t.ends)
+      .where(sql`${t.result} is null`),
+    index("auction_store").on(t.storeId, t.ends),
+    check(
+      "auction_window",
+      sql`${t.originalEnd} > ${t.starts} and ${t.ends} between ${t.originalEnd} and ${t.originalEnd}+interval '5 minutes'`,
+    ),
+    check(
+      "auction_amounts",
+      sql`${t.opening} between 1 and 999999999999 and ${t.increment} between 1 and 999999999999 and ${t.scale} between 0 and 3`,
+    ),
+  ],
+);
+
+const lotKey = () =>
+  uuid("auction_id")
+    .references(() => auction.id, { onDelete: "cascade" })
+    .notNull();
+export const auctionBid = pgTable(
+  "auction_bid",
+  {
+    auctionId: lotKey(),
+    seq: integer("seq").notNull(),
+    bidder: text("bidder").references(() => user.id, { onDelete: "set null" }),
+    amount: units("amount"),
+    attempt: uuid("attempt").notNull(),
+    terms: text("terms").notNull(),
+    createdAt: created(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.auctionId, t.seq] }),
+    unique("bid_retry").on(t.auctionId, t.bidder, t.attempt),
+    index("bid_history").on(t.bidder, t.createdAt),
+    check("bid_amount", sql`${t.amount} between 1 and 999999999999`),
+  ],
+);
+export const auctionAward = pgTable(
+  "auction_award",
+  {
+    auctionId: lotKey().primaryKey(),
+    seq: integer("seq").notNull(),
+    reference: uuid("reference").defaultRandom().notNull().unique(),
+    deadline: timestamp("deadline", { withTimezone: true }).notNull(),
+    createdAt: created(),
+    resolution: text("resolution", { enum: ["handed", "released", "expired"] }),
+    resolved: timestamp("resolved", { withTimezone: true }),
+    reason: text("reason"),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.auctionId, t.seq],
+      foreignColumns: [auctionBid.auctionId, auctionBid.seq],
+    }).onDelete("cascade"),
+  ],
+);
+export const watch = pgTable(
+  "watch",
+  {
+    userId: linkedUser(),
+    auctionId: lotKey(),
+    createdAt: created(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.auctionId] })],
 );

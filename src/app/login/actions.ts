@@ -6,7 +6,7 @@ import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { isAdminEmail } from "@/lib/admin";
+import { destination } from "@/lib/access";
 import { getAuth } from "@/lib/auth";
 import { confirmEmailChange } from "@/lib/account";
 import { outboxPath, sendEmailChangedNotice } from "@/lib/email";
@@ -17,7 +17,7 @@ import {
   allowPasswordTry,
   clientIp,
 } from "@/lib/sign-in-limit";
-import { sendInviteLink, sendResetLink } from "@/lib/sign-in-link";
+import { sendResetLink } from "@/lib/sign-in-link";
 
 export type LoginState = { error?: string; email?: string };
 export type ForgotState = { sent?: string; error?: string };
@@ -60,7 +60,7 @@ export async function signInAction(
     console.error("[login] failed", (err as Error).name);
     return { error: "Couldn't sign in. Try again in a minute.", email: typed };
   }
-  redirect("/dashboard");
+  redirect(destination(form.get("next")));
 }
 
 /** Emails a set-password link. Same answer whether or not the account exists. */
@@ -76,8 +76,6 @@ export async function forgotAction(
     if (!(await allowMagicLink(getDb(), email, addr)))
       return { error: "Too many links requested. Wait a few minutes." };
     if (await accountExists(getDb(), email)) sendResetLink(email, h);
-    // An admin's first visit: no account yet, and admins need no invite.
-    else if (isAdminEmail(email)) sendInviteLink(email, h);
   } catch (err) {
     console.error("[forgot] request failed", (err as Error).name);
     return { error: "Could not send the link. Try again in a minute." };

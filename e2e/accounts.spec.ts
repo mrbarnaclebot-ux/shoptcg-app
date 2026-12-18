@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 import { admin } from "../playwright.config";
 import {
   choosePassword,
-  join,
-  mintInvite,
+  admit,
+  collector,
   newLink,
   newVendor,
   noticeSent,
@@ -97,7 +97,7 @@ test("changing the password needs the current one and signs out other devices", 
 test("an account without a password is asked to set one", async ({ page }) => {
   // Joins but leaves /welcome without choosing one, like the old link-only accounts.
   const email = fresh();
-  await page.goto(await join(page, (await mintInvite(page)).code, email));
+  await admit(page, email);
   await expect(page).toHaveURL(/\/welcome/);
   await page.goto("/dashboard");
   const nudge = page.getByRole("region", { name: "Set a password" });
@@ -110,73 +110,32 @@ test("an account without a password is asked to set one", async ({ page }) => {
   await expect(page).toHaveURL(/\/dashboard/);
 });
 
-test("someone asks for an invite, the admin invites them, and they set up", async ({
+test("a customer needs an independent seller review before opening a store", async ({
   page,
   browser,
 }) => {
-  test.skip(!hasDb, "needs DATABASE_URL");
-  const name = `Ash ${Date.now()}`;
   const email = fresh();
-  const asker = await browser.newPage();
-  await asker.goto("/");
-  await asker.getByRole("link", { name: "Get an invite" }).click();
-  await asker.getByLabel("Your name").fill(name);
-  await asker.getByLabel("Email").last().fill(email);
-  await asker.getByLabel("How do you sell? (optional)").fill("Weekend shows");
-  await asker.getByRole("button", { name: "Ask for an invite" }).click();
-  await expect(asker.getByText(/emailed you to confirm/)).toBeVisible();
-  await noticeSent(email, "request-received");
-
-  // A second, unwanted request to dismiss.
-  const other = await browser.newPage();
-  const spam = `Spam ${Date.now()}`;
-  await other.goto("/join");
-  await other.getByLabel("Your name").fill(spam);
-  const spamEmail = fresh();
-  await other.getByLabel("Email").last().fill(spamEmail);
-  await other.getByRole("button", { name: "Ask for an invite" }).click();
-  await expect(other.getByText(/emailed you to confirm/)).toBeVisible();
-
-  await signIn(page, admin(5));
-  await page.goto("/admin");
-  const requests = page.getByRole("region", { name: "Invite requests" });
-  await expect(requests.getByText("Weekend shows")).toBeVisible();
-  await requests.getByRole("button", { name: `Dismiss ${spam}` }).click();
-  await requests.getByRole("button", { name: "Yes, dismiss" }).click();
-  await expect(requests.getByText(spam)).toHaveCount(0);
-  await noticeSent(spamEmail, "request-declined");
-  const link = await newLink(email, () =>
-    requests.getByRole("button", { name: `Invite ${name}` }).click(),
-  );
-  await expect(requests.getByText(name)).toHaveCount(0);
-
-  await asker.goto(link);
-  await expect(asker).toHaveURL(/\/welcome/);
-  await choosePassword(asker, "Save password");
-  await expect(asker.getByLabel("Store name")).toBeVisible();
-  expect(await userExists(email)).toBe(true);
-});
-
-test("the admin can email an invite straight to someone", async ({
-  page,
-  browser,
-}) => {
-  test.skip(!hasDb, "needs DATABASE_URL");
-  const email = fresh();
-  await signIn(page, admin(6));
-  await page.goto("/admin");
-  await page.getByLabel("Who's it for? (optional)").fill("Misty");
-  await page.getByLabel("Email it to (optional)").fill(email);
-  const link = await newLink(email, () =>
-    page.getByRole("button", { name: "Create invite" }).click(),
-  );
-  await expect(page.getByText(`Emailed to ${email}.`)).toBeVisible();
-
-  const misty = await browser.newPage();
-  await misty.goto(link);
-  await expect(misty).toHaveURL(/\/welcome/);
-  await choosePassword(misty, "Save password");
-  await expect(misty.getByLabel("Store name")).toBeVisible();
+  await collector(page, email);
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/account$/);
+  await page.getByRole("link", { name: "Request verification" }).click();
+  await page.getByLabel("Access").selectOption("both");
+  await page.getByLabel("Public store name").fill("Blue Cards");
+  await page.getByLabel("Country or region").fill("Sri Lanka");
+  await page
+    .getByLabel(/Describe your trading/)
+    .fill("Monthly shows at the collectors club");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Submit for review" }).click();
+  await expect(page.getByText(/Pending review/)).toBeVisible();
+  const reviewer = await browser.newPage();
+  await signIn(reviewer, admin(5));
+  await reviewer.goto("/admin");
+  const row = reviewer.locator("form").filter({ hasText: email });
+  await row.getByRole("button", { name: "Approve" }).click();
+  await expect(row).toHaveCount(0);
+  await page.goto("/dashboard");
+  await expect(page.getByLabel("Store name")).toBeVisible();
 });
 
 test("a vendor moves to a new email: the link confirms it, the old one is told", async ({

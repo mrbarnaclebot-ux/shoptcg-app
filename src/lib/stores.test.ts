@@ -29,6 +29,7 @@ let db: Db;
 
 async function addUser(id: string) {
   await db.insert(schema.user).values({ id, name: "", email: `${id}@x.test` });
+  await db.insert(schema.sellerAccess).values({ userId: id, vendor: true });
 }
 
 beforeAll(async () => {
@@ -104,7 +105,14 @@ describe("createStore", () => {
     const returning = () => Promise.reject(err);
     const tx = {
       execute: async () => [],
-      select: () => ({ from: () => ({ where: async () => [] }) }),
+      select: () => ({
+        from: (t: unknown) => ({
+          where: () =>
+            t === schema.sellerAccess
+              ? { for: async () => [{ vendor: true }] }
+              : [],
+        }),
+      }),
       insert: () => ({ values: () => ({ returning }) }),
     };
     const fake = { transaction: (fn: (t: typeof tx) => unknown) => fn(tx) };
@@ -331,6 +339,7 @@ describe.runIf(Boolean(url))("slug race (Postgres)", () => {
       await pg
         .insert(schema.user)
         .values({ id, name: "", email: `${id}@x.test` });
+      await pg.insert(schema.sellerAccess).values({ userId: id, vendor: true });
       return id;
     };
     for (let i = 0; i < 10; i++) {

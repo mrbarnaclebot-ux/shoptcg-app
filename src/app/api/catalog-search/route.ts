@@ -10,7 +10,7 @@ import {
 } from "@/lib/catalog";
 import { appUrl } from "@/lib/deployed";
 import { SearchBusyError, SearchLimitError } from "@/lib/pricing/errors";
-import { getCurrentUser } from "@/lib/session";
+import { storeOrNull } from "@/lib/session";
 
 const input = z.object({
   query: z.string().trim().min(1).max(100),
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   // provider call costs credits and the user's hourly lookups.
   if (req.headers.get("origin") !== appUrl().origin)
     return Response.json({ error: "Wrong origin." }, { status: 403 });
-  const user = await getCurrentUser();
+  const user = await storeOrNull();
   if (!user) return Response.json({ error: "Sign in again." }, { status: 401 });
   const parsed = input.safeParse(await req.json().catch(() => null));
   if (!parsed.success)
@@ -48,7 +48,7 @@ export async function POST(req: Request) {
       query,
       opts,
       undefined,
-      missLimit(db, user.id),
+      missLimit(db, user.ownerUserId),
     );
     return Response.json({ items: await withMarket(db, items) });
   } catch (err) {

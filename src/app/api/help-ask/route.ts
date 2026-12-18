@@ -3,7 +3,7 @@ import { aiEnabled } from "@/lib/ai";
 import { appUrl } from "@/lib/deployed";
 import { hourlyLimit } from "@/lib/export-limit";
 import { askGuide, MAX_QUESTION } from "@/lib/help-ask";
-import { getCurrentUser } from "@/lib/session";
+import { storeOrNull } from "@/lib/session";
 
 /** Each answer is a paid model call, so 20 an hour per seller. */
 const askAllowed = hourlyLimit(20);
@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   if (req.headers.get("origin") !== appUrl().origin)
     return new Response(null, { status: 403 });
   if (!aiEnabled()) return Response.json({ error: "off" }, { status: 503 });
-  const user = await getCurrentUser();
+  const user = await storeOrNull();
   if (!user) return new Response(null, { status: 401 });
   const body = schema.safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "bad" }, { status: 400 });

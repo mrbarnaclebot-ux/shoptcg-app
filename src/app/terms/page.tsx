@@ -37,8 +37,11 @@ export default function TermsPage() {
               their order.
             </li>
             <li>
-              Asking for an invite: your name, email and what you tell us about
-              how you sell, so we can reply.
+              Collector accounts use a verified email. We keep your watchlist,
+              bids and linked order history while your account and the relevant
+              listings or stores exist. Store verification submissions include
+              your public store name, region and private trading references for
+              admin review.
             </li>
             <li>
               Buyers: your name and email, only when you send a request to a
@@ -52,6 +55,23 @@ export default function TermsPage() {
               from any promo email.
             </li>
           </ul>
+          <h2>Auctions</h2>
+          <p>
+            Confirm bids only if you intend to complete the handoff. Bid in the
+            displayed currency. No self-bidding, manipulation or withdrawals. A
+            bid in the final 30 seconds restores 30 seconds, up to five minutes
+            past the original close. The highest accepted bid wins unless an
+            admin voids the auction. We share only the winner’s verified email
+            with the seller during the 24-hour handoff window. Arrange
+            completion directly with the seller. We do not process auction
+            payments. Verification covers the seller application and does not
+            guarantee an item’s authenticity.
+          </p>
+          <p>
+            Resolve active commitments before deleting an account. Deletion
+            removes watches and unlinks retained bid records. Seller deletion
+            removes that store’s auction and purchase history.
+          </p>
           <h2>Browsing a store</h2>
           <p>
             While you are on a vendor&apos;s page, your browser keeps a random
@@ -104,9 +124,9 @@ export default function TermsPage() {
               kept except images.
             </li>
             <li>
-              Resend delivers our emails: sign-in and account emails, invite
-              replies and receipts. It gets the address and the message, which
-              for a receipt includes your name and what you bought.
+              Resend delivers sign-in codes, order linking codes, account emails
+              and receipts. It gets the address and the message, which for a
+              receipt includes your name and what you bought.
             </li>
             <li>Pinata stores the images vendors upload.</li>
             <li>
@@ -115,8 +135,9 @@ export default function TermsPage() {
               details.
             </li>
             <li>
-              Cloudflare Turnstile checks claim-event joins. It gets your IP
-              address and what its check reads from your browser.
+              Cloudflare Turnstile checks sign-in code requests and claim-event
+              joins. It gets your IP address and what its check reads from your
+              browser.
             </li>
           </ul>
           <h2>Payments</h2>

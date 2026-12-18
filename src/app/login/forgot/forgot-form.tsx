@@ -22,8 +22,8 @@ export function ForgotForm() {
         resend={{ email: state.sent }}
         onReset={() => setDismissed(state)}
       >
-        If this address has a vendor account, we sent a link to set your
-        password. It works once, for 1 hour.
+        If this address has an account, we sent a link to set your password. It
+        works once, for 1 hour.
       </Sent>
     );
   return (

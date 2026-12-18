@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>tcgmart.app — Collector preview</title>
+    <link rel="preload" href="art/sv3pt5-199.png" as="image" />
+    <link href="collector.css" rel="stylesheet" />
+  </head>
+  <body id="top">
+    <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <symbol id="arrow" viewBox="0 0 24 24">
+          <path d="M3 12h18m-7-7 7 7-7 7" />
+        </symbol>
+        <symbol id="tick" viewBox="0 0 24 24">
+          <path
+            fill="currentColor"
+            stroke="none"
+            d="M12 0l3 2.1 3.6.2 1.4 3.3 3 2.1-.5 3.7 1 3.4-2.7 2.6-1 3.4-3.6.8L12 24l-3.5-2.3-3.6-.7-1.1-3.5L.7 15l.8-3.7L1 7.7l3-2.1 1.4-3.3L9 2z"
+          />
+          <path
+            stroke="var(--check,#11121a)"
+            stroke-width="2.6"
+            d="m7 12 3.2 3.2L17 8.5"
+          />
+        </symbol>
+        <symbol id="heart" viewBox="0 0 24 24">
+          <path
+            d="M20.6 4.9a5.7 5.7 0 0 0-8.6.6A5.7 5.7 0 0 0 3.4 13L12 21l8.6-8a5.7 5.7 0 0 0 0-8.1Z"
+          />
+        </symbol>
+        <symbol id="star" viewBox="0 0 40 40">
+          <path
+            fill="currentColor"
+            stroke="none"
+            d="M20 0C22 16 24 18 40 20 24 22 22 24 20 40 18 24 16 22 0 20 16 18 18 16 20 0Z"
+          />
+        </symbol>
+        <symbol id="hammer" viewBox="0 0 24 24">
+          <path d="m2 22 12-12M8 6l5-5 10 10-5 5zM10 8l5-5m1 11 5-5M14 22h8" />
+        </symbol>
+        <symbol id="store" viewBox="0 0 24 24">
+          <path
+            d="M3 10v11h18V10M5 3h14l3 5a3.3 3.3 0 0 1-6.6 0 3.4 3.4 0 0 1-6.8 0A3.3 3.3 0 0 1 2 8Zm4 18v-6h6v6"
+          />
+        </symbol>
+        <symbol id="cross" viewBox="0 0 24 24">
+          <path d="m5 5 14 14M5 19 19 5" />
+        </symbol>
+        <symbol id="pause" viewBox="0 0 24 24">
+          <path d="M8 5v14M16 5v14" stroke-width="3" />
+        </symbol>
+        <symbol id="play" viewBox="0 0 24 24">
+          <path fill="currentColor" d="m6 4 14 8-14 8z" />
+        </symbol>
+        <symbol id="mark" viewBox="0 0 48 42">
+          <path
+            d="m6 30-4-17 8-2m2 22-2-27 10-1"
+            stroke="currentColor"
+            stroke-width="3.5"
+          />
+          <rect
+            x="18"
+            y="4"
+            width="25"
+            height="35"
+            rx="3"
+            transform="rotate(11 30 22)"
+            fill="currentColor"
+            stroke="none"
+          />
+          <path
+            fill="#101015"
+            stroke="none"
+            d="M32 10Q31 20 40 23Q30 22 28 32Q29 22 20 19Q30 20 32 10"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <header>
+      <div class="wrap nav">
+        <a class="brand" href="#top" aria-label="tcgmart.app"
+          ><svg><use href="#mark" /></svg>tcgmart<span>.</span>app</a
+        >
+        <nav aria-label="Main">
+          <a href="#auctions">Auctions</a><button data-stores>Stores</button
+          ><button data-apply>Sell with us</button>
+        </nav>
+        <div class="right">
+          <button class="plain" data-account="Watchlist" aria-label="Watchlist">
+            <svg><use href="#heart" /></svg><span id="count"></span></button
+          ><button class="login" id="login">Sign in</button
+          ><button class="plain mobile" aria-label="Menu" data-menu>
+            <svg viewBox="0 0 24 24"><path d="M2 5h20M2 12h20M2 19h20" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section class="hero dealing">
+        <div class="wrap inner">
+          <div class="pitch">
+            <h1><span>Find your</span> <em>chase card.</em></h1>
+            <p>
+              Discover verified TCG stores, watch your favorite cards and bid in
+              live auctions.
+            </p>
+            <div class="actions">
+              <a class="primary" href="#auctions"
+                >Explore auctions <svg><use href="#arrow" /></svg></a
+              ><button class="secondary" data-stores>
+                <svg><use href="#store" /></svg>Browse stores
+              </button>
+            </div>
+          </div>
+          <div class="stage">
+            <div class="print" aria-hidden="true">
+              <div class="sun"></div>
+              <svg class="speed" viewBox="0 0 800 680"></svg>
+              <div class="dots"></div>
+            </div>
+            <div class="fan">
+              <button
+                class="back left art c1"
+                aria-label="Preview Blastoise ex #200"
+                data-lot="1"
+              ></button>
+              <span aria-hidden="true" class="sleeve back left"
+                ><svg><use href="#mark" /></svg
+              ></span>
+              <button
+                class="back end art c3"
+                aria-label="Preview Umbreon VMAX #215"
+                data-lot="3"
+              ></button>
+              <span aria-hidden="true" class="sleeve back end"
+                ><svg><use href="#mark" /></svg
+              ></span>
+              <button
+                class="front art c0"
+                aria-label="Preview Charizard ex #199"
+                data-lot="0"
+              ></button>
+              <span aria-hidden="true" class="sleeve center"
+                ><svg><use href="#mark" /></svg
+              ></span>
+            </div>
+            <svg class="spark s1"><use href="#star" /></svg
+            ><svg class="spark s2"><use href="#star" /></svg
+            ><svg class="spark s3"><use href="#star" /></svg
+            ><svg class="spark s4"><use href="#star" /></svg>
+            <button class="label" data-lot="0">
+              <span
+                ><svg><use href="#hammer" /></svg></span
+              ><span
+                ><small>Current bid</small><b id="heroBid">LKR 18,500</b></span
+              ><svg><use href="#arrow" /></svg>
+            </button>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="plain"
+          id="replay"
+          aria-label="Replay card reveal"
+          title="Replay card reveal"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M3 4v6h6M3 10a9 9 0 1 1 2 8" />
+          </svg>
+        </button>
+      </section>
+      <section class="strip" aria-label="Verified stores" id="stores">
+        <div class="wrap stripline">
+          <button class="trusted" data-stores>
+            <svg><use href="#tick" /></svg>Verified stores
+          </button>
+          <div class="mask"><div class="marquee" id="marquee"></div></div>
+          <button class="plain" id="pauseBtn" aria-label="Pause store strip">
+            <svg><use href="#pause" /></svg>
+          </button>
+        </div>
+      </section>
+      <section class="paper" id="auctions">
+        <div class="wrap live">
+          <div class="sectionhead">
+            <h2>Live auctions</h2>
+            <label class="sort"
+              >Sort by
+              <select id="sort">
+                <option value="end">Ending soon</option>
+                <option value="count">Most bids</option>
+              </select></label
+            >
+          </div>
+          <div id="lots"></div>
+        </div>
+      </section>
+      <section class="sell">
+        <div class="wrap sellIn">
+          <div
+            class="photo"
+            role="img"
+            aria-label="A card vendor at a show table"
+          ></div>
+          <div>
+            <h2>
+              Bring your<br />
+              <em>trade binder.</em>
+            </h2>
+            <p>
+              Open a store, run auctions or do both. Apply for verification with
+              your collector account.
+            </p>
+            <button class="primary" data-apply>
+              Request verification <svg><use href="#arrow" /></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <a class="brand" href="#top"
+          ><svg><use href="#mark" /></svg>tcgmart<span>.</span>app</a
+        ><span
+          >Demo stores and bids. Card images via
+          <a href="https://pokemontcg.io/">Pokémon TCG API</a>.</span
+        ><button data-account="Bids">My account</button>
+      </div>
+    </footer>
+    <dialog id="dialog" aria-labelledby="dialogTitle">
+      <div class="bar">
+        <span>tcgmart.app &nbsp; / &nbsp; Demo</span
+        ><button class="plain" id="close" aria-label="Close">
+          <svg><use href="#cross" /></svg>
+        </button>
+      </div>
+      <div id="panel"></div>
+    </dialog>
+    <div id="feedback" role="status" popover="manual"></div>
+    <script src="collector.js"></script>
+  </body>
+</html>

@@ -15,7 +15,7 @@ import {
   type PaymentMethod,
 } from "@/db/schema";
 import { gradeLabel } from "@/lib/format";
-import { listStock } from "@/lib/listings";
+import { listStock, auctionReserved } from "@/lib/listings";
 import { stockReason } from "@/lib/ledger";
 import { notifyLive } from "@/lib/live";
 import { fromCents, priceSale, toCents, type Discount } from "@/lib/money";
@@ -61,7 +61,10 @@ export async function coverage(db: Db, requestId: string, ids: string[]) {
     .groupBy(activeHold.listingId);
   const others = new Map(held.map((h) => [h.id, h.qty]));
   const rows = await db
-    .select({ id: listing.id, qty: listing.qty })
+    .select({
+      id: listing.id,
+      qty: sql<number>`case when ${auctionReserved} then 0 else ${listing.qty} end`,
+    })
     .from(listing)
     .where(inArray(listing.id, ids));
   return new Map(

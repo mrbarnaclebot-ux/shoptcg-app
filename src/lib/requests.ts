@@ -22,7 +22,7 @@ import { stockMeta, usd } from "@/lib/format";
 import { vendorPrice } from "@/lib/vendor-price";
 
 /** Bumped when the buyer consent wording or the Terms change; /terms shows it as the date. */
-export const TERMS_VERSION = "2026-12-13";
+export const TERMS_VERSION = "2026-12-18";
 /** A table hold: the vendor's own table sale and test requests use it. */
 export const HOLD_MS = MODE_HOLD_MS.table;
 export const MAX_LINES = 30;
@@ -44,6 +44,7 @@ export type NewRequest = {
   lines: LineInput[];
   buyerName: string;
   buyerEmail: string | null;
+  buyerUserId?: string;
   promo: boolean;
   sessionId: string;
   ipHash: string | null;
@@ -132,6 +133,7 @@ async function insertRequest(tx: Db, input: NewRequest): Promise<CreateResult> {
       code: requestCode(),
       buyerName: input.buyerName,
       buyerEmail: input.buyerEmail,
+      buyerUserId: input.isTest ? null : input.buyerUserId,
       sessionId: input.sessionId,
       ipHash: input.ipHash,
       isTest: input.isTest ?? false,

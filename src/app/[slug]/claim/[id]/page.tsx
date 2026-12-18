@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { getDb } from "@/db";
 import { readBuyerSid } from "@/lib/buyer-session";
+import { getCurrentUser } from "@/lib/session";
 import { publicEvent, roomState } from "@/lib/claim-events";
 import { UUID } from "@/lib/storefront";
 import { turnstileSiteKey } from "@/lib/turnstile";
@@ -56,6 +57,7 @@ export default async function ClaimPage({
         {e.title}
       </h1>
       <ClaimRoom
+        accountEmail={(await getCurrentUser())?.email}
         slug={store.slug}
         id={e.id}
         initial={room}

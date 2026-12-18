@@ -32,12 +32,12 @@ export const metadata: Metadata = {
   // appUrl() is BETTER_AUTH_URL, which the boot check holds to CANONICAL_HOST.
   metadataBase: appUrl(),
   title: {
-    default: "tcgmart – live-priced Pokemon card store for vendors",
+    default: "tcgmart – Trading card stores and auctions",
     // Pages give only their own name.
     template: "%s – tcgmart",
   },
   description:
-    "Run your Pokemon card business online and at shows: one live-priced store, carts that ping your phone, and a ledger that keeps the books.",
+    "Discover trading card stores, save your chase cards and bid on live auctions in the seller’s currency.",
   // No og:title here, so each page's title becomes its own. Store and item
   // pages set their own image; every other page shares opengraph-image.jpg.
   openGraph: { siteName: "tcgmart", type: "website" },

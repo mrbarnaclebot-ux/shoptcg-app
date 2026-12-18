@@ -122,7 +122,7 @@ function Section(props: {
   return (
     <section
       aria-labelledby={props.id}
-      className={`reveal flex flex-col gap-4 ${props.wide ? "lg:col-span-2" : ""}`}
+      className={`flex flex-col gap-4 ${props.wide ? "lg:col-span-2" : ""}`}
     >
       <h2 id={props.id} className="flex items-center gap-2.5">
         <Icon aria-hidden className="size-5 shrink-0 stroke-[1.75]" />
@@ -187,12 +187,28 @@ export default function HelpPage() {
           className={`mt-10 text-muted-foreground lg:mt-0 [&_h2]:scroll-mt-6 [&_h2]:border-t-[1.5px] [&_h2]:border-text [&_h2]:pt-3 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-foreground lg:[&_h2]:border-t-0 lg:[&_h2]:pt-0 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 ${bento}`}
         >
           <AskGuide />
+          <section className="my-6 grid gap-3">
+            <h2 className="font-display text-4xl font-black">Auctions</h2>
+            <p>
+              Open an auction and sign in to save it or bid. Review the currency
+              and exact amount before confirming. My account shows your bids,
+              saved auctions and orders. The seller receives the winner’s email
+              for up to 24 hours to arrange handoff.
+            </p>
+            <p>
+              Verified auctioneers can open their store in online mode, then
+              choose Auctions on the dashboard. Select a visible, single-copy
+              item with no holds. Publishing reserves it until cancellation, an
+              unsold close or handoff resolution. Cancel only before the first
+              bid.
+            </p>
+          </section>
           <Section id="start" wide shots={["tips"]}>
             <ol>
               <li>
-                Get an invite: enter your code on the Join page, or ask for one
-                there. We email you a link to set up your account and choose a
-                password. After that, sign in with your email and password.
+                Sign in with an email code. In My account, request verification
+                as a store vendor, auctioneer or both. Once approved, open your
+                dashboard. Existing sellers can keep using their password.
               </li>
               <li>
                 Name your store and pick its address (tcgmart.app/your-name).
@@ -515,7 +531,7 @@ export default function HelpPage() {
               records for good. Export your Sales and Ledger first.
             </p>
             <p>
-              Anything else, ask the person who invited you. See also the{" "}
+              See also the{" "}
               <Link href="/terms" className={link}>
                 terms
               </Link>

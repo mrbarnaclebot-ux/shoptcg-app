@@ -1,15 +1,12 @@
 import "server-only";
 import { betterAuth } from "better-auth";
-import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
-import { magicLink } from "better-auth/plugins/magic-link";
+import { emailOTP } from "better-auth/plugins/email-otp";
 import { getDb } from "@/db";
 import * as schema from "@/db/schema";
-import { isAdminEmail } from "@/lib/admin";
 import { appUrl } from "@/lib/deployed";
-import { outboxPath, sendInviteEmail, sendResetEmail } from "@/lib/email";
-import { claimInvite, markRedeemed } from "@/lib/invites";
+import { outboxPath, sendCodeEmail, sendResetEmail } from "@/lib/email";
 
 function createAuth() {
   return betterAuth({
@@ -32,7 +29,6 @@ function createAuth() {
     session: { expiresIn: 30 * 86_400, updateAge: 86_400 },
     emailAndPassword: {
       enabled: true,
-      // Accounts are only made by an invite link (magic link + the hook below).
       disableSignUp: true,
       minPasswordLength: 8,
       revokeSessionsOnPasswordReset: true,
@@ -44,36 +40,15 @@ function createAuth() {
         return sendResetEmail(user.email, url.toString());
       },
     },
-    databaseHooks: {
-      user: {
-        create: {
-          // The one place an account is made, whichever route asked for it.
-          before: async (u) => {
-            if (isAdminEmail(u.email) || (await claimInvite(getDb(), u.email)))
-              return;
-            throw new APIError("FORBIDDEN", {
-              code: "INVITE_REQUIRED",
-              message: "An invite is required",
-            });
-          },
-          after: async (u) => {
-            // The account exists by now, so this must not fail the sign-in.
-            await markRedeemed(getDb(), u.id, u.email).catch((err: unknown) =>
-              console.error(
-                "[invite] redeem not recorded",
-                (err as Error).name,
-              ),
-            );
-          },
-        },
-      },
-    },
     plugins: [
-      // Only invites use email links now: one click proves the inbox, makes
-      // the account and lands on /welcome to choose a password.
-      magicLink({
-        expiresIn: 48 * 3600,
-        sendMagicLink: ({ email, url }) => sendInviteEmail(email, url),
+      emailOTP({
+        storeOTP: "hashed",
+        expiresIn: 300,
+        allowedAttempts: 3,
+        otpLength: 6,
+        async sendVerificationOTP({ email, otp, type }) {
+          if (type === "sign-in") await sendCodeEmail(email, otp);
+        },
       }),
       // Must stay last: lets server actions set the session cookie.
       nextCookies(),

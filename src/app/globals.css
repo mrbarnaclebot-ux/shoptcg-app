@@ -76,3 +76,16 @@
     }
   }
 }
+
+@keyframes collector-pop {
+  from {
+    opacity: 0;
+    scale: 0.44;
+    rotate: 8deg;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .auction-pop {
+    animation: collector-pop 0.35s cubic-bezier(0.2, 1.45, 0.35, 1);
+  }
+}

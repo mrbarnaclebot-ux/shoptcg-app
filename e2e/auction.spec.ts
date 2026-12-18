@@ -1,0 +1,133 @@
+import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { OUTBOX } from "../playwright.config";
+import {
+  add,
+  reviewList,
+  confirmAndView,
+  pay,
+  reviewSale,
+  sent,
+  openVendor,
+} from "./buyer";
+import { collector } from "./auth";
+import { saveSettings } from "./settings";
+test("local currency, signed-in watch, confirmation and private bids", async ({
+  page,
+  browser,
+}) => {
+  await openVendor(page);
+  await saveSettings(page, { mode: "Online store" });
+  await page.goto("/dashboard/auctions");
+  const id = await page
+    .locator("select[name=listingId] option")
+    .filter({ hasText: "Mew ex" })
+    .first()
+    .getAttribute("value");
+  await page
+    .getByRole("combobox", { name: "Item", exact: true })
+    .selectOption(id!);
+  await page.getByRole("combobox", { name: "Currency" }).selectOption("LKR");
+  await page.getByLabel("Starting bid").fill("18000");
+  await page.getByLabel("Minimum increase").fill("500");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Publish auction" }).click();
+  await expect(page.getByText(/Auction published/)).toBeVisible();
+  await page
+    .getByRole("link", { name: /Mew ex/ })
+    .first()
+    .click();
+  await expect(page.getByText("Manage auction")).toBeVisible();
+  const buyer = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+  });
+  await buyer.goto(page.url());
+  await expect(
+    buyer.getByRole("link", { name: "Sign in to bid" }),
+  ).toBeVisible();
+  await collector(buyer, "bidder-" + Date.now() + "@example.test");
+  await buyer.goto(page.url());
+  await buyer.getByRole("button", { name: /Watch auction/ }).click();
+  await expect(buyer.getByText(/Saved to watchlist/)).toBeVisible();
+  await buyer.getByRole("button", { name: "Review bid" }).click();
+  await buyer.getByRole("button", { name: "Confirm LKR 18,000.00" }).click();
+  await expect(buyer.getByText(/You’re leading/)).toBeVisible();
+  await buyer.getByRole("link", { name: "My bids" }).click();
+  await expect(buyer.getByText(/Leading/)).toBeVisible();
+  await buyer.getByRole("link", { name: "Watchlist" }).click();
+  await expect(buyer.getByRole("link", { name: /Mew ex/ })).toBeVisible();
+  await page.goto("/account?tab=bids");
+  await expect(page.getByRole("link", { name: /Mew ex/ })).toHaveCount(0);
+});
+test("a signed-in order is private across sessions and follows the buyer", async ({
+  page,
+  browser,
+}) => {
+  const slug = await openVendor(page),
+    buyer = await browser.newPage();
+  const email = "order-" + Date.now() + "@example.test";
+  await collector(buyer, email);
+  await buyer.goto("/" + slug);
+  await add(buyer, "Mew ex");
+  await reviewList(buyer);
+  await expect(buyer.getByLabel("Email for your receipt")).toHaveValue(email);
+  await buyer.getByLabel("Your name").fill("Lee");
+  await buyer.getByRole("button", { name: "Send to seller" }).click();
+  await sent(buyer);
+  const ticket = buyer.url();
+  await page.goto("/dashboard");
+  await page.getByRole("link", { name: "Review sale" }).first().click();
+  await pay(page, "Cash");
+  await confirmAndView(page);
+  const device = await browser.newPage();
+  await collector(device, email);
+  await device.getByRole("link", { name: "Orders" }).click();
+  await expect(device.getByText(/1 × Mew ex/)).toBeVisible();
+  expect((await device.request.get(ticket)).status()).toBe(200);
+  expect((await page.request.get(ticket)).status()).toBe(404);
+  await device.getByRole("button", { name: "Sign out" }).click();
+  await expect(device).toHaveURL(/\/$/);
+  expect((await device.request.get(ticket)).status()).toBe(404);
+});
+test("a completed guest receipt needs a fresh one-time proof and loses guest access", async ({
+  page,
+  browser,
+}) => {
+  const slug = await openVendor(page),
+    email = "oldorder-" + Date.now() + "@example.test";
+  const guest = await reviewSale(page, browser, slug, ["Mew ex"], { email });
+  const ticket = guest.url();
+  await pay(page, "Cash");
+  await confirmAndView(page);
+  const receipt = (await page.getByTestId("receipt-no").innerText()).trim();
+  const account = await browser.newPage();
+  await collector(account, email);
+  await account.goto("/account?tab=orders");
+  await expect(account.getByText("No orders yet.")).toBeVisible();
+  await account.getByText("Link a past order").click();
+  await account.getByLabel(/Store link name/).fill(slug);
+  await account.getByLabel("Receipt number").fill(receipt);
+  await account.getByRole("button", { name: "Send linking code" }).click();
+  let code = "";
+  await expect
+    .poll(
+      async () =>
+        (code =
+          (await readFile(OUTBOX, "utf8"))
+            .split("\n")
+            .find((l) => l.startsWith(email + " order-code:"))
+            ?.split("order-code:")[1]
+            ?.trim() ?? ""),
+    )
+    .toBeTruthy();
+  for (const expected of [
+    "Order linked.",
+    "Invalid, already used or expired code.",
+  ]) {
+    await account.getByLabel("Linking code", { exact: true }).fill(code);
+    await account.getByRole("button", { name: "Link order" }).click();
+    await expect(account.getByText(expected)).toBeVisible();
+  }
+  await expect(account.getByText(/1 × Mew ex/)).toBeVisible();
+  expect((await guest.request.get(ticket)).status()).toBe(404);
+});
