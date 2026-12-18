@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { after } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
+import { getCurrentUser } from "@/lib/session";
 import { ensureBuyerSid, readBuyerSid } from "@/lib/buyer-session";
 import { parseCheckout, storeOffer, type CheckoutErrors } from "@/lib/checkout";
 import { seedAllowed } from "@/lib/e2e-seed";
@@ -91,6 +92,7 @@ export async function sendRequest(
   const isTest = Boolean(store) && (await previewing(slug));
   if (!store || (store.state !== "open" && !isTest)) return { closed: true };
   const sessionId = await ensureBuyerSid();
+  const buyer = await getCurrentUser();
   const ip = await addressHash();
   const hold = await holdMs(store.sellingMode);
   let r;
@@ -101,7 +103,8 @@ export async function sendRequest(
       ipHash: ip,
       lines: lines.data,
       buyerName: fields.data.name,
-      buyerEmail: fields.data.email,
+      buyerUserId: buyer?.id,
+      buyerEmail: buyer?.email ?? fields.data.email,
       promo: fields.data.promo === "on",
       holdMs: hold,
       isTest,

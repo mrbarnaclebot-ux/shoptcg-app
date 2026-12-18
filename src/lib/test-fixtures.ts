@@ -20,6 +20,7 @@ export async function migratedDb(): Promise<Db> {
 /** A user with a store; returns the store id. */
 export async function addStore(db: Db, id: string) {
   await db.insert(schema.user).values({ id, name: "", email: `${id}@x.test` });
+  await db.insert(schema.sellerAccess).values({ userId: id, vendor: true });
   const [row] = await db
     .insert(schema.store)
     .values({ ownerUserId: id, slug: `store-${id}`, name: id })

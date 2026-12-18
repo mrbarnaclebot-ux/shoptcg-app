@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { RefreshAt } from "@/components/refresh-at";
 import { lineButton } from "@/components/ticket-button";
 import { getDb } from "@/db";
+import { lots } from "@/lib/auctions";
+import { price } from "@/lib/bid-money";
 import { storeEvent } from "@/lib/claim-events";
 import { PAGE_ROWS } from "@/lib/listings";
 import { modeCopy } from "@/lib/selling-mode";
@@ -115,6 +117,7 @@ export default async function StorePage({
           </span>
         </Link>
       )}
+      <StoreAuctions id={store.id} />
       <Browse>
         <Controls slug={store.slug} f={f} />
         {/* No view transition on a filter change: a page holds up to 1,000
@@ -264,4 +267,21 @@ function Empty(props: {
       </Link>
     </div>
   );
+}
+async function StoreAuctions({ id }: { id: string }) {
+  const auctions = await lots(getDb(), { storeId: id });
+  return auctions.length ? (
+    <section className="my-6 grid gap-3">
+      <h2 className="text-3xl font-display font-black">Auctions</h2>
+      {auctions.map((a) => (
+        <Link
+          key={a.id}
+          className="border-y py-3 font-bold underline"
+          href={"/account/auction/" + a.id}
+        >
+          {a.title} · {a.phase} · {price(a, a.amount ?? a.opening)}
+        </Link>
+      ))}
+    </section>
+  ) : null;
 }

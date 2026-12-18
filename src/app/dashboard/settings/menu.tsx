@@ -3,6 +3,7 @@
 import { cn } from "cn";
 import {
   BookOpen,
+  Gavel,
   CalendarClock,
   ChartColumn,
   ChevronLeft,
@@ -80,6 +81,12 @@ const work = (mode: SellingMode): Row[] => [
     hint: "Buyers and who takes your emails",
   },
   {
+    href: "/dashboard/auctions",
+    label: "Auctions",
+    icon: Gavel,
+    hint: "Reserve a card and manage bids or handoffs",
+  },
+  {
     href: "/dashboard/events",
     label: "Claim events",
     icon: CalendarClock,
@@ -109,7 +116,7 @@ const ADMIN: Row = {
   href: "/admin",
   label: "Admin",
   icon: ShieldCheck,
-  hint: "Invites, vendors and system checks",
+  hint: "Seller verification, vendors and system checks",
 };
 const HELP: Row = {
   href: "/help",

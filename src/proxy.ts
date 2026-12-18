@@ -41,7 +41,15 @@ async function missing(
       : "claim";
   if (page !== "request") return null;
   // The waiting screen exists only for the phone that sent the request.
-  const sid = req.cookies.get(BUYER_COOKIE)?.value;
+  const guest = req.cookies.get(BUYER_COOKIE)?.value;
+  const user = getSessionCookie(req)
+    ? (await getAuth().api.getSession({ headers: req.headers }))?.user
+    : null;
+  const sid = user?.emailVerified
+    ? "account:" + user.id
+    : guest && /^[0-9a-f]{32}$/.test(guest)
+      ? guest
+      : null;
   if (!sid || !UUID.test(id)) return "request";
   return (await buyerRequest(db, id, sid))?.slug === slug ? null : "request";
 }

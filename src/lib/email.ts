@@ -59,18 +59,20 @@ async function sendAccountEmail(
     throw new Error(`Resend failed: ${res.status} ${await res.text()}`);
 }
 
-export const sendInviteEmail = (to: string, url: string) =>
+export const sendOrderLink = (to: string, code: string) =>
   sendAccountEmail(
     to,
-    url,
-    "Set up your tcgmart account",
-    `You're invited to sell on tcgmart. Open this link to set up your account and choose a password:
-
-${url}
-
-It works once and expires in 48 hours. If it expires, enter your invite code again at ${new URL("/join", url).origin}/join. If you weren't expecting this, ignore this email.`,
+    "order-code:" + code,
+    "Link a past tcgmart order",
+    `Enter this one-time code in My account → Orders to link your past receipt: ${code}. This removes the guest browser’s access to that order. The code expires in 15 minutes. If you didn’t request it, ignore this email.`,
   );
-
+export const sendCodeEmail = (to: string, otp: string) =>
+  sendAccountEmail(
+    to,
+    "code:" + otp,
+    "Your tcgmart sign-in code",
+    `Your code is ${otp}. It expires in five minutes. Never share it with anyone. If you didn’t request this email you can ignore it.`,
+  );
 export const sendResetEmail = (to: string, url: string) =>
   sendAccountEmail(
     to,

@@ -10,3 +10,4 @@ agent.md
 AGENTS.md
 .claude
 results.sarif
+.impeccable/hook.cache.json

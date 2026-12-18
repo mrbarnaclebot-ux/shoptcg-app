@@ -1,18 +1,23 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
+import { getCurrentUser } from "@/lib/session";
 import { cookies } from "next/headers";
 
-// Buyers have no account: one random cookie ties the waiting screen, cancel
-// and the rate limits to one phone.
+// Account identifiers never come from a cookie. Guest keys are strictly hex.
 export const BUYER_COOKIE = "buyer_sid";
 const MAX_AGE = 30 * 24 * 60 * 60;
 
 export async function readBuyerSid() {
-  return (await cookies()).get(BUYER_COOKIE)?.value ?? null;
+  const user = await getCurrentUser();
+  if (user) return "account:" + user.id;
+  const guest = (await cookies()).get(BUYER_COOKIE)?.value;
+  return guest && /^[0-9a-f]{32}$/.test(guest) ? guest : null;
 }
 
 /** The phone's id, minted on the first send. Server actions and route handlers only. */
 export async function ensureBuyerSid() {
+  const current = await readBuyerSid();
+  if (current) return current;
   const jar = await cookies();
   const have = jar.get(BUYER_COOKIE)?.value;
   if (have && /^[0-9a-f]{32}$/.test(have)) return have;

@@ -19,6 +19,8 @@ export async function register() {
       import("./lib/request-sweep"),
     ]);
     startSweeper(sharedDb());
+    const { startAuctions } = await import("./lib/auctions");
+    startAuctions(sharedDb());
   }
 }
 

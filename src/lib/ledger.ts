@@ -34,6 +34,7 @@ export const MOVE_LABEL: Record<StockReason, string> = {
   counted: "Stock count",
   damaged: "Damaged",
   lost: "Lost",
+  auction_handoff: "Auction handoff",
 };
 
 export const PAID_WITH: Record<BuyMethod, string> = {

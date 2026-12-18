@@ -114,6 +114,7 @@ function CartSkeleton({ rows }: { rows: number }) {
 }
 
 export function CartReview(props: {
+  accountEmail?: string;
   store: ReviewStore;
   items: ReviewItem[];
   loaded: string[];
@@ -123,7 +124,8 @@ export function CartReview(props: {
   const router = useRouter();
   const hydrated = useHydrated();
   const lines = useLines(store.slug);
-  const saved = useDetails();
+  const guestDetails = useDetails();
+  const saved = props.accountEmail ? ({} as typeof guestDetails) : guestDetails;
   const form = useRef<HTMLFormElement>(null);
   const [pending, start] = useTransition();
   const [errors, setErrors] = useState<Errors>({});
@@ -207,7 +209,7 @@ export function CartReview(props: {
       if ("ok" in res) {
         // Kept on the phone: the way back to this request, and next time's form.
         rememberSent(store.slug, { id: res.id, code: res.code });
-        saveDetails(data);
+        if (!props.accountEmail) saveDetails(data);
         writeList(store.slug, {});
         router.push(`/${store.slug}/request/${res.id}`);
       } else if ("closed" in res) setBanner(closedCopy);
@@ -363,7 +365,8 @@ export function CartReview(props: {
               type="email"
               autoComplete="email"
               maxLength={254}
-              defaultValue={saved.email}
+              readOnly={!!props.accountEmail}
+              defaultValue={props.accountEmail ?? saved.email}
               aria-invalid={errors.email ? true : undefined}
               aria-describedby="email-error"
             />

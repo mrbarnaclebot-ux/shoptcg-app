@@ -90,7 +90,12 @@ export async function setStateAction(
   const ms = v.state === "paused" ? await pauseMs(v.minutes) : null;
   const store = await getStoreByOwner(getDb(), user.id);
   if (store?.suspendedAt) return { error: "An admin has stopped this store." };
-  const ok = await setStoreState(getDb(), user.id, v.state, ms);
+  const ok = await setStoreState(getDb(), user.id, v.state, ms).catch((err) => {
+    if (err.cause?.constraint_name === "auction_store_open") return null;
+    throw err;
+  });
+  if (ok === null)
+    return { error: "Finish your active auctions before closing the store." };
   if (!ok || !store) return { error: "Create your store first." };
   // Opening starts a cash box; one already open (across a pause) carries on.
   if (v.state === "open") await openTill(getDb(), store.id);

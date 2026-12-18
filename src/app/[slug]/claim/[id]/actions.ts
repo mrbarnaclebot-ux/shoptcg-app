@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import { getDb } from "@/db";
+import { getCurrentUser } from "@/lib/session";
 import { ensureBuyerSid, readBuyerSid } from "@/lib/buyer-session";
 import {
   claim,
@@ -73,13 +74,18 @@ export async function joinClaimEvent(
   if (!(await humanCheck(token, clientIp(await headers()))))
     return { error: "We couldn't check you're a person. Try again." };
   const sessionId = await ensureBuyerSid();
+  const buyer = await getCurrentUser();
   let r;
   try {
     r = await joinEvent(
       getDb(),
       e,
-      { sessionId, ipHash: await addressHash() },
-      { name: fields.data.name, email: fields.data.email, phone },
+      { sessionId, buyerUserId: buyer?.id, ipHash: await addressHash() },
+      {
+        name: fields.data.name,
+        email: buyer?.email ?? fields.data.email,
+        phone,
+      },
     );
   } catch (err) {
     // A failed query's message carries its params: the buyer's details.

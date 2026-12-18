@@ -13,15 +13,6 @@ export default function LoginPage() {
       foot={
         <>
           <p>
-            New vendor?{" "}
-            <Link
-              href="/join"
-              className={`inline-flex min-h-11 items-center ${authLink}`}
-            >
-              Use an invite code or ask for one.
-            </Link>
-          </p>
-          <p>
             By signing in you agree to the{" "}
             <Link
               href="/terms"
@@ -30,11 +21,6 @@ export default function LoginPage() {
               terms
             </Link>
             .
-          </p>
-          {/* Only accounts from before passwords need this, so it sits last. */}
-          <p className="mt-2">
-            Signed in with email links before? Use Forgot password once to
-            choose a password.
           </p>
         </>
       }

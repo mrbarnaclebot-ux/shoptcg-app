@@ -23,7 +23,9 @@ const arrived = () => {
   return q.has("reset") ? "Password saved. Sign in with it." : "";
 };
 
+const nextParam = () => new URLSearchParams(location.search).get("next") ?? "";
 export function LoginForm() {
+  const next = useSyncExternalStore(subscribe, nextParam, () => "");
   const [state, action, pending] = useActionState<LoginState, FormData>(
     signInAction,
     {},
@@ -32,6 +34,13 @@ export function LoginForm() {
   const error = state.error;
   return (
     <form action={action} className="flex flex-col gap-4">
+      <input type="hidden" name="next" value={next} />
+      <Link
+        href={next ? "/join?next=" + encodeURIComponent(next) : "/join"}
+        className={authLink}
+      >
+        Create an account or sign in with a code
+      </Link>
       {note && !error && (
         <p role="status" className="font-semibold">
           {note}

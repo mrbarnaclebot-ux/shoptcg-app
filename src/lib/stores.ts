@@ -1,7 +1,7 @@
 import { count, eq, getTableColumns, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
-import { store, storeOldSlug, type Store } from "@/db/schema";
+import { sellerAccess, store, storeOldSlug, type Store } from "@/db/schema";
 import { SELLING_MODES } from "@/lib/selling-mode";
 import { createStoreSchema, slugSchema } from "@/lib/slug";
 import {
@@ -148,6 +148,16 @@ export async function createStore(
   }
   try {
     return await db.transaction(async (tx): Promise<CreateStoreResult> => {
+      const [grant] = await tx
+        .select()
+        .from(sellerAccess)
+        .where(eq(sellerAccess.userId, ownerUserId))
+        .for("share");
+      if (!grant || !(grant.vendor || grant.auctioneer))
+        return {
+          ok: false,
+          errors: { form: "Request seller verification in My account first." },
+        };
       await lockSlugs(tx, parsed.data.slug);
       if (await oldSlugOwner(tx, parsed.data.slug))
         return { ok: false, errors: { slug: SLUG_TAKEN } };

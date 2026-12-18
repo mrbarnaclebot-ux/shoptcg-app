@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { access } from "@/lib/access";
 import { getDb } from "@/db";
 import { blockBuyer, createEvent, endEvent, LIMITS } from "@/lib/claim-events";
 import { declineRequest } from "@/lib/requests";
@@ -54,6 +55,8 @@ export type CreateResult = { ok: true; id: string } | { error: string };
 
 export async function createEventAction(input: unknown): Promise<CreateResult> {
   const { store } = await requireStore();
+  if (!(await access(getDb(), store.ownerUserId))?.vendor)
+    return { error: "Request store vendor access first." };
   const parsed = eventSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   // A start a moment in the past just means now.

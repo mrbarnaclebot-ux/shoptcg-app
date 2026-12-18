@@ -18,6 +18,7 @@ import { altPrice } from "@/lib/fx";
 import {
   countStock,
   inOpenEvent,
+  canSellFixed,
   listStock,
   type StockRow,
 } from "@/lib/listings";
@@ -224,6 +225,7 @@ export async function publicItemExists(db: Db, storeId: string, id: string) {
         eq(listing.active, true),
         isNull(listing.removedAt),
         sql`not ${inOpenEvent}`,
+        canSellFixed,
       ),
     )
     .limit(1);

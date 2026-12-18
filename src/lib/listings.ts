@@ -65,11 +65,13 @@ export type StockFilter = {
 
 export type StockSort = "new" | "name" | "price-desc" | "price-asc" | "qty";
 
-/** In a claim event that hasn't ended (same test as eventOpen in claim-events.ts). */
-export const inOpenEvent = sql<boolean>`exists (
+/** Only a vendor can list fixed-price stock. Auctions share the event exclusion across all sales paths. */
+export const canSellFixed = sql<boolean>`exists(select 1 from seller_access g join store s on s.owner_user_id=g.user_id where s.id=${listing.storeId} and g.vendor)`;
+export const auctionReserved = sql<boolean>`exists(select 1 from auction a where a.listing_id=${listing.id} and a.released is null)`;
+export const inOpenEvent = sql<boolean>`(${auctionReserved} or exists (
   select 1 from ${claimEventItem} join ${claimEvent} on ${claimEvent.id} = ${claimEventItem.eventId}
   where ${claimEventItem.listingId} = ${listing.id}
-    and ${claimEvent.endedAt} is null and ${claimEvent.endsAt} > now())`;
+    and ${claimEvent.endedAt} is null and ${claimEvent.endsAt} > now()))`;
 
 // The inventory pages through with `page`; other callers read the first page.
 // ponytail: the claim-event picker stops at this many rows; page it too if a store passes it.
@@ -112,7 +114,7 @@ function filterConds(storeId: string, f: StockFilter) {
   if (f.languages?.length) conds.push(inArray(listing.language, f.languages));
   if (f.id) conds.push(eq(listing.id, f.id));
   if (f.ids) conds.push(inArray(listing.id, f.ids));
-  if (f.forSale) conds.push(sql`not ${inOpenEvent}`);
+  if (f.forSale) conds.push(sql`not ${inOpenEvent} and ${canSellFixed}`);
   if (f.inStock) conds.push(gt(listing.qty, 0));
   if (f.q) {
     // Every word, any order, anywhere in the name, set or number.

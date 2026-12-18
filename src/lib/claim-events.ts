@@ -164,7 +164,7 @@ export async function createEvent(
     const by = new Map(rows.map((r) => [r.id, r]));
     for (const i of input.items) {
       const r = by.get(i.listingId);
-      if (!r || r.qty < 1)
+      if (!r || r.inEvent || r.qty < 1)
         return { error: "An item is hidden, out of stock or not yours." };
       if (claimPrice(s, input.priceMode, i.price, r) === null)
         return {
@@ -282,7 +282,7 @@ async function joined(tx: Db, eventId: string, sessionId: string) {
 export async function joinEvent(
   db: Db,
   e: { id: string; storeId: string },
-  k: { sessionId: string; ipHash: string | null },
+  k: { buyerUserId?: string; sessionId: string; ipHash: string | null },
   buyer: Buyer,
 ): Promise<JoinResult> {
   try {
@@ -338,6 +338,7 @@ export async function joinEvent(
           buyerEmail: buyer.email,
           buyerPhone: buyer.phone,
           sessionId: k.sessionId,
+          buyerUserId: k.buyerUserId,
           ipHash: k.ipHash,
           termsVersion: TERMS_VERSION,
           expiresAt: ev.hold,

@@ -1,5 +1,5 @@
 import { headingIcon } from "@/components/bento";
-import { Activity, MailQuestion, Search, Ticket, Users } from "lucide-react";
+import { Activity, Search, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -10,23 +10,15 @@ import {
   bentoPage,
   bentoRight,
 } from "@/components/bento";
-import { Ticket as TicketBox, TicketLoading } from "@/components/ticket";
+import { TicketLoading } from "@/components/ticket";
 import { lineButton } from "@/components/ticket-button";
 import { getDb } from "@/db";
-import {
-  canRevoke,
-  SHOWN,
-  inviteStatus,
-  listAccounts,
-  listInvites,
-  openInviteRequests,
-} from "@/lib/invites";
+import { listAccounts, SHOWN } from "@/lib/invites";
+import { applications } from "@/lib/access";
+import { review } from "./actions";
 import { checkEnv } from "@/lib/env-check";
 import { requireAdmin, sellerTimeZone } from "@/lib/session";
 import { lastPriceDate } from "@/lib/sync-prices";
-import { AnswerRequest } from "./answer-request";
-import { CreateInvite } from "./create-invite";
-import { RevokeInvite } from "./revoke-invite";
 import { VendorControls } from "./vendor-controls";
 
 const LIVE = { open: "Open", paused: "Paused", off: "Not vending" } as const;
@@ -40,7 +32,7 @@ type Search = Pick<PageProps<"/admin">, "searchParams">;
 
 export default function AdminPage({ searchParams }: Search) {
   return (
-    // Desktop: invites and system on the left, the long accounts list beside.
+    // Desktop: applications and system on the left, the long accounts list beside.
     <main
       className={`mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-4 pt-8 pb-16 lg:max-w-[1280px] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:px-8 ${bentoPage}`}
     >
@@ -62,9 +54,8 @@ async function Admin({ searchParams }: Search) {
   const { q: raw } = await searchParams;
   const q = typeof raw === "string" ? raw.trim().slice(0, 100) : "";
   const db = getDb();
-  const [requests, invites, accounts, timeZone, priced] = await Promise.all([
-    openInviteRequests(db),
-    listInvites(db),
+  const [requests, accounts, timeZone, priced] = await Promise.all([
+    applications(db),
     listAccounts(db, q || undefined),
     sellerTimeZone(),
     lastPriceDate(db),
@@ -76,48 +67,52 @@ async function Admin({ searchParams }: Search) {
     year: "numeric",
     timeZone,
   });
-  const now = new Date();
+
   return (
     <>
       <div className={`${bentoColumn} ${bentoLeft}`}>
-        <div>
-          <TicketBox as="div" className="w-full [--stub:2rem]">
-            <CreateInvite />
-          </TicketBox>
-        </div>
-        <section
-          aria-labelledby="requests"
-          className="flex w-full flex-col gap-3"
-        >
-          <h2
-            id="requests"
-            className="font-display text-[2rem] leading-none font-black"
-          >
-            <MailQuestion aria-hidden className={headingIcon} />
-            Invite requests
+        <section aria-label="Seller applications" className="grid gap-4">
+          <h2 className="font-display text-3xl font-black">
+            Seller applications
           </h2>
-          {requests.length === 0 ? (
-            <p className="text-muted-foreground">No one is waiting.</p>
-          ) : (
-            <ul className="divide-y divide-border border-y border-border">
-              {requests.map((r) => (
-                <li key={r.id} className="flex flex-col gap-1 py-3">
-                  <p className="font-semibold [overflow-wrap:anywhere]">
-                    {r.name}, {r.email}
-                  </p>
-                  {r.about && (
-                    <p className="[overflow-wrap:anywhere] whitespace-pre-line">
-                      {r.about}
-                    </p>
-                  )}
-                  <p className="text-sm text-muted-foreground">
-                    Asked {day.format(r.createdAt)}.
-                  </p>
-                  <AnswerRequest id={r.id} name={r.name} />
-                </li>
-              ))}
-            </ul>
-          )}
+          {!requests.length && <p>No pending applications.</p>}
+          {requests.map(({ application: a, email, store }) => (
+            <form
+              key={a.id}
+              action={review}
+              className="grid gap-3 border-y py-4 [overflow-wrap:anywhere]"
+            >
+              <input name="id" type="hidden" value={a.id} />
+              <strong>
+                {a.name} · {a.role}
+              </strong>
+              <p>
+                {email} · {a.region} · {day.format(a.createdAt)}
+              </p>
+              {store && <p>Current store /{store}</p>}
+              <p>{a.evidence}</p>
+              <label>
+                Feedback to applicant
+                <textarea
+                  name="feedback"
+                  className="block w-full border p-2"
+                  maxLength={500}
+                />
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {(["approved", "changes", "declined"] as const).map((d, i) => (
+                  <button
+                    key={d}
+                    name="decision"
+                    value={d}
+                    className={lineButton}
+                  >
+                    {["Approve", "Request changes", "Decline"][i]}
+                  </button>
+                ))}
+              </div>
+            </form>
+          ))}
         </section>
         <section
           aria-labelledby="system"
@@ -147,42 +142,6 @@ async function Admin({ searchParams }: Search) {
               </li>
             )}
           </ul>
-        </section>
-        <section
-          aria-labelledby="invites"
-          className="flex w-full flex-col gap-3"
-        >
-          <h2
-            id="invites"
-            className="font-display text-[2rem] leading-none font-black"
-          >
-            <Ticket aria-hidden className={headingIcon} />
-            Invites sent
-          </h2>
-          {invites.length === 0 ? (
-            <p className="text-muted-foreground">No invites yet.</p>
-          ) : (
-            <ul className="divide-y divide-border border-y border-border">
-              {invites.map((i) => (
-                <li
-                  key={i.id}
-                  data-invite={i.id}
-                  className="flex flex-col gap-1 py-3"
-                >
-                  <p className="font-semibold [overflow-wrap:anywhere]">
-                    {inviteStatus(i, now)}
-                  </p>
-                  <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-                    {i.label ? `${i.label}. ` : ""}Created{" "}
-                    {day.format(i.createdAt)}. Expires {day.format(i.expiresAt)}
-                    .
-                  </p>
-                  {canRevoke(i, now) && <RevokeInvite id={i.id} />}
-                </li>
-              ))}
-            </ul>
-          )}
-          {invites.length === SHOWN && <Capped />}
         </section>
       </div>
       <div className={`${bentoColumn} ${bentoRight}`}>
@@ -230,9 +189,6 @@ async function Admin({ searchParams }: Search) {
                 </p>
                 <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
                   Joined {day.format(a.joined)}.{" "}
-                  {a.invited
-                    ? `Invited${a.invite ? `: ${a.invite}` : ""}.`
-                    : "No invite."}
                 </p>
                 {a.slug && a.storeId ? (
                   <>

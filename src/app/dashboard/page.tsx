@@ -10,6 +10,9 @@ import { requireUser, sellerTimeZone } from "@/lib/session";
 import { currentTill } from "@/lib/till";
 import { CashBox } from "./cash-box";
 import { waitingCount } from "@/lib/request-reads";
+import { access } from "@/lib/access";
+import { redirect } from "next/navigation";
+import { isAdminEmail } from "@/lib/admin";
 import { getStoreByOwner } from "@/lib/stores";
 import { RefreshAt } from "@/components/refresh-at";
 import {
@@ -50,6 +53,8 @@ async function Dashboard({
   searchParams,
 }: Pick<PageProps<"/dashboard">, "searchParams">) {
   const user = await requireUser();
+  if (!(await access(getDb(), user.id)) && !isAdminEmail(user.email))
+    redirect("/account");
   const created = "created" in (await searchParams);
   const [store, passworded] = await Promise.all([
     getStoreByOwner(getDb(), user.id),
@@ -86,6 +91,10 @@ async function Dashboard({
       className={`mx-auto flex w-full max-w-xl flex-1 flex-col gap-10 px-4 pt-8 pb-16 lg:max-w-[1280px] lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:px-8 ${bentoPage}`}
     >
       {banner}
+      <div className="lg:col-span-2 flex flex-wrap gap-5 mb-5 font-bold underline">
+        <Link href="/account">My account</Link>
+        <Link href="/dashboard/auctions">Auctions</Link>
+      </div>
       {created && (
         <div className="lg:col-span-2 lg:mb-6">
           <StoreCreated slug={store.slug} />
@@ -208,7 +217,7 @@ function StoreSummary({
           </h2>
           <p className="text-sm text-muted-foreground">
             Your page shows no stock and buyers can&apos;t send requests. Ask
-            the person who invited you.
+            the tcgmart team.
           </p>
         </section>
       ) : (

@@ -1,0 +1,46 @@
+// Minor units fit exactly inside Number.MAX_SAFE_INTEGER. Never parse a float.
+export const currencies = {
+  LKR: 2,
+  USD: 2,
+  SGD: 2,
+  EUR: 2,
+  GBP: 2,
+  JPY: 0,
+  AUD: 2,
+  CAD: 2,
+  INR: 2,
+  MYR: 2,
+  PHP: 2,
+  THB: 2,
+  IDR: 2,
+  HKD: 2,
+  NZD: 2,
+  AED: 2,
+  KWD: 3,
+  KRW: 0,
+};
+export const cap = 999999999999;
+export function minor(text: string, scale: number) {
+  if (!/^\d{1,12}(?:\.\d{1,3})?$/.test(text)) return null;
+  const [whole, fraction = ""] = text.split(".");
+  if (fraction.length > scale) return null;
+  const value = Number(whole + fraction.padEnd(scale, "0"));
+  return value > 0 && value <= cap ? value : null;
+}
+export function decimal(value: number, scale: number) {
+  const digits = String(value).padStart(scale + 1, "0");
+  return scale ? digits.slice(0, -scale) + "." + digits.slice(-scale) : digits;
+}
+export function price(
+  lot: { currency: string; scale: number },
+  amount: number,
+) {
+  const [whole, fraction] = decimal(amount, lot.scale).split(".");
+  return (
+    lot.currency +
+    " " +
+    Number(whole).toLocaleString("en-US") +
+    (fraction ? "." + fraction : "")
+  );
+}
+export const bidTerms = "2026-12-18";

@@ -41,7 +41,18 @@ async function save(schema: Schema, form: FormData): Promise<SettingsState> {
     Object.fromEntries(form),
   );
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
-  const ok = await updateSettings(getDb(), user.id, parsed.data);
+  const ok = await updateSettings(getDb(), user.id, parsed.data).catch(
+    (err) => {
+      if (err.cause?.constraint_name === "auction_store_open") return null;
+      throw err;
+    },
+  );
+  if (ok === null)
+    return {
+      errors: {
+        form: "Finish active auctions before switching to table mode.",
+      },
+    };
   if (!ok) return { errors: { form: "Create your store first." } };
   refresh();
   return { saved: true };
@@ -177,6 +188,14 @@ export async function deleteAccountAction(
   try {
     gone = await deleteAccount(getDb(), user.id);
   } catch (err) {
+    if (
+      (err as { cause?: { constraint_name?: string } }).cause
+        ?.constraint_name === "auction_commitment"
+    )
+      return {
+        error:
+          "Resolve active auctions, leading bids and handoffs before deleting your account.",
+      };
     console.error("[delete-account] failed", (err as Error).name);
     return { error: "Couldn't delete it. Try again in a minute." };
   }

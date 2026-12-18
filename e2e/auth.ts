@@ -72,59 +72,34 @@ export async function passwordSignIn(
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
-/**
- * Signs in with the password, or, for an admin's first visit (no account
- * yet), through Forgot password: the emailed link makes the account and
- * /welcome sets the password.
- */
+export async function collector(page: Page, email: string) {
+  await page.goto("/join");
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await expect(page.getByLabel("Sign-in code")).toBeVisible();
+  const code = (await readFile(OUTBOX, "utf8"))
+    .split("\n")
+    .filter((l) => l.startsWith(email + " code:"))
+    .at(-1)!
+    .split("code:")[1]
+    .trim();
+  await page.getByLabel("Sign-in code").fill(code);
+  await page.getByRole("button", { name: "Verify and continue" }).click();
+  await expect(page.getByRole("heading", { name: "My account" })).toBeVisible();
+}
 export async function signIn(page: Page, email: string) {
-  await passwordSignIn(page, email);
-  await expect(
-    page
-      .locator("#login-error")
-      .or(page.getByRole("navigation", { name: "Dashboard" })),
-  ).toBeVisible();
-  const landed = /\/dashboard/.test(page.url());
-  if (landed) return;
-  const url = await newLink(email, async () => {
-    await page.goto("/login/forgot");
-    await page.getByLabel("Email").fill(email);
-    await page.getByRole("button", { name: "Email me a link" }).click();
-    await expect(
-      page.getByText("Check your email.", { exact: true }),
-    ).toBeVisible();
-  });
-  await page.goto(url);
-  if (page.url().includes("/login/reset"))
-    await choosePassword(page, "Save and sign in");
-  else await choosePassword(page, "Save password");
-  await expect(page).toHaveURL(/\/dashboard/);
+  await collector(page, email);
+  await page.goto("/dashboard");
 }
-
-/** A real invite from the test-only route (E2E builds only). */
-export async function mintInvite(page: Page) {
-  const res = await page.request.post("/api/e2e/invite");
-  expect(res.ok()).toBe(true);
-  return (await res.json()) as { code: string; id: string };
+export async function admit(page: Page, email: string) {
+  await collector(page, email);
+  expect((await page.request.post("/api/e2e/approve")).ok()).toBe(true);
+  await page.goto("/welcome");
 }
-
-/** Fills /join, waits for "Check your email", and returns the link it sent. */
-export function join(page: Page, code: string, email: string) {
-  return newLink(email, async () => {
-    await page.goto(`/join/${code}`);
-    await page.getByLabel("Email").fill(email);
-    await page.getByRole("button", { name: "Email me a link" }).click();
-    await expect(
-      page.getByText("Check your email.", { exact: true }),
-    ).toBeVisible();
-  });
-}
-
-/** A brand-new vendor who joins with an invite and creates their store. */
 export async function newVendor(page: Page) {
   const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const email = `e2e-${id}@example.test`;
-  await page.goto(await join(page, (await mintInvite(page)).code, email));
+  await admit(page, email);
   await expect(page).toHaveURL(/\/welcome/);
   await choosePassword(page, "Save password");
   await expect(page).toHaveURL(/\/dashboard/);

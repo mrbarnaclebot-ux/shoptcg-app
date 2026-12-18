@@ -142,6 +142,9 @@ export const request = pgTable(
     consentedAt: timestamp("consented_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    buyerUserId: text("buyer_user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
     sessionId: text("session_id").notNull(),
     ipHash: text("ip_hash"),
     isTest: boolean("is_test").notNull().default(false),
@@ -203,6 +206,7 @@ export const request = pgTable(
       .on(t.storeId, t.code)
       .where(sql`${t.status} = 'pending'`),
     index("request_store_created_idx").on(t.storeId, t.createdAt.desc()),
+    index("request_account_idx").on(t.buyerUserId, t.createdAt),
     index("request_session_idx").on(t.sessionId, t.createdAt),
     index("request_ip_idx").on(t.ipHash, t.createdAt),
     // One joined buyer per phone, email and browser per event.

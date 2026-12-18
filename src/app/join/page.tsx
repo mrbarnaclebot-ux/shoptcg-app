@@ -1,16 +1,44 @@
-import type { Metadata } from "next";
-import { ToastRoot } from "@/components/toast-root";
-import { JoinPage } from "./join-page";
-
-export const metadata: Metadata = {
-  title: "Join",
-  robots: { index: false },
-};
-
-export default function Join() {
+import { Suspense } from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { AuthShell, authLink } from "../login/auth-shell";
+import { turnstileSiteKey } from "@/lib/turnstile";
+import { getCurrentUser } from "@/lib/session";
+import { destination } from "@/lib/access";
+import { CodeForm } from "./code-form";
+export default function Join(props: PageProps<"/join">) {
   return (
-    <ToastRoot>
-      <JoinPage />
-    </ToastRoot>
+    <AuthShell
+      title="Join or sign in"
+      signIn={false}
+      foot={
+        <p>
+          By continuing, you agree to the{" "}
+          <Link className={authLink} href="/terms">
+            terms
+          </Link>
+          .
+        </p>
+      }
+    >
+      <Suspense fallback={<p>Loading sign-in…</p>}>
+        <JoinForm {...props} />
+      </Suspense>
+    </AuthShell>
+  );
+}
+async function JoinForm({ searchParams }: PageProps<"/join">) {
+  const next = destination((await searchParams).next ?? "/account");
+  if (await getCurrentUser()) redirect(next);
+  return (
+    <>
+      <CodeForm siteKey={turnstileSiteKey()} next={next} />
+      <Link
+        className={authLink}
+        href={"/login?next=" + encodeURIComponent(next)}
+      >
+        Use a password
+      </Link>
+    </>
   );
 }

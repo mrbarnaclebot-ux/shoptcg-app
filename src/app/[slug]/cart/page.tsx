@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RefreshAt } from "@/components/refresh-at";
+import { getCurrentUser } from "@/lib/session";
 import { getDb } from "@/db";
 import { fulfilOptions, payOptions, storeOffer } from "@/lib/checkout";
 import { MAX_LINES } from "@/lib/requests";
@@ -67,6 +68,7 @@ export default async function CartPage({
         Your cart
       </h1>
       <CartReview
+        accountEmail={(await getCurrentUser())?.email}
         store={{
           slug: store.slug,
           name: store.name,
