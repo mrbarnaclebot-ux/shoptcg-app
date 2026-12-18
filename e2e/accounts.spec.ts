@@ -118,6 +118,9 @@ test("a customer needs an independent seller review before opening a store", asy
   await collector(page, email);
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/account$/);
+  await expect(
+    page.getByRole("link", { name: /^(Admin|Dashboard|Inventory)$/ }),
+  ).toHaveCount(0);
   await page.getByRole("link", { name: "Request verification" }).click();
   await page.getByLabel("Access").selectOption("both");
   await page.getByLabel("Public store name").fill("Blue Cards");

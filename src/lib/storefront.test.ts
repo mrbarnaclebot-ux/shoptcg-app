@@ -151,3 +151,20 @@ describe("summary and history", () => {
     ]);
   });
 });
+
+it("only shows a verified badge for the reviewed store, and hides it on suspension", async () => {
+  const id = await addStore(db, "badges");
+  const read = async () => (await getPublicStore(db, "store-badges"))?.verified;
+  expect(await read()).toBe(false);
+  await db
+    .update(schema.sellerAccess)
+    .set({ reviewed: true })
+    .where(eq(schema.sellerAccess.userId, "badges"));
+  expect(await read()).toBe(true);
+  expect((await getPublicStore(db, "store-other"))?.verified).toBe(false);
+  await db
+    .update(schema.store)
+    .set({ suspendedAt: new Date() })
+    .where(eq(schema.store.id, id));
+  expect(await read()).toBe(false);
+});

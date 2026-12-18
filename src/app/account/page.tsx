@@ -7,11 +7,21 @@ import { access, latestApplication } from "@/lib/access";
 import { hasPassword } from "@/lib/password";
 import { isAdminEmail } from "@/lib/admin";
 import { lots } from "@/lib/auctions";
-import { price } from "@/lib/bid-money";
+import {
+  Link2,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  KeyRound,
+  ReceiptText,
+} from "lucide-react";
+import { RefreshAt } from "@/components/refresh-at";
+import { AccountShell, sections, type Tab } from "./navigation";
+import { AuctionRow, EmptyActivity } from "./activity";
 import { getDb } from "@/db";
 import { request, sale, saleVoid, store } from "@/db/schema";
 import { lineButton, TicketButton } from "@/components/ticket-button";
-import { SignOut } from "../dashboard/settings/sign-out";
+
 import {
   ChangeEmail,
   DeleteAccount,
@@ -23,39 +33,52 @@ export const metadata = { title: "My account", robots: { index: false } };
 type Props = PageProps<"/account">;
 export default function AccountPage(props: Props) {
   return (
-    <main className="mx-auto max-w-4xl w-full px-5 py-9">
-      <Link href="/" className="font-bold">
-        ← tcgmart.app
-      </Link>
-      <Suspense fallback={<p>Loading your account…</p>}>
-        <Collector {...props} />
-      </Suspense>
-    </main>
+    <Suspense
+      fallback={
+        <p className="mx-auto mt-16" role="status">
+          Loading your account…
+        </p>
+      }
+    >
+      <Collector {...props} />
+    </Suspense>
   );
 }
-const tabs = {
-  bids: "My bids",
-  watchlist: "Watchlist",
-  orders: "Orders",
-  settings: "Settings",
-  apply: "Request verification",
-};
-const field = "block border bg-surface rounded-lg mt-1 w-full p-3";
+const field =
+  "block border border-white/25 bg-bg rounded-[8px] mt-1.5 w-full p-3 focus-visible:outline-brand";
+const panel =
+  "grid min-w-0 gap-4 rounded-[16px] border border-white/10 bg-surface p-5 sm:p-6";
 async function Collector({ searchParams }: Props) {
   const q = await searchParams;
-  const tab =
-    typeof q.tab === "string" && Object.hasOwn(tabs, q.tab)
-      ? (q.tab as keyof typeof tabs)
+  const tab: Tab =
+    typeof q.tab === "string" &&
+    (q.tab === "apply" || Object.hasOwn(sections, q.tab))
+      ? (q.tab as Tab)
       : "bids";
   const u = await getCurrentUser();
   if (!u) redirect("/join?next=" + encodeURIComponent("/account?tab=" + tab));
-  const db = getDb(),
-    grant = await access(db, u.id);
+  const db = getDb();
+  const [grant, last, [shop]] = await Promise.all([
+    access(db, u.id),
+    latestApplication(db, u.id),
+    db
+      .select({
+        name: store.name,
+        slug: store.slug,
+        avatarUrl: store.avatarUrl,
+        suspendedAt: store.suspendedAt,
+      })
+      .from(store)
+      .where(eq(store.ownerUserId, u.id))
+      .limit(1),
+  ]);
+  const reviewed = grant?.reviewed;
+  const canApply = !reviewed || !grant.vendor || !grant.auctioneer;
   const page = Math.max(0, Math.min(10000, Number(q.page) | 0));
   const rows =
     tab === "apply" || tab === "settings"
       ? []
-      : await lots(db, { viewer: u.id, tab, offset: 40 * page });
+      : await lots(db, { viewer: u.id, tab, offset: 40 * page, limit: 41 });
   const orders =
     tab === "orders"
       ? await db
@@ -86,58 +109,79 @@ async function Collector({ searchParams }: Props) {
             ),
           )
           .orderBy(desc(request.createdAt), request.id)
-          .limit(40)
+          .limit(41)
           .offset(page * 40)
       : [];
-  const last = await latestApplication(db, u.id);
+  const more = rows.length > 40 || orders.length > 40;
   return (
-    <div className="grid gap-6 mt-6 [overflow-wrap:anywhere]">
-      <div className="flex flex-wrap justify-between gap-3 items-center">
-        <h1 className="text-5xl font-display font-black">My account</h1>
-        {grant && (
-          <Link className={lineButton} href="/dashboard">
-            Dashboard
-          </Link>
-        )}
-        {isAdminEmail(u.email) && (
-          <Link className={lineButton} href="/admin">
-            Admin
-          </Link>
-        )}
-      </div>
-      <p>
-        {u.email} · Collector {grant?.vendor && " · Store vendor"}
-        {grant?.auctioneer && " · Auctioneer"}
-      </p>
-      <nav aria-label="Collector" className="flex gap-x-5 flex-wrap border-b">
-        {Object.entries(tabs).map(([key, name]) => (
-          <Link
-            key={key}
-            className={
-              "py-3 font-bold " + (tab === key ? "text-brand border-b-2" : "")
-            }
-            aria-current={tab === key ? "page" : undefined}
-            href={"/account?tab=" + key}
-          >
-            {name}
-          </Link>
-        ))}
-      </nav>
+    <AccountShell
+      tab={tab}
+      email={u.email}
+      admin={isAdminEmail(u.email)}
+      grant={grant}
+      shop={shop}
+      pending={!!last && !last.decision}
+    >
       {tab === "apply" ? (
         <>
           <h2 className="font-display text-3xl font-black">
-            Seller verification
+            {reviewed ? "Seller access" : "Seller verification"}
           </h2>
+          {grant && (
+            <div className={panel}>
+              <h3 className="font-semibold">
+                {shop?.name ?? "Your seller account"}
+              </h3>
+              {(["vendor", "auctioneer"] as const).map((role) => (
+                <div
+                  key={role}
+                  className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-sm"
+                >
+                  <span>
+                    {role === "vendor" ? "Store vendor" : "Auctioneer"}
+                  </span>
+                  <strong
+                    className={
+                      grant[role] && !shop?.suspendedAt
+                        ? "text-success"
+                        : "text-muted-foreground"
+                    }
+                  >
+                    {shop?.suspendedAt
+                      ? "Suspended"
+                      : grant[role]
+                        ? reviewed
+                          ? "Verified"
+                          : "Active · unverified"
+                        : "Not enabled"}
+                  </strong>
+                </div>
+              ))}
+            </div>
+          )}
           {q.wait && (
             <p role="alert">Wait 30 seconds before submitting again.</p>
           )}
           {q.invalid && (
             <p role="alert">Complete the application and accept the rules.</p>
           )}
-          {last && (
-            <div className="p-5 rounded-xl bg-surface">
+          {last && last.decision !== "approved" && (
+            <div className={panel}>
               <strong>
-                {last.name} · {last.role} · {last.decision ?? "Pending review"}
+                {last.name} ·{" "}
+                {last.role === "both"
+                  ? "Vendor and auctioneer"
+                  : last.role === "vendor"
+                    ? "Store vendor"
+                    : "Auctioneer"}{" "}
+                ·{" "}
+                {last.decision
+                  ? {
+                      declined: "Declined",
+                      changes: "Changes requested",
+                      withdrawn: "Withdrawn",
+                    }[last.decision]
+                  : "Pending review"}
               </strong>
               <p>{last.feedback}</p>
               {!last.decision && (
@@ -150,19 +194,38 @@ async function Collector({ searchParams }: Props) {
               )}
             </div>
           )}
-          {(!last || last.decision) && (
-            <form className="grid gap-4 max-w-lg" action={apply}>
-              <p>
+          {canApply && !shop?.suspendedAt && (!last || last.decision) && (
+            <form className={panel} action={apply}>
+              {reviewed && (
+                <h3 className="text-lg font-semibold">
+                  Request {grant.vendor ? "auctioneer" : "vendor"} access
+                </h3>
+              )}
+              <p className="text-sm text-muted-foreground">
                 Store vendors sell at fixed prices and run claim events.
-                Auctioneers publish timed auctions. We review your evidence
-                privately before enabling either permission.
+                Auctioneers publish timed auctions. An administrator reviews
+                each request.
               </p>
               <label>
                 Access
-                <select name="role" className={field} defaultValue={last?.role}>
-                  <option value="vendor">Store vendor</option>
-                  <option value="auctioneer">Auctioneer</option>
-                  <option value="both">Both</option>
+                <select
+                  name="role"
+                  className={field}
+                  defaultValue={
+                    reviewed
+                      ? grant.vendor
+                        ? "auctioneer"
+                        : "vendor"
+                      : last?.role
+                  }
+                >
+                  {(!reviewed || !grant.vendor) && (
+                    <option value="vendor">Store vendor</option>
+                  )}
+                  {(!reviewed || !grant.auctioneer) && (
+                    <option value="auctioneer">Auctioneer</option>
+                  )}
+                  {!reviewed && <option value="both">Both</option>}
                 </select>
               </label>
               <label>
@@ -172,7 +235,7 @@ async function Collector({ searchParams }: Props) {
                   required
                   name="name"
                   maxLength={80}
-                  defaultValue={last?.name}
+                  defaultValue={shop?.name ?? last?.name}
                 />
               </label>
               <label>
@@ -210,21 +273,28 @@ async function Collector({ searchParams }: Props) {
         </>
       ) : tab === "settings" ? (
         <>
-          <Link className="underline" href="/account?tab=apply">
-            Request seller verification
-          </Link>
+          <h2 className="font-display text-3xl font-black">Account settings</h2>
           {(await hasPassword(db, u.id)) ? (
             <>
-              <ChangePassword />
-              <ChangeEmail />
+              <div className={panel}>
+                <ChangePassword />
+              </div>
+              <div className={panel}>
+                <ChangeEmail />
+              </div>
               <DeleteAccount />
             </>
           ) : (
             <>
-              <p>Set a password to manage your email or delete your account.</p>
-              <Link href="/welcome" className={lineButton}>
-                Set password
-              </Link>
+              <div className={panel}>
+                <KeyRound aria-hidden className="text-brand-text" />
+                <p>
+                  Set a password to manage your email or delete your account.
+                </p>
+                <Link href="/welcome" className={lineButton}>
+                  Set password
+                </Link>
+              </div>
             </>
           )}
         </>
@@ -232,9 +302,16 @@ async function Collector({ searchParams }: Props) {
         <>
           {tab === "orders" && (
             <>
-              <p>Orders placed while signed in and auction wins appear here.</p>
-              <details open={!!q.link} className="border rounded-lg p-4">
-                <summary className="font-bold cursor-pointer">
+              <details
+                open={!!q.link}
+                className="rounded-[12px] border border-white/15 px-5 py-4 open:bg-surface"
+              >
+                <summary className="font-semibold cursor-pointer">
+                  <Link2
+                    size={18}
+                    aria-hidden
+                    className="mx-2 inline text-brand-text"
+                  />
                   Link a past order
                 </summary>
                 <p className="my-4">
@@ -284,12 +361,17 @@ async function Collector({ searchParams }: Props) {
               </details>
             </>
           )}
-          {orders.map((o) => (
-            <section key={o.id} className="bg-surface p-5 rounded-xl">
+          {orders.slice(0, 40).map((o) => (
+            <section key={o.id} className={panel}>
               <Link
                 href={"/" + o.slug + "/request/" + o.id}
-                className="underline font-bold"
+                className="inline-flex items-center gap-2 font-bold hover:underline"
               >
+                <ReceiptText
+                  aria-hidden
+                  size={18}
+                  className="shrink-0 text-brand-text"
+                />
                 {o.original ?? o.name} · {o.receipt ?? o.code}
               </Link>
               <p>
@@ -300,55 +382,50 @@ async function Collector({ searchParams }: Props) {
               <p>{o.items}</p>
             </section>
           ))}
-          {rows.map((r) => (
-            <Link
-              key={r.id}
-              className="block bg-surface p-5 rounded-xl hover:underline"
-              href={"/account/auction/" + r.id}
-            >
-              <strong>
-                {r.title} · {price(r, r.amount ?? r.opening)}
-              </strong>
-              <p>
-                {r.name} ·{" "}
-                {r.phase === "cancelled"
-                  ? "Cancelled"
-                  : r.leading
-                    ? r.phase === "won"
-                      ? "You won"
-                      : "Leading"
-                    : r.played
-                      ? "Outbid"
-                      : r.phase}
-                {r.resolution && " · " + r.resolution}
-              </p>
-            </Link>
+          {rows.slice(0, 40).map((r) => (
+            <AuctionRow key={r.id} lot={r} />
           ))}
-          {!orders.length && !rows.length && (
-            <p>
-              {tab === "watchlist"
-                ? "Tap the heart on an auction to save it here."
-                : tab === "bids"
-                  ? "Your current and past bids will appear here."
-                  : "No orders yet."}
-            </p>
+          {tab !== "orders" && rows.some((r) => !r.result) && (
+            <RefreshAt inMs={null} everyMs={15000} />
           )}
-          {page > 0 && (
-            <Link href={"/account?tab=" + tab + "&page=" + (page - 1)}>
-              Previous
+          {!orders.length && !rows.length ? (
+            <EmptyActivity tab={tab} />
+          ) : (
+            <Link
+              className="inline-flex min-h-11 items-center gap-2 justify-self-start text-sm font-semibold text-brand-text hover:underline"
+              href="/#auctions"
+            >
+              Explore auctions
+              <ArrowRight aria-hidden size={16} />
             </Link>
           )}
-          {Math.max(rows.length, orders.length) === 40 && (
-            <Link href={"/account?tab=" + tab + "&page=" + (page + 1)}>
-              Next
-            </Link>
+          {(page > 0 || more) && (
+            <nav
+              aria-label="Pages"
+              className="flex items-center justify-between"
+            >
+              {page > 0 && (
+                <Link
+                  className={lineButton}
+                  href={"/account?tab=" + tab + "&page=" + (page - 1)}
+                >
+                  <ChevronLeft aria-hidden size={16} />
+                  Previous
+                </Link>
+              )}
+              {more && (
+                <Link
+                  className={lineButton + " ml-auto"}
+                  href={"/account?tab=" + tab + "&page=" + (page + 1)}
+                >
+                  Next
+                  <ChevronRight aria-hidden size={16} />
+                </Link>
+              )}
+            </nav>
           )}
-          <Link className={lineButton} href="/#auctions">
-            Explore auctions
-          </Link>
         </>
       )}
-      <SignOut className={lineButton} />
-    </div>
+    </AccountShell>
   );
 }
