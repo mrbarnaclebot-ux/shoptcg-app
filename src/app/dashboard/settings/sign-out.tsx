@@ -1,11 +1,18 @@
 "use client";
 
+import { LogOut } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { signOutAction } from "../actions";
 
 // A server-action form, so a tap before hydration still signs out. One round
 // trip: the server drops this device's push row, then the session.
-export function SignOut({ className }: { className: string }) {
+export function SignOut({
+  className,
+  compact = false,
+}: {
+  className: string;
+  compact?: boolean;
+}) {
   const endpoint = useRef<HTMLInputElement>(null);
   const sub = useRef<PushSubscription | null>(null);
   useEffect(() => {
@@ -23,11 +30,15 @@ export function SignOut({ className }: { className: string }) {
       action={signOutAction}
       // Not awaited: signing out must work on bad WiFi, push or no push.
       onSubmit={() => void sub.current?.unsubscribe().catch(() => {})}
-      className="border-t border-border pt-6 lg:border-t-0 lg:pt-0"
+      className={
+        compact
+          ? undefined
+          : "border-t border-border pt-6 lg:border-t-0 lg:pt-0"
+      }
     >
       <input ref={endpoint} type="hidden" name="endpoint" defaultValue="" />
       <button type="submit" className={className}>
-        Sign out
+        {compact && <LogOut aria-hidden size={17} />} Sign out
       </button>
     </form>
   );

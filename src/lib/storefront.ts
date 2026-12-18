@@ -13,7 +13,13 @@ import {
   sql,
 } from "drizzle-orm";
 import type { Db } from "@/db/open";
-import { catalogItem, listing, pricePoint, store } from "@/db/schema";
+import {
+  catalogItem,
+  listing,
+  pricePoint,
+  store,
+  sellerAccess,
+} from "@/db/schema";
 import { altPrice } from "@/lib/fx";
 import {
   countStock,
@@ -40,6 +46,10 @@ export async function getPublicStore(db: Db, slug: string) {
       id: store.id,
       slug: store.slug,
       name: store.name,
+      verified: sql<boolean>`${store.suspendedAt} is null and exists (
+        select 1 from ${sellerAccess} where ${sellerAccess.userId} = ${store.ownerUserId}
+        and ${sellerAccess.reviewed} and (${sellerAccess.vendor} or ${sellerAccess.auctioneer})
+      )`,
       bannerUrl: store.bannerUrl,
       avatarUrl: store.avatarUrl,
       state: storeState,

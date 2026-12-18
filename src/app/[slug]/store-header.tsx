@@ -1,3 +1,4 @@
+import { VerifiedStore } from "@/components/verified-store";
 import { cn } from "cn";
 import Link from "next/link";
 import { RefreshAt } from "@/components/refresh-at";
@@ -123,6 +124,7 @@ function StoreTitle(props: {
         {/* With a banner the sign hangs on it; without one it leads this line. */}
         {!banner && <OpenSign store={store} className="mr-1" />}
         {!banner && props.visitors}
+        {store.verified && <VerifiedStore />}
         {props.items !== undefined && (
           <span>
             <span className="num font-semibold text-text">{props.items}</span>{" "}

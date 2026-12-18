@@ -1,3 +1,4 @@
+import { CircleUserRound, Gavel } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -91,10 +92,25 @@ async function Dashboard({
       className={`mx-auto flex w-full max-w-xl flex-1 flex-col gap-10 px-4 pt-8 pb-16 lg:max-w-[1280px] lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:px-8 ${bentoPage}`}
     >
       {banner}
-      <div className="lg:col-span-2 flex flex-wrap gap-5 mb-5 font-bold underline">
-        <Link href="/account">My account</Link>
-        <Link href="/dashboard/auctions">Auctions</Link>
-      </div>
+      <nav
+        aria-label="Account and auctions"
+        className="mb-5 flex flex-wrap gap-2 text-sm font-semibold lg:col-span-2"
+      >
+        <Link
+          className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-white/15 px-3 hover:bg-surface"
+          href="/account"
+        >
+          <CircleUserRound aria-hidden size={18} />
+          My account
+        </Link>
+        <Link
+          className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-white/15 px-3 hover:bg-surface"
+          href="/dashboard/auctions"
+        >
+          <Gavel aria-hidden size={18} />
+          Auctions
+        </Link>
+      </nav>
       {created && (
         <div className="lg:col-span-2 lg:mb-6">
           <StoreCreated slug={store.slug} />

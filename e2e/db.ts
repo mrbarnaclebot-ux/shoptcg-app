@@ -38,6 +38,20 @@ function localDb() {
   return postgres(process.env.DATABASE_URL!, { max: 1 });
 }
 
+/** A reviewed vendor without auction rights, with the same account also used to shop. */
+export async function verifiedVendor(email: string, slug: string) {
+  const sql = localDb();
+  try {
+    await sql.begin(async (tx) => {
+      const [{ id }] = await tx`select id from "user" where email=${email}`;
+      await tx`insert into seller_access (user_id, vendor, reviewed) values (${id},true,true)`;
+      await tx`insert into store (slug, name, owner_user_id) values (${slug},'Orbit TCG',${id})`;
+    });
+  } finally {
+    await sql.end();
+  }
+}
+
 /** A push row for a vendor: real subscribing needs a push service. */
 export async function addPushRow(email: string, endpoint: string) {
   const sql = localDb();
