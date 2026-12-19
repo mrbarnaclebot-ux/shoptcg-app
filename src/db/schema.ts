@@ -463,6 +463,16 @@ export const sellerApplication = pgTable(
   ],
 );
 
+// Private ID images exist only while an application is awaiting review.
+export const vendorIdentity = pgTable("vendor_identity", {
+  applicationId: uuid("application_id")
+    .primaryKey()
+    .references(() => sellerApplication.id, { onDelete: "cascade" }),
+  instagram: text("instagram").notNull(),
+  front: text("front").notNull(),
+  back: text("back").notNull(),
+});
+
 const units = (name: string) => bigint(name, { mode: "number" }).notNull();
 export const auction = pgTable(
   "auction",

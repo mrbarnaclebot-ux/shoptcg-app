@@ -73,7 +73,7 @@ async function Collector({ searchParams }: Props) {
       .limit(1),
   ]);
   const reviewed = grant?.reviewed;
-  const canApply = !reviewed || !grant.vendor || !grant.auctioneer;
+  const canApply = !reviewed || !(grant.vendor || grant.auctioneer);
   const page = Math.max(0, Math.min(10000, Number(q.page) | 0));
   const rows =
     tab === "apply" || tab === "settings"
@@ -124,57 +124,35 @@ async function Collector({ searchParams }: Props) {
     >
       {tab === "apply" ? (
         <>
-          <h2 className="font-display text-3xl font-black">
-            {reviewed ? "Seller access" : "Seller verification"}
-          </h2>
-          {grant && (
+          <h2 className="font-display text-3xl font-black">Vendor access</h2>
+          {reviewed && (
             <div className={panel}>
               <h3 className="font-semibold">
-                {shop?.name ?? "Your seller account"}
+                {shop?.name ?? "Your vendor account"}
               </h3>
-              {(["vendor", "auctioneer"] as const).map((role) => (
-                <div
-                  key={role}
-                  className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-sm"
-                >
-                  <span>
-                    {role === "vendor" ? "Store vendor" : "Auctioneer"}
-                  </span>
-                  <strong
-                    className={
-                      grant[role] && !shop?.suspendedAt
-                        ? "text-success"
-                        : "text-muted-foreground"
-                    }
-                  >
-                    {shop?.suspendedAt
-                      ? "Suspended"
-                      : grant[role]
-                        ? reviewed
-                          ? "Verified"
-                          : "Active · unverified"
-                        : "Not enabled"}
-                  </strong>
-                </div>
-              ))}
+              <p className={shop?.suspendedAt ? "text-danger" : "text-success"}>
+                {shop?.suspendedAt ? "Store suspended" : "Verified vendor"}
+              </p>
+              {!shop?.suspendedAt && (
+                <p className="text-sm text-muted-foreground">
+                  Your access includes store sales and auctions.
+                </p>
+              )}
             </div>
           )}
           {q.wait && (
             <p role="alert">Wait 30 seconds before submitting again.</p>
           )}
           {q.invalid && (
-            <p role="alert">Complete the application and accept the rules.</p>
+            <p role="alert" className="text-danger">
+              {q.invalid === "link"
+                ? "Enter a valid HTTPS Instagram profile link."
+                : "Choose two readable JPEG, PNG or WebP images, up to 2 MB each."}
+            </p>
           )}
           {last && last.decision !== "approved" && (
             <div className={panel}>
               <strong>
-                {last.name} ·{" "}
-                {last.role === "both"
-                  ? "Vendor and auctioneer"
-                  : last.role === "vendor"
-                    ? "Store vendor"
-                    : "Auctioneer"}{" "}
-                ·{" "}
                 {last.decision
                   ? {
                       declined: "Declined",
@@ -183,11 +161,11 @@ async function Collector({ searchParams }: Props) {
                     }[last.decision]
                   : "Pending review"}
               </strong>
-              <p>{last.feedback}</p>
+              {last.feedback && <p>{last.feedback}</p>}
               {!last.decision && (
                 <form action={withdraw}>
                   <input type="hidden" name="id" value={last.id} />
-                  <button className="underline py-2">
+                  <button className="underline min-h-11">
                     Withdraw application
                   </button>
                 </form>
@@ -195,78 +173,53 @@ async function Collector({ searchParams }: Props) {
             </div>
           )}
           {canApply && !shop?.suspendedAt && (!last || last.decision) && (
-            <form className={panel} action={apply}>
-              {reviewed && (
-                <h3 className="text-lg font-semibold">
-                  Request {grant.vendor ? "auctioneer" : "vendor"} access
-                </h3>
-              )}
+            <form
+              className={panel}
+              action={apply}
+              encType="multipart/form-data"
+            >
+              <h3 className="text-lg font-semibold">Request vendor access</h3>
               <p className="text-sm text-muted-foreground">
-                Store vendors sell at fixed prices and run claim events.
-                Auctioneers publish timed auctions. An administrator reviews
-                each request.
+                One review covers store sales and auctions.
               </p>
-              <label>
-                Access
-                <select
-                  name="role"
-                  className={field}
-                  defaultValue={
-                    reviewed
-                      ? grant.vendor
-                        ? "auctioneer"
-                        : "vendor"
-                      : last?.role
-                  }
-                >
-                  {(!reviewed || !grant.vendor) && (
-                    <option value="vendor">Store vendor</option>
-                  )}
-                  {(!reviewed || !grant.auctioneer) && (
-                    <option value="auctioneer">Auctioneer</option>
-                  )}
-                  {!reviewed && <option value="both">Both</option>}
-                </select>
-              </label>
-              <label>
-                Public store name
+              <label className="font-medium">
+                Instagram profile link
                 <input
                   className={field}
+                  name="instagram"
+                  type="url"
                   required
-                  name="name"
-                  maxLength={80}
-                  defaultValue={shop?.name ?? last?.name}
+                  maxLength={200}
+                  placeholder="https://www.instagram.com/yourname/"
+                  autoComplete="url"
                 />
               </label>
-              <label>
-                Country or region
-                <input
-                  className={field}
-                  required
-                  name="region"
-                  maxLength={80}
-                  defaultValue={last?.region}
-                />
-              </label>
-              <label>
-                Describe your trading activity and include a public link or
-                reference
-                <textarea
-                  className={field}
-                  required
-                  minLength={5}
-                  maxLength={1000}
-                  name="evidence"
-                  defaultValue={last?.evidence}
-                />
-              </label>
-              <label>
-                <input type="checkbox" required name="agree" /> I agree to the{" "}
-                <Link className="underline" href="/terms">
-                  store and fair bidding rules
-                </Link>
-                .
-              </label>
+              <fieldset className="grid min-w-0 gap-3">
+                <legend className="font-medium">Identity document</legend>
+                <p className="text-sm text-muted-foreground">
+                  Upload clear photos of both sides. Only admins can view them
+                  during review. Images are removed when the application is
+                  reviewed or withdrawn.
+                </p>
+                {(["front", "back"] as const).map((side) => (
+                  <label key={side} className="text-sm font-medium">
+                    {side === "front" ? "ID front" : "ID back"}
+                    <input
+                      className={
+                        field +
+                        " min-w-0 file:mr-3 file:rounded file:border-0 file:bg-brand/15 file:px-2 file:py-1 file:text-text"
+                      }
+                      type="file"
+                      name={side}
+                      accept="image/jpeg,image/png,image/webp"
+                      required
+                    />
+                  </label>
+                ))}
+                <p className="text-xs text-muted-foreground">
+                  JPEG, PNG or WebP · 2 MB per image
+                </p>
+              </fieldset>
               <TicketButton type="submit">Submit for review</TicketButton>
             </form>
           )}

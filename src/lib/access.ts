@@ -3,6 +3,7 @@ import type { Db } from "@/db";
 import {
   sellerAccess as grants,
   sellerApplication as apps,
+  vendorIdentity,
   user,
   store,
 } from "@/db/schema";
@@ -12,9 +13,15 @@ export async function access(db: Db, id: string) {
 }
 export async function applications(db: Db) {
   return db
-    .select({ application: apps, email: user.email, store: store.slug })
+    .select({
+      application: apps,
+      email: user.email,
+      store: store.slug,
+      instagram: vendorIdentity.instagram,
+    })
     .from(apps)
     .innerJoin(user, eq(user.id, apps.userId))
+    .leftJoin(vendorIdentity, eq(vendorIdentity.applicationId, apps.id))
     .leftJoin(store, eq(store.ownerUserId, user.id))
     .where(isNull(apps.decision))
     .orderBy(apps.createdAt)
@@ -45,21 +52,25 @@ export async function decide(
       .for("update");
     if (!row || (reviewer === row.userId) !== (decision === "withdrawn"))
       return false;
+    if (decision === "approved") {
+      const [identity] = await tx
+        .select({ id: vendorIdentity.applicationId })
+        .from(vendorIdentity)
+        .where(eq(vendorIdentity.applicationId, id));
+      if (!identity) return false;
+    }
     await tx
       .update(apps)
       .set({ decision, feedback, reviewer, reviewedAt: sql`now()` })
       .where(eq(apps.id, id));
     if (decision === "approved") {
-      const grant = {
-        reviewed: true,
-        ...(row.role !== "vendor" ? { auctioneer: true } : {}),
-        ...(row.role !== "auctioneer" ? { vendor: true } : {}),
-      };
+      const grant = { reviewed: true, vendor: true, auctioneer: true };
       await tx
         .insert(grants)
         .values({ userId: row.userId, ...grant })
         .onConflictDoUpdate({ target: grants.userId, set: grant });
     }
+    await tx.delete(vendorIdentity).where(eq(vendorIdentity.applicationId, id));
     return true;
   });
 }

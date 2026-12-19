@@ -281,6 +281,13 @@
       "when": 1797612008136,
       "tag": "0039_review_legacy_store",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797651814206,
+      "tag": "0040_vendor_identity",
+      "breakpoints": true
     }
   ]
 }

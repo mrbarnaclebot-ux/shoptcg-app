@@ -27,7 +27,7 @@ async function Manager({ searchParams }: Props) {
   if (!(await access(db, user.id))?.auctioneer)
     return (
       <Link href="/account?tab=apply" className={lineButton}>
-        Request auctioneer verification
+        Request vendor access
       </Link>
     );
   const { error, published, page } = await searchParams;

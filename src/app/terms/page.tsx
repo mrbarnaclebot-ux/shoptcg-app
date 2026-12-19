@@ -40,8 +40,9 @@ export default function TermsPage() {
               Collector accounts use a verified email. We keep your watchlist,
               bids and linked order history while your account and the relevant
               listings or stores exist. Store verification submissions include
-              your public store name, region and private trading references for
-              admin review.
+              your Instagram profile link and photos of the front and back of
+              your ID for admin review. ID images are encrypted while pending
+              and removed when the request is reviewed or withdrawn.
             </li>
             <li>
               Buyers: your name and email, only when you send a request to a
