@@ -220,7 +220,7 @@ async function Collector({ searchParams }: Props) {
                 <p>
                   Set a password to manage your email or delete your account.
                 </p>
-                <Link href="/welcome" className={lineButton}>
+                <Link href="/welcome?from=account" className={lineButton}>
                   Set password
                 </Link>
               </div>
@@ -322,9 +322,9 @@ async function Collector({ searchParams }: Props) {
           ) : (
             <Link
               className="inline-flex min-h-11 items-center gap-2 justify-self-start text-sm font-semibold text-brand-text hover:underline"
-              href="/#auctions"
+              href={tab === "orders" ? "/" : "/#auctions"}
             >
-              Explore auctions
+              {tab === "orders" ? "Browse marketplace" : "Explore auctions"}
               <ArrowRight aria-hidden size={16} />
             </Link>
           )}

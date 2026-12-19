@@ -1,8 +1,5 @@
-import type { Metadata } from "next";
-import { AccountBlock } from "../account-block";
-
-export const metadata: Metadata = { title: "Account" };
+import { redirect } from "next/navigation";
 
 export default function AccountPage() {
-  return <AccountBlock />;
+  redirect("/account?tab=settings");
 }

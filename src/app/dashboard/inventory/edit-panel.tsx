@@ -102,8 +102,10 @@ export function HeldAsk(props: {
 export function EditPanel({
   row,
   onDone,
+  focusPrice = false,
 }: {
   row: StockRow;
+  focusPrice?: boolean;
   onDone: () => void;
 }) {
   const [saveError, setError] = useState<string>();
@@ -166,7 +168,7 @@ export function EditPanel({
         }}
       >
         {custom && <OwnFields row={row} />}
-        <Fields row={row} />
+        <Fields row={row} focusPrice={focusPrice} />
         {error && <p className="text-sm text-danger">{error}</p>}
         <div className="flex flex-wrap gap-3">
           <TicketButton type="submit" disabled={pending} aria-busy={pending}>
@@ -316,7 +318,7 @@ const LOWER: [(typeof LOWER_REASONS)[number], string][] = [
 const select =
   "h-12 bg-bg px-3 text-base shadow-[inset_0_0_0_1.5px_var(--border-strong)] focus-visible:shadow-[inset_0_0_0_2.5px_var(--focus)] focus-visible:outline-none";
 
-function Fields({ row }: { row: StockRow }) {
+function Fields({ row, focusPrice }: { row: StockRow; focusPrice: boolean }) {
   const priceId = `price-${row.id}`;
   const [qty, setQty] = useState(String(row.qty));
   const lower = qty.trim() !== "" && Number(qty) < row.qty;
@@ -360,6 +362,7 @@ function Fields({ row }: { row: StockRow }) {
         <Label htmlFor={priceId}>Fixed price (USD)</Label>
         <Input
           id={priceId}
+          autoFocus={focusPrice}
           name="overridePrice"
           inputMode="decimal"
           defaultValue={row.overridePrice?.toFixed(2) ?? ""}

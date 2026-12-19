@@ -35,5 +35,7 @@ export async function setPasswordAction(
       };
     // PASSWORD_ALREADY_SET (a second tab): nothing left to do.
   }
-  redirect("/dashboard");
+  redirect(
+    form.get("fromAccount") === "1" ? "/account?tab=settings" : "/dashboard",
+  );
 }

@@ -5,16 +5,26 @@ import { z } from "zod";
 import { requireStore } from "@/lib/session";
 import { publish, settle } from "@/lib/auctions";
 import { getDb } from "@/db";
-export async function create(form: FormData) {
+export async function create(
+  _previous: { error?: string },
+  form: FormData,
+): Promise<{ error?: string }> {
   const { user, store } = await requireStore();
-  const result = await publish(
-    getDb(),
-    user.id,
-    store.id,
-    Object.fromEntries(form),
-  );
-  if (!("id" in result))
-    redirect("/dashboard/auctions?error=" + encodeURIComponent(result.error));
+  let result: Awaited<ReturnType<typeof publish>>;
+  try {
+    result = await publish(
+      getDb(),
+      user.id,
+      store.id,
+      Object.fromEntries(form),
+    );
+  } catch {
+    return {
+      error:
+        "Could not confirm publication. Check Your auctions before retrying.",
+    };
+  }
+  if (!("id" in result)) return { error: result.error };
   redirect("/dashboard/auctions?published=" + result.id);
 }
 export async function resolve(form: FormData) {

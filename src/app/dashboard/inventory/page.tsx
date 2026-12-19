@@ -71,7 +71,9 @@ async function Inventory({
       {rows.length ? (
         <>
           <Bulk
-            rows={rows.map((r) => ({ id: r.id, name: r.name }))}
+            rows={rows
+              .filter((r) => !r.inAuction)
+              .map((r) => ({ id: r.id, name: r.name }))}
             view={
               filter.kind === "removed" || filter.kind === "hidden"
                 ? filter.kind

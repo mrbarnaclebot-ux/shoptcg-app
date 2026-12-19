@@ -1,10 +1,18 @@
 import type { Metadata } from "next";
-import { AccountBlock } from "./account-block";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "More" };
 
-// A phone sees only the menu from the layout. The desk's More tab opens Store
-// profile; this bare URL shows the account there, so old links still work.
 export default function MorePage() {
-  return <AccountBlock className="hidden lg:flex" />;
+  return (
+    <section className="hidden lg:grid gap-4">
+      <h1 className="font-display text-4xl font-black">Store tools</h1>
+      <p className="text-muted-foreground">
+        Choose a section from the menu to manage your store.
+      </p>
+      <Link href="/account?tab=settings" className="underline">
+        Account settings
+      </Link>
+    </section>
+  );
 }
