@@ -23,10 +23,11 @@ const TABS = [
   {
     href: "/dashboard/settings",
     // A desk has room for the menu beside a page, so More opens on one.
-    desk: "/dashboard/settings/store",
+    desk: "/dashboard/settings",
     label: "More",
     icon: Ellipsis,
     also: [
+      "/dashboard/auctions",
       "/dashboard/customers",
       "/dashboard/preview",
       "/dashboard/events",

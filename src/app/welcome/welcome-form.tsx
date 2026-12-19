@@ -5,13 +5,20 @@ import { TicketButton } from "@/components/ticket-button";
 import { NewPasswordFields } from "../login/login-form";
 import { setPasswordAction, type WelcomeState } from "./actions";
 
-export function WelcomeForm({ email }: { email: string }) {
+export function WelcomeForm({
+  email,
+  fromAccount,
+}: {
+  email: string;
+  fromAccount: boolean;
+}) {
   const [state, action, pending] = useActionState<WelcomeState, FormData>(
     setPasswordAction,
     {},
   );
   return (
     <form action={action} className="flex flex-col gap-4">
+      {fromAccount && <input type="hidden" name="fromAccount" value="1" />}
       {/* For password managers: saves the pair under the right account. */}
       <input
         type="email"

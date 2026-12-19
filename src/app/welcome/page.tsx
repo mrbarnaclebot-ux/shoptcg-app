@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-export default function WelcomePage() {
+export default function WelcomePage(props: PageProps<"/welcome">) {
   return (
     <AuthShell
       title="Welcome"
@@ -22,14 +22,16 @@ export default function WelcomePage() {
     >
       {/* The session is request data, so the check streams in. */}
       <Suspense fallback={<div className="h-64" />}>
-        <Gate />
+        <Gate {...props} />
       </Suspense>
     </AuthShell>
   );
 }
 
-async function Gate() {
+async function Gate({ searchParams }: PageProps<"/welcome">) {
+  const fromAccount = (await searchParams).from === "account";
   const user = await requireUser();
-  if (await hasPassword(getDb(), user.id)) redirect("/dashboard");
-  return <WelcomeForm email={user.email} />;
+  if (await hasPassword(getDb(), user.id))
+    redirect(fromAccount ? "/account?tab=settings" : "/dashboard");
+  return <WelcomeForm email={user.email} fromAccount={fromAccount} />;
 }

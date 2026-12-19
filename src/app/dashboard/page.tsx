@@ -1,4 +1,4 @@
-import { CircleUserRound, Gavel } from "lucide-react";
+import { Gavel } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -54,8 +54,8 @@ async function Dashboard({
   searchParams,
 }: Pick<PageProps<"/dashboard">, "searchParams">) {
   const user = await requireUser();
-  if (!(await access(getDb(), user.id)) && !isAdminEmail(user.email))
-    redirect("/account");
+  const grant = await access(getDb(), user.id);
+  if (!grant && !isAdminEmail(user.email)) redirect("/account");
   const created = "created" in (await searchParams);
   const [store, passworded] = await Promise.all([
     getStoreByOwner(getDb(), user.id),
@@ -77,6 +77,24 @@ async function Dashboard({
       </Link>
     </section>
   );
+  if (!store && !grant)
+    return (
+      <main className="mx-auto grid w-full max-w-xl gap-4 px-4 py-8">
+        <h1 className="font-display text-4xl font-black">Admin workspace</h1>
+        <p className="text-muted-foreground">
+          Your admin account has no vendor store yet.
+        </p>
+        <Link href="/admin" className="font-semibold text-brand-text underline">
+          Open admin
+        </Link>
+        <Link
+          href="/account?tab=apply"
+          className="font-semibold text-brand-text underline"
+        >
+          Request vendor access
+        </Link>
+      </main>
+    );
   if (!store)
     return (
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-10 px-4 pt-8 pb-16">
@@ -93,16 +111,9 @@ async function Dashboard({
     >
       {banner}
       <nav
-        aria-label="Account and auctions"
+        aria-label="Store actions"
         className="mb-5 flex flex-wrap gap-2 text-sm font-semibold lg:col-span-2"
       >
-        <Link
-          className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-white/15 px-3 hover:bg-surface"
-          href="/account"
-        >
-          <CircleUserRound aria-hidden size={18} />
-          My account
-        </Link>
         <Link
           className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-white/15 px-3 hover:bg-surface"
           href="/dashboard/auctions"
