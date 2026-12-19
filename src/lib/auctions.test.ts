@@ -126,6 +126,47 @@ test("customers cannot sell or review their own application", async () => {
     vendor: true,
   });
 });
+test("other review decisions remove identity data without granting access", async () => {
+  const {
+    owner,
+    buyers: [customer],
+  } = await seed(db);
+  for (const decision of ["changes", "declined", "withdrawn"] as const) {
+    const [app] = await db
+      .insert(schema.sellerApplication)
+      .values({
+        userId: customer,
+        name: "Cards",
+        role: "vendor",
+        evidence: "test",
+        region: "",
+      })
+      .returning();
+    await db.insert(schema.vendorIdentity).values({
+      applicationId: app.id,
+      instagram: "https://www.instagram.com/cards/",
+      front: "test",
+      back: "test",
+    });
+    expect(
+      await decide(
+        db,
+        app.id,
+        decision === "withdrawn" ? customer : owner,
+        decision,
+        "",
+      ),
+    ).toBe(true);
+    expect(
+      await db
+        .select()
+        .from(schema.vendorIdentity)
+        .where(eq(schema.vendorIdentity.applicationId, app.id)),
+    ).toHaveLength(0);
+    expect(await access(db, customer)).toBeNull();
+  }
+});
+
 test("reserved inventory is exclusive and released by a pre-bid cancellation", async () => {
   const { item, id, storeId, owner } = await seed(db);
   expect(await listStock(db, storeId, { forSale: true })).toHaveLength(0);

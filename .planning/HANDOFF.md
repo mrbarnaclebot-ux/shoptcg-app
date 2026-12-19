@@ -1,5 +1,7 @@
 # Handoff
 
+**Astra review follow-up · 2026-12-19.** Clarified ID storage in the terms and updated the help guide for unified vendor access. The application now checks file size before upload and shows the status of suspended stores. Added review-decision cleanup tests. The production promotion remains pending CI.
+
 **Vendor verification and design review · 2026-12-19 · migration 0040.** One vendor request covers store sales and auctions. The form asks for an Instagram profile and ID front and back. Admins can view encrypted ID images only while the request is pending. A decision or withdrawal deletes them. Existing reviewed sellers gain both permissions in the migration. Older pending requests without ID must be returned for resubmission. The ID encryption key derives from BETTER_AUTH_SECRET, so review pending requests before rotating it. Backups can retain deleted ciphertext until their normal expiry. Review the [site critique](design/SITE-CRITIQUE-2026-12-19.md) for the remaining mobile bidding, navigation and typography recommendations. The account and dashboard now use clearer labels and a wrapping store summary.
 
 Read this first. Update it at the end of every phase, merge or deploy, in the same PR as the work.

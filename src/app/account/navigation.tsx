@@ -81,11 +81,13 @@ function SellerMenu({
   pending,
 }: Pick<Props, "shop" | "grant" | "tab" | "pending">) {
   const verified = grant?.reviewed && !shop?.suspendedAt;
-  const label = pending
-    ? "Review pending"
-    : verified
-      ? "Vendor access"
-      : "Request vendor access";
+  const label = shop?.suspendedAt
+    ? "Store status"
+    : pending
+      ? "Review pending"
+      : verified
+        ? "Vendor access"
+        : "Request vendor access";
   return (
     <nav
       aria-label="Selling"

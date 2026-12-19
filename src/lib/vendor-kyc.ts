@@ -8,7 +8,7 @@ import {
 import sharp from "sharp";
 import { sniff } from "@/lib/store-image";
 
-export const ID_MAX_BYTES = 2 * 1024 * 1024;
+import { ID_MAX_BYTES } from "@/lib/vendor-files";
 export function instagramLink(value: unknown) {
   if (typeof value !== "string") return null;
   try {

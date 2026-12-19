@@ -121,15 +121,18 @@ export default function TermsPage() {
           <h2>Services we use</h2>
           <ul className="list-disc pl-6">
             <li>
-              Railway hosts the app and its database, where everything above is
-              kept except images.
+              Railway hosts the app and database, including encrypted ID images
+              held while vendor applications are pending.
             </li>
             <li>
               Resend delivers sign-in codes, order linking codes, account emails
               and receipts. It gets the address and the message, which for a
               receipt includes your name and what you bought.
             </li>
-            <li>Pinata stores the images vendors upload.</li>
+            <li>
+              Pinata stores public store and item images. It does not receive ID
+              images.
+            </li>
             <li>
               Sentry gets a report when something breaks: the error, the page
               and the browser. We send it no names, emails or other personal
