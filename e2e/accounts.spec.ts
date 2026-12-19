@@ -136,6 +136,14 @@ test("a customer needs an independent seller review before opening a store", asy
   await page
     .getByLabel("Instagram profile link")
     .fill("https://www.instagram.com/bluecards/");
+  await page.getByLabel("ID front").setInputFiles({
+    name: "large.png",
+    mimeType: "image/png",
+    buffer: Buffer.alloc(2 * 1024 * 1024 + 1),
+  });
+  await expect(
+    page.getByText("This image is over 2 MB. Choose a smaller file."),
+  ).toBeVisible();
   const image = {
     name: "id.png",
     mimeType: "image/png",

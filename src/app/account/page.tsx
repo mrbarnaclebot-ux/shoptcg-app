@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { RefreshAt } from "@/components/refresh-at";
 import { AccountShell, sections, type Tab } from "./navigation";
+import { VendorIdFields } from "./vendor-id-fields";
 import { AuctionRow, EmptyActivity } from "./activity";
 import { getDb } from "@/db";
 import { request, sale, saleVoid, store } from "@/db/schema";
@@ -125,7 +126,7 @@ async function Collector({ searchParams }: Props) {
       {tab === "apply" ? (
         <>
           <h2 className="font-display text-3xl font-black">Vendor access</h2>
-          {reviewed && (
+          {(reviewed || shop?.suspendedAt) && (
             <div className={panel}>
               <h3 className="font-semibold">
                 {shop?.name ?? "Your vendor account"}
@@ -194,32 +195,7 @@ async function Collector({ searchParams }: Props) {
                   autoComplete="url"
                 />
               </label>
-              <fieldset className="grid min-w-0 gap-3">
-                <legend className="font-medium">Identity document</legend>
-                <p className="text-sm text-muted-foreground">
-                  Upload clear photos of both sides. Only admins can view them
-                  during review. Images are removed when the application is
-                  reviewed or withdrawn.
-                </p>
-                {(["front", "back"] as const).map((side) => (
-                  <label key={side} className="text-sm font-medium">
-                    {side === "front" ? "ID front" : "ID back"}
-                    <input
-                      className={
-                        field +
-                        " min-w-0 file:mr-3 file:rounded file:border-0 file:bg-brand/15 file:px-2 file:py-1 file:text-text"
-                      }
-                      type="file"
-                      name={side}
-                      accept="image/jpeg,image/png,image/webp"
-                      required
-                    />
-                  </label>
-                ))}
-                <p className="text-xs text-muted-foreground">
-                  JPEG, PNG or WebP · 2 MB per image
-                </p>
-              </fieldset>
+              <VendorIdFields field={field} />
               <TicketButton type="submit">Submit for review</TicketButton>
             </form>
           )}
