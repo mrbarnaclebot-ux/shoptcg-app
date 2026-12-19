@@ -88,9 +88,12 @@ test("on a phone, More is a menu and its pages lead back to it", async ({
   await newVendor(page);
   await page.goto("/dashboard/settings");
   const menu = page.getByRole("navigation", { name: "Settings" });
-  await menu.getByRole("link", { name: /^Account/ }).click();
+  await menu.getByRole("link", { name: /^Account settings/ }).click();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
-  await menu.getByRole("link", { name: "More" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Account settings" }),
+  ).toBeVisible();
+  await page.goBack();
   await menu.getByRole("link", { name: /^How you sell/ }).click();
   await expect(page.getByLabel("Table number")).toBeVisible();
   await expect(menu.getByRole("link", { name: "Pricing" })).toBeHidden();

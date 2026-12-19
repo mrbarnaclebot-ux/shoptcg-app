@@ -5,6 +5,7 @@ import {
   BookOpen,
   Gavel,
   CalendarClock,
+  CircleUserRound,
   ChartColumn,
   ChevronLeft,
   ChevronRight,
@@ -117,6 +118,12 @@ const ADMIN: Row = {
   icon: ShieldCheck,
   hint: "Seller verification, vendors and system checks",
 };
+const ACCOUNT: Row = {
+  href: "/account?tab=settings",
+  label: "Account settings",
+  icon: CircleUserRound,
+  hint: "Password, email and account controls",
+};
 const HELP: Row = {
   href: "/help",
   label: "Help",
@@ -141,7 +148,7 @@ export function SettingsMenu(props: {
           { title: "Work", rows: work(props.mode) },
         ]
       : []),
-    { title: "You", rows: [HELP, ...(props.admin ? [ADMIN] : [])] },
+    { title: "You", rows: [ACCOUNT, HELP, ...(props.admin ? [ADMIN] : [])] },
   ];
   return (
     <nav aria-label="Settings" className="lg:sticky lg:top-8 lg:self-start">
