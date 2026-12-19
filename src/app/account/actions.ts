@@ -15,31 +15,50 @@ import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { sellerApplication, watch } from "@/db/schema";
+import { sellerApplication, vendorIdentity, watch } from "@/db/schema";
+import { instagramLink, normalizeId, sealId } from "@/lib/vendor-kyc";
 import { bid, lots } from "@/lib/auctions";
-import { decide, latestApplication } from "@/lib/access";
+import { access, decide, latestApplication } from "@/lib/access";
 import { getCurrentUser, requireUser } from "@/lib/session";
 
 export async function apply(form: FormData) {
   const u = await requireUser();
-  const input = z
-    .object({
-      name: z.string().trim().min(1).max(80),
-      region: z.string().trim().min(1).max(80),
-      role: z.enum(["vendor", "auctioneer", "both"]),
-      evidence: z.string().trim().min(5).max(1000),
-      agree: z.literal("on"),
-    })
-    .safeParse(Object.fromEntries(form));
-  if (!input.success) redirect("/account?tab=apply&invalid=1");
-  const { name, region, role, evidence } = input.data;
-  const last = await latestApplication(getDb(), u.id);
+  const instagram = instagramLink(form.get("instagram"));
+  if (!instagram) redirect("/account?tab=apply&invalid=link");
+  const db = getDb();
+  const grant = await access(db, u.id);
+  if (grant?.reviewed) redirect("/account?tab=apply");
+  const last = await latestApplication(db, u.id);
+  if (last && !last.decision) redirect("/account?tab=apply");
   if (last && Date.now() - last.createdAt.getTime() < 30000)
     redirect("/account?tab=apply&wait=1");
-  await getDb()
-    .insert(sellerApplication)
-    .values({ name, region, role, evidence, userId: u.id })
-    .onConflictDoNothing();
+  let front: string, back: string;
+  try {
+    const images = await Promise.all([
+      normalizeId(form.get("front")),
+      normalizeId(form.get("back")),
+    ]);
+    [front, back] = images.map(sealId);
+  } catch {
+    redirect("/account?tab=apply&invalid=images");
+  }
+  await db.transaction(async (tx) => {
+    const [application] = await tx
+      .insert(sellerApplication)
+      .values({
+        userId: u.id,
+        role: "vendor",
+        name: instagram.split("/")[3],
+        region: "",
+        evidence: "Instagram verification",
+      })
+      .onConflictDoNothing()
+      .returning({ id: sellerApplication.id });
+    if (application)
+      await tx
+        .insert(vendorIdentity)
+        .values({ applicationId: application.id, instagram, front, back });
+  });
   redirect("/account?tab=apply");
 }
 export async function withdraw(form: FormData) {

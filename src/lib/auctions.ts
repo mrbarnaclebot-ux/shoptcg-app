@@ -95,7 +95,7 @@ export async function publish(
       s.mode !== "online"
     )
       return {
-        error: "An approved auctioneer must open the store in online mode.",
+        error: "An approved vendor must open the store in online mode.",
       };
     await tx
       .select({ id: listing.id })

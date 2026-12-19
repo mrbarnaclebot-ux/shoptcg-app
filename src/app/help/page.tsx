@@ -196,8 +196,8 @@ export default function HelpPage() {
               for up to 24 hours to arrange handoff.
             </p>
             <p>
-              Verified auctioneers can open their store in online mode, then
-              choose Auctions on the dashboard. Select a visible, single-copy
+              Verified vendors can open their store in online mode, then choose
+              Manage auctions on the dashboard. Select a visible, single-copy
               item with no holds. Publishing reserves it until cancellation, an
               unsold close or handoff resolution. Cancel only before the first
               bid.
@@ -206,9 +206,11 @@ export default function HelpPage() {
           <Section id="start" wide shots={["tips"]}>
             <ol>
               <li>
-                Sign in with an email code. In My account, request verification
-                as a store vendor, auctioneer or both. Once approved, open your
-                dashboard. Existing sellers can keep using their password.
+                Sign in with an email code. In My account, request vendor access
+                with your Instagram profile and photos of your ID front and
+                back. Approval covers store sales and auctions. Open your
+                dashboard after approval. Existing sellers can keep using their
+                password.
               </li>
               <li>
                 Name your store and pick its address (tcgmart.app/your-name).

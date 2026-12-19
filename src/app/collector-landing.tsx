@@ -596,7 +596,7 @@ export function CollectorLanding({
                 with your collector account.
               </p>
               <Link className="primary" href="/account?tab=apply">
-                Request verification{" "}
+                Request vendor access{" "}
                 <svg>
                   <use href="#arrow" />
                 </svg>
@@ -628,7 +628,7 @@ export function CollectorLanding({
             ) : (
               <p>New stores appear here once verified.</p>
             )}
-            <Link href="/account?tab=apply">Request verification</Link>
+            <Link href="/account?tab=apply">Request vendor access</Link>
             <Link href="/account">My account</Link>
           </>
         ) : (

@@ -81,11 +81,13 @@ function SellerMenu({
   pending,
 }: Pick<Props, "shop" | "grant" | "tab" | "pending">) {
   const verified = grant?.reviewed && !shop?.suspendedAt;
-  const label = pending
-    ? "Review pending"
-    : verified
-      ? "Seller access"
-      : "Request verification";
+  const label = shop?.suspendedAt
+    ? "Store status"
+    : pending
+      ? "Review pending"
+      : verified
+        ? "Vendor access"
+        : "Request vendor access";
   return (
     <nav
       aria-label="Selling"
@@ -136,13 +138,7 @@ function SellerMenu({
           Selling
         </p>
       )}
-      <div
-        className={
-          shop && grant && !grant.auctioneer && verified && !pending
-            ? "mt-1 grid grid-cols-3 lg:grid-cols-1 max-lg:[&>a]:flex-col max-lg:[&>a]:gap-1 max-lg:[&>a]:px-0 max-lg:[&>a]:pt-2 max-lg:[&>a]:text-[clamp(0.7rem,3.3vw,0.875rem)]"
-            : "mt-1 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] lg:grid-cols-1"
-        }
-      >
+      <div className="mt-1 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] lg:grid-cols-1">
         {grant && (
           <Tool href="/dashboard" icon={LayoutDashboard}>
             {shop ? "Dashboard" : "Set up store"}
@@ -186,10 +182,14 @@ export function AccountShell({
           <Wordmark />
           <Link
             href="/#auctions"
+            aria-label="Browse auctions"
             className="ml-auto inline-flex min-h-11 items-center gap-2 text-sm font-semibold hover:text-brand-text"
           >
             <Compass aria-hidden size={17} className="hidden sm:block" />
-            Auctions
+            <span className="hidden sm:inline">Browse auctions</span>
+            <span className="sm:hidden" aria-hidden>
+              Browse
+            </span>
           </Link>
           <SignOut
             compact
@@ -198,12 +198,12 @@ export function AccountShell({
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-8 [overflow-wrap:anywhere]">
-        <div className="flex items-center gap-3 py-6 sm:gap-5 sm:py-10">
+        <div className="flex flex-wrap items-center gap-3 py-6 sm:gap-5 sm:py-10">
           <div className="hidden size-16 shrink-0 place-content-center rounded-full border border-brand/25 bg-brand/10 text-brand-text sm:grid">
             <CircleUserRound aria-hidden size={34} strokeWidth={1.5} />
           </div>
-          <div className="min-w-0">
-            <h1 className="font-display text-[2.5rem] leading-none font-black sm:text-5xl">
+          <div className="min-w-0 flex-[1_1_10rem] sm:flex-none">
+            <h1 className="font-display text-[clamp(2rem,8vw,2.5rem)] leading-none font-black sm:text-5xl">
               My account
             </h1>
             <p className="mt-1.5 text-sm text-muted-foreground">{email}</p>
@@ -244,7 +244,7 @@ export function AccountShell({
             </nav>
             <section
               aria-label={
-                tab === "apply" ? "Seller verification" : sections[tab].label
+                tab === "apply" ? "Vendor access" : sections[tab].label
               }
               className="grid min-w-0 gap-5"
             >

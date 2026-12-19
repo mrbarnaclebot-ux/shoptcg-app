@@ -44,7 +44,7 @@ export async function verifiedVendor(email: string, slug: string) {
   try {
     await sql.begin(async (tx) => {
       const [{ id }] = await tx`select id from "user" where email=${email}`;
-      await tx`insert into seller_access (user_id, vendor, reviewed) values (${id},true,true)`;
+      await tx`insert into seller_access (user_id, vendor, auctioneer, reviewed) values (${id},true,true,true)`;
       await tx`insert into store (slug, name, owner_user_id) values (${slug},'Orbit TCG',${id})`;
     });
   } finally {

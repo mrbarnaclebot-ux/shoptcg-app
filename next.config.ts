@@ -40,7 +40,7 @@ const nextConfig: NextConfig = {
     "js",
     ...(process.env.E2E_SEED === "1" ? ["e2e.ts"] : []),
   ],
-  // Item photos ride in the add form: 4 MB (MAX_IMAGE_BYTES) plus the form.
+  // Vendor applications include two 2 MB ID images plus form fields.
   experimental: { serverActions: { bodySizeLimit: "5mb" } },
   cacheComponents: true,
   partialPrefetching: true,
