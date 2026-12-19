@@ -124,7 +124,7 @@ test("a customer needs an independent seller review before opening a store", asy
   ).toHaveCount(0);
   await page.getByRole("link", { name: "Request vendor access" }).click();
   await expect(
-    page.getByRole("heading", { name: "Vendor access" }),
+    page.getByRole("heading", { name: "Vendor access", exact: true }),
   ).toBeVisible();
   if (process.env.ACCOUNT_SHOTS) {
     await page.setViewportSize({ width: 390, height: 844 });
