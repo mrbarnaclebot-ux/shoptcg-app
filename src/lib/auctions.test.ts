@@ -106,11 +106,24 @@ test("customers cannot sell or review their own application", async () => {
     .returning();
   expect(await decide(db, app.id, customer, "approved", "")).toBe(false);
   expect(await access(db, customer)).toBeNull();
+  expect(await decide(db, app.id, owner, "approved", "")).toBe(false);
+  await db.insert(schema.vendorIdentity).values({
+    applicationId: app.id,
+    instagram: "https://www.instagram.com/cards/",
+    front: "test",
+    back: "test",
+  });
   expect(await decide(db, app.id, owner, "approved", "")).toBe(true);
+  expect(
+    await db
+      .select()
+      .from(schema.vendorIdentity)
+      .where(eq(schema.vendorIdentity.applicationId, app.id)),
+  ).toHaveLength(0);
   expect(await decide(db, app.id, owner, "declined", "")).toBe(false);
   expect(await access(db, customer)).toMatchObject({
     auctioneer: true,
-    vendor: false,
+    vendor: true,
   });
 });
 test("reserved inventory is exclusive and released by a pre-bid cancellation", async () => {

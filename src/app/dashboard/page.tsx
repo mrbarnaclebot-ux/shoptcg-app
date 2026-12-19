@@ -108,7 +108,7 @@ async function Dashboard({
           href="/dashboard/auctions"
         >
           <Gavel aria-hidden size={18} />
-          Auctions
+          Manage auctions
         </Link>
       </nav>
       {created && (
@@ -214,10 +214,10 @@ function StoreSummary({
     .toUpperCase();
   // Kept short so the queue starts high: on desktop the switch sits beside the name.
   return (
-    <section className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-x-8">
-      <div className="grid grid-cols-[1fr_auto] items-start gap-x-4">
+    <section className="flex flex-wrap items-start gap-5 [&>section]:min-w-0 [&>section]:flex-[1_1_17rem]">
+      <div className="grid min-w-0 flex-[1_1_12rem] grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4">
         <div className="min-w-0">
-          <h1 className="font-display text-[2.75rem] leading-[0.88] font-black break-words">
+          <h1 className="font-display text-[2rem] leading-[1.05] font-black [overflow-wrap:anywhere] sm:text-[2.5rem]">
             {store.name}
           </h1>
         </div>
@@ -258,7 +258,7 @@ function PublicLink({ slug }: { slug: string }) {
         {/* Shown like the table sign: no protocol, in the poster face. */}
         <Link
           href={`/${slug}`}
-          className="font-display inline-flex min-h-11 items-center text-2xl font-extrabold break-all underline decoration-brand decoration-[1.5px] underline-offset-[5px]"
+          className="font-display inline-flex min-h-11 max-w-full items-center text-2xl font-extrabold [overflow-wrap:anywhere] underline decoration-brand decoration-[1.5px] underline-offset-[5px]"
         >
           {origin.replace(/^https?:\/\//, "")}/{slug}
         </Link>

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import sharp from "sharp";
 import { admin } from "../playwright.config";
 import {
   choosePassword,
@@ -121,22 +122,48 @@ test("a customer needs an independent seller review before opening a store", asy
   await expect(
     page.getByRole("link", { name: /^(Admin|Dashboard|Inventory)$/ }),
   ).toHaveCount(0);
-  await page.getByRole("link", { name: "Request verification" }).click();
-  await page.getByLabel("Access").selectOption("both");
-  await page.getByLabel("Public store name").fill("Blue Cards");
-  await page.getByLabel("Country or region").fill("Sri Lanka");
+  await page.getByRole("link", { name: "Request vendor access" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Vendor access", exact: true }),
+  ).toBeVisible();
+  if (process.env.ACCOUNT_SHOTS) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({
+      path: ".data/vendor-request-phone.png",
+      fullPage: true,
+    });
+  }
   await page
-    .getByLabel(/Describe your trading/)
-    .fill("Monthly shows at the collectors club");
-  await page.getByRole("checkbox").check();
+    .getByLabel("Instagram profile link")
+    .fill("https://www.instagram.com/bluecards/");
+  const image = {
+    name: "id.png",
+    mimeType: "image/png",
+    buffer: await sharp({
+      create: { width: 320, height: 200, channels: 3, background: "#aaa" },
+    })
+      .png()
+      .toBuffer(),
+  };
+  await page.getByLabel("ID front").setInputFiles(image);
+  await page.getByLabel("ID back").setInputFiles(image);
   await page.getByRole("button", { name: "Submit for review" }).click();
   await expect(page.getByText(/Pending review/)).toBeVisible();
   const reviewer = await browser.newPage();
   await signIn(reviewer, admin(5));
   await reviewer.goto("/admin");
   const row = reviewer.locator("form").filter({ hasText: email });
+  const idUrl = await row
+    .getByRole("link", { name: /View ID front/ })
+    .getAttribute("href");
+  expect(idUrl).toBeTruthy();
+  expect((await page.request.get(idUrl!)).status()).toBe(404);
+  const imageResponse = await reviewer.request.get(idUrl!);
+  expect(imageResponse.status()).toBe(200);
+  expect(imageResponse.headers()["cache-control"]).toContain("no-store");
   await row.getByRole("button", { name: "Approve" }).click();
   await expect(row).toHaveCount(0);
+  expect((await reviewer.request.get(idUrl!)).status()).toBe(404);
   await page.goto("/dashboard");
   await expect(page.getByLabel("Store name")).toBeVisible();
 });

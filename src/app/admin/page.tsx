@@ -57,7 +57,7 @@ export default function AdminPage({ searchParams }: Search) {
 }
 
 async function Admin({ searchParams }: Search) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const { q: raw } = await searchParams;
   const q = typeof raw === "string" ? raw.trim().slice(0, 100) : "";
   const db = getDb();
@@ -83,7 +83,7 @@ async function Admin({ searchParams }: Search) {
             Seller applications
           </h2>
           {!requests.length && <p>No pending applications.</p>}
-          {requests.map(({ application: a, email, store }) => (
+          {requests.map(({ application: a, email, store, instagram }) => (
             <form
               key={a.id}
               action={review}
@@ -97,7 +97,40 @@ async function Admin({ searchParams }: Search) {
                 {email} · {a.region} · {day.format(a.createdAt)}
               </p>
               {store && <p>Current store /{store}</p>}
-              <p>{a.evidence}</p>
+              {a.userId === admin.id ? (
+                <p className="text-sm text-muted-foreground">
+                  Another admin must review your request.
+                </p>
+              ) : instagram ? (
+                <div className="grid gap-2">
+                  <a
+                    className="underline"
+                    href={instagram}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Instagram profile ↗
+                  </a>
+                  <div className="flex flex-wrap gap-4">
+                    {(["front", "back"] as const).map((side) => (
+                      <a
+                        key={side}
+                        className="inline-flex min-h-11 items-center underline"
+                        href={`/api/vendor-identity/${a.id}/${side}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        View ID {side} ↗
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-danger">
+                  This older request has no ID. Request changes so the applicant
+                  can resubmit.
+                </p>
+              )}
               <label>
                 Feedback to applicant
                 <textarea
@@ -112,6 +145,9 @@ async function Admin({ searchParams }: Search) {
                     key={d}
                     name="decision"
                     value={d}
+                    disabled={
+                      a.userId === admin.id || (d === "approved" && !instagram)
+                    }
                     className={lineButton}
                   >
                     {["Approve", "Request changes", "Decline"][i]}

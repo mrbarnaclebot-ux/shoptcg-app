@@ -31,7 +31,7 @@ test("a verified store owner can switch between collector, seller and admin tool
     "/dashboard/inventory",
   );
   await expect(
-    tools.getByRole("link", { name: /Request verification|My auctions/ }),
+    tools.getByRole("link", { name: /Request vendor access/ }),
   ).toHaveCount(0);
   await expect(tabs.getByRole("link", { name: "My bids" })).toHaveAttribute(
     "aria-current",
@@ -57,12 +57,12 @@ test("a verified store owner can switch between collector, seller and admin tool
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(320);
   }
-  await tools.getByRole("link", { name: "Seller access" }).click();
+  await tools.getByRole("link", { name: "Vendor access" }).click();
+  await expect(page.getByText("Verified vendor")).toBeVisible();
   await expect(
-    page.getByRole("combobox", { name: "Access", exact: true }),
-  ).toHaveValue("auctioneer");
-  await expect(page.getByLabel("Public store name")).toHaveValue("Orbit TCG");
-  await expect(page.locator('select[name="role"] option')).toHaveCount(1);
+    page.getByText("Your access includes store sales and auctions."),
+  ).toBeVisible();
+  await expect(tools.getByRole("link", { name: "My auctions" })).toBeVisible();
   await tools.getByRole("link", { name: /Orbit TCG/ }).click();
   await expect(page.getByText("Verified store", { exact: true })).toBeVisible();
 });
