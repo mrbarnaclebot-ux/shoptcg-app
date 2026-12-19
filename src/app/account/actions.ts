@@ -20,6 +20,7 @@ import { instagramLink, normalizeId, sealId } from "@/lib/vendor-kyc";
 import { bid, lots } from "@/lib/auctions";
 import { access, decide, latestApplication } from "@/lib/access";
 import { getCurrentUser, requireUser } from "@/lib/session";
+import { movedSlug } from "@/lib/stores";
 
 export async function apply(form: FormData) {
   const u = await requireUser();
@@ -120,6 +121,7 @@ export async function requestProof(form: FormData) {
   const ip = outboxPath(process.env) ? null : clientIp(await headers());
   if (await allowMagicLink(db, u.email, ip)) {
     after(async () => {
+      const currentSlug = (await movedSlug(db, slug)) ?? slug;
       const matches = await db
         .select({ id: request.id })
         .from(request)
@@ -128,7 +130,7 @@ export async function requestProof(form: FormData) {
         .where(
           and(
             guestOrder,
-            eq(store.slug, slug),
+            eq(store.slug, currentSlug),
             eq(sale.receiptNo, receipt),
             eq(sale.buyerEmail, u.email),
           ),

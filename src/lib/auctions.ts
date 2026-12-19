@@ -452,7 +452,12 @@ export async function lots(
               : asc(a.ends),
             asc(a.ends),
           ]
-        : [desc(a.createdAt)]),
+        : filter.owner
+          ? [
+              sql`case when ${w.deadline} > now() and ${w.resolution} is null then 0 when ${a.result} is null then 1 else 2 end`,
+              sql`coalesce(${w.deadline}, ${a.ends})`,
+            ]
+          : [desc(a.createdAt)]),
       a.id,
     )
     .limit(filter.limit ?? 40)

@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { Heart } from "lucide-react";
+import { useCallback, useEffect, useState, useTransition, useRef } from "react";
 import type { PublicLot } from "@/lib/auctions";
 import { price, decimal, minor, bidTerms } from "@/lib/bid-money";
 import { follow, place } from "../../actions";
@@ -18,12 +19,20 @@ export function Room({
     [note, message] = useState(""),
     [disconnected, offline] = useState(false);
   const [elapsed, tick] = useState(0),
-    [value, change] = useState(""),
+    [value, change] = useState<string | null>(null),
     [busy, start] = useTransition();
+  const [savedOverride, setSavedOverride] = useState<boolean | null>(null);
+  const [watchBusy, setWatchBusy] = useState(false);
+  const saved = savedOverride ?? lot.saved;
   const [confirm, review] = useState<{
     attempt: string;
     amount: number;
   } | null>(null);
+  const confirmFocus = useRef<HTMLElement>(null),
+    bidInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (confirm) confirmFocus.current?.focus();
+  }, [confirm]);
   const read = useCallback(async () => {
     try {
       const r = await fetch("/api/auction/" + initial.id, {
@@ -73,7 +82,7 @@ export function Room({
     Math.ceil((+new Date(upcoming ? lot.starts : lot.ends) - lot.now) / 1000) -
       elapsed,
   );
-  const amount = value || (lot.next ? decimal(lot.next, lot.scale) : "");
+  const amount = value ?? (lot.next ? decimal(lot.next, lot.scale) : "");
   const link = "/join?next=" + encodeURIComponent("/account/auction/" + lot.id);
   const status =
     lot.phase === "won"
@@ -100,7 +109,7 @@ export function Room({
         });
         message(result.error ?? "Bid accepted · " + price(lot, confirm.amount));
         review(null);
-        change("");
+        change(null);
       } catch {
         message(
           "Connection interrupted. Check your bid or retry this same confirmation.",
@@ -110,8 +119,37 @@ export function Room({
     });
   }
   return (
-    <article className="grid gap-8 md:grid-cols-2">
-      <div>
+    <article className="grid min-w-0 gap-5 md:grid-cols-2 md:gap-8">
+      <div className="grid min-w-0 gap-3 md:hidden">
+        <Link href={"/" + lot.slug} className="text-sm underline">
+          {lot.name}
+        </Link>
+        <h1 className="font-display text-4xl leading-[1.05] font-black [overflow-wrap:anywhere]">
+          {lot.title}
+        </h1>
+        <p role="status" className="font-bold text-brand capitalize">
+          {status} {lot.resolution && " · " + lot.resolution}
+        </p>
+        {(live || upcoming) && (
+          <p className="num text-sm">
+            {upcoming ? "Starts" : "Ends"} in {Math.floor(seconds / 3600)}h{" "}
+            {Math.floor(seconds / 60) % 60}m {seconds % 60}s ·{" "}
+            {stamp(upcoming ? lot.starts : lot.ends)}
+          </p>
+        )}
+        <div className="rounded-xl border border-border p-4">
+          <p>
+            {lot.seq ? "High bid" : "Starting bid"} · {lot.seq ?? 0} bids
+          </p>
+          <strong className="font-display text-3xl leading-tight font-black tabular-nums [overflow-wrap:anywhere]">
+            {price(lot, lot.amount ?? lot.opening)}
+          </strong>
+          <p className="text-sm">
+            Minimum increase {price(lot, lot.increment)}
+          </p>
+        </div>
+      </div>
+      <div className="min-w-0 md:col-start-1 md:row-start-1">
         <div className="bg-surface rounded-xl p-7 grid place-items-center">
           {lot.image ? (
             <Image
@@ -120,7 +158,7 @@ export function Room({
               width={360}
               height={504}
               unoptimized
-              className="max-h-[55vh] object-contain"
+              className="max-h-[30vh] w-auto object-contain md:max-h-[55vh]"
             />
           ) : (
             <p className="py-16">No photo supplied</p>
@@ -128,50 +166,64 @@ export function Room({
         </div>
         <button
           className={lineButton + " mt-4 w-full"}
-          aria-pressed={lot.saved}
-          disabled={busy}
-          onClick={() =>
-            start(async () => {
-              const save = !lot.saved;
-              if (await follow(lot.id, save)) {
-                message(
-                  save ? "♥ Saved to watchlist" : "Removed from watchlist",
-                );
+          aria-pressed={saved}
+          aria-busy={watchBusy}
+          disabled={watchBusy}
+          onClick={async () => {
+            const next = !saved;
+            if (lot.signed) setSavedOverride(next);
+            setWatchBusy(true);
+            try {
+              if (await follow(lot.id, next)) {
+                message(next ? "Saved to watchlist" : "Removed from watchlist");
                 await read();
-              }
-            })
-          }
+              } else message("Couldn't update your watchlist. Try again.");
+            } catch {
+              message("Couldn't confirm the watchlist update. Reconnecting.");
+              await read();
+            } finally {
+              setSavedOverride(null);
+              setWatchBusy(false);
+            }
+          }}
         >
-          {lot.saved ? "♥ Watching" : "♡ Watch auction"}
+          <Heart
+            aria-hidden
+            size={19}
+            className={saved ? "fill-current" : ""}
+          />
+          {saved ? "Watching" : "Watch auction"}
         </button>
       </div>
-      <div className="grid gap-4 content-start">
-        <Link href={"/" + lot.slug} className="underline">
-          {lot.name}
-        </Link>
-        <h1 className="font-display text-5xl font-black break-words">
-          {lot.title}
-        </h1>
-        <p>{lot.description}</p>
-        <p role="status" className="font-bold text-brand capitalize">
-          {status} {lot.resolution && " · " + lot.resolution}
-        </p>
-        {(live || upcoming) && (
-          <p>
-            {upcoming ? "Starts" : "Ends"} in {Math.floor(seconds / 3600)}h{" "}
-            {Math.floor(seconds / 60) % 60}m {seconds % 60}s ·{" "}
-            {stamp(upcoming ? lot.starts : lot.ends)}
+      <div className="grid min-w-0 gap-4 content-start">
+        <div className="hidden gap-4 md:grid">
+          <Link href={"/" + lot.slug} className="underline">
+            {lot.name}
+          </Link>
+          <h1 className="font-display text-5xl font-black break-words">
+            {lot.title}
+          </h1>
+          <p role="status" className="font-bold text-brand capitalize">
+            {status} {lot.resolution && " · " + lot.resolution}
           </p>
-        )}
-        <div className="rounded-xl border p-5">
-          <p>
-            {lot.seq ? "High bid" : "Starting bid"} · {lot.seq ?? 0} bids
-          </p>
-          <strong className="font-display text-4xl font-black">
-            {price(lot, lot.amount ?? lot.opening)}
-          </strong>
-          <p>Minimum increase {price(lot, lot.increment)}</p>
+          {(live || upcoming) && (
+            <p>
+              {upcoming ? "Starts" : "Ends"} in {Math.floor(seconds / 3600)}h{" "}
+              {Math.floor(seconds / 60) % 60}m {seconds % 60}s ·{" "}
+              {stamp(upcoming ? lot.starts : lot.ends)}
+            </p>
+          )}
+          <div className="rounded-xl border p-5">
+            <p>
+              {lot.seq ? "High bid" : "Starting bid"} · {lot.seq ?? 0} bids
+            </p>
+            <strong className="font-display text-4xl font-black tabular-nums [overflow-wrap:anywhere]">
+              {price(lot, lot.amount ?? lot.opening)}
+            </strong>
+            <p>Minimum increase {price(lot, lot.increment)}</p>
+          </div>
         </div>
+        {lot.description && <p className="max-w-[65ch]">{lot.description}</p>}
         {lot.reference && (
           <p>
             Reference {lot.reference}{" "}
@@ -212,7 +264,9 @@ export function Room({
             ) : live && !lot.leading && lot.next && seconds > 0 ? (
               confirm ? (
                 <div className="auction-pop grid gap-3 rounded-lg bg-surface p-4">
-                  <strong>Confirm your bid</strong>
+                  <strong ref={confirmFocus} tabIndex={-1}>
+                    Confirm your bid
+                  </strong>
                   <TicketButton
                     disabled={busy || disconnected || confirm.amount < lot.next}
                     onClick={submit}
@@ -225,7 +279,10 @@ export function Room({
                   <button
                     className={lineButton}
                     disabled={busy}
-                    onClick={() => review(null)}
+                    onClick={() => {
+                      review(null);
+                      requestAnimationFrame(() => bidInput.current?.focus());
+                    }}
                   >
                     Go back
                   </button>
@@ -256,6 +313,7 @@ export function Room({
                       className="w-full border rounded-lg mt-2 p-3"
                       inputMode="decimal"
                       required
+                      ref={bidInput}
                       value={amount}
                       onChange={(e) => change(e.target.value)}
                     />

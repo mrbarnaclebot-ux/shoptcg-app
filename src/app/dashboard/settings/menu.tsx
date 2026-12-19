@@ -8,7 +8,6 @@ import {
   ChartColumn,
   ChevronLeft,
   ChevronRight,
-  CircleUser,
   Eye,
   LifeBuoy,
   type LucideIcon,
@@ -82,7 +81,7 @@ const work = (mode: SellingMode): Row[] => [
   },
   {
     href: "/dashboard/auctions",
-    label: "Auctions",
+    label: "Manage auctions",
     icon: Gavel,
     hint: "Reserve a card and manage bids or handoffs",
   },
@@ -124,12 +123,6 @@ const HELP: Row = {
   icon: LifeBuoy,
   hint: "How everything works",
 };
-const ACCOUNT: Row = {
-  href: `${HOME}/account`,
-  label: "Account",
-  icon: CircleUser,
-  hint: "Sign out, password, email",
-};
 
 /**
  * The "More" tab. On a phone it is the whole screen at /dashboard/settings and
@@ -148,7 +141,7 @@ export function SettingsMenu(props: {
           { title: "Work", rows: work(props.mode) },
         ]
       : []),
-    { title: "You", rows: [HELP, ...(props.admin ? [ADMIN] : []), ACCOUNT] },
+    { title: "You", rows: [HELP, ...(props.admin ? [ADMIN] : [])] },
   ];
   return (
     <nav aria-label="Settings" className="lg:sticky lg:top-8 lg:self-start">

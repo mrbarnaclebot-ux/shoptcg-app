@@ -46,7 +46,9 @@ export function EmptyActivity({ tab }: { tab: keyof typeof empty }) {
       <p className="mt-3 mb-6 max-w-[38ch] text-sm text-muted-foreground">
         {body}
       </p>
-      <TicketButton href="/#auctions">Explore auctions</TicketButton>
+      <TicketButton href={tab === "orders" ? "/" : "/#auctions"}>
+        {tab === "orders" ? "Browse marketplace" : "Explore auctions"}
+      </TicketButton>
     </div>
   );
 }
@@ -82,12 +84,37 @@ export function AuctionRow({ lot: r }: { lot: PublicLot }) {
         />
       )}
       <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
-        <div>
+        <div className="min-w-0 [overflow-wrap:anywhere]">
           <strong>{r.title}</strong>
           <p className="text-sm text-muted-foreground">{r.name}</p>
+          {(r.phase === "live" ||
+            r.phase === "scheduled" ||
+            (r.leading && r.deadline && !r.resolution)) && (
+            <p className="text-sm text-muted-foreground">
+              {r.phase === "scheduled"
+                ? "Starts"
+                : r.leading && r.deadline && !r.resolution
+                  ? "Handoff by"
+                  : "Ends"}{" "}
+              {new Intl.DateTimeFormat("en-US", {
+                dateStyle: "medium",
+                timeStyle: "short",
+                timeZone: "UTC",
+              }).format(
+                new Date(
+                  r.phase === "scheduled"
+                    ? r.starts
+                    : r.leading && r.deadline && !r.resolution
+                      ? r.deadline
+                      : r.ends,
+                ),
+              )}{" "}
+              UTC
+            </p>
+          )}
         </div>
         <div className="sm:text-right">
-          <strong className="tabular-nums">
+          <strong className="tabular-nums [overflow-wrap:anywhere]">
             {price(r, r.amount ?? r.opening)}
           </strong>
           <p

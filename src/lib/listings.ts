@@ -183,6 +183,8 @@ function columns(latest: ReturnType<typeof latestPrices>) {
     active: listing.active,
     removedAt: listing.removedAt,
     inEvent: inOpenEvent,
+    inAuction: auctionReserved,
+    held: sql<boolean>`exists(select 1 from ${activeHold} where ${activeHold.listingId} = ${listing.id})`,
     createdAt: listing.createdAt,
     // At this listing's condition; nmMarket is the provider's Near Mint price.
     market: conditionMarket(latest.market),
