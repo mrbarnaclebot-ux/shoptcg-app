@@ -1,10 +1,12 @@
 import { Suspense } from "react";
+import Link from "next/link";
+import { CircleUserRound } from "lucide-react";
 import { ToastRoot } from "@/components/toast-root";
 import { Wordmark } from "@/components/wordmark";
 import { getDb } from "@/db";
 import { waitingCount } from "@/lib/request-reads";
 import { storeOrNull } from "@/lib/session";
-import { DashboardNav } from "./nav";
+import { StoreNavigation } from "./store-navigation";
 import { PendingSync } from "./pending-sales";
 import { StoreLive } from "./store-live";
 import { TimeZoneCookie } from "./time-zone-cookie";
@@ -20,14 +22,20 @@ export default function DashboardLayout({
       </Suspense>
       <div className="flex flex-1 flex-col lg:flex-row">
         {/* usePathname is request data on [id] routes, so the nav streams there. */}
-        <Suspense fallback={<div className="hidden lg:block lg:w-24" />}>
-          <DashboardNav />
+        <Suspense fallback={null}>
+          <StoreNavigation />
         </Suspense>
         {/* The rail border lives here: this column spans the whole page, the sticky rail only the viewport. */}
         <div className="flex min-w-0 flex-1 flex-col border-border pb-[calc(6rem+env(safe-area-inset-bottom))] lg:border-l lg:pb-0">
           <header className="border-b border-border">
-            <div className="mx-auto flex h-14 w-full max-w-[1280px] items-center px-4 md:px-6 lg:h-20 lg:px-8">
+            <div className="mx-auto flex h-14 w-full max-w-[1280px] items-center justify-between gap-3 px-4 md:px-6 lg:h-20 lg:px-8">
               <Wordmark href="/dashboard" />
+              <Link
+                href="/account"
+                className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-border px-3 text-sm font-semibold hover:bg-surface"
+              >
+                <CircleUserRound aria-hidden size={18} /> My account
+              </Link>
             </div>
           </header>
           {children}

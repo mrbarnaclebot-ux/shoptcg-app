@@ -19,6 +19,10 @@ test("local currency, signed-in watch, confirmation and private bids", async ({
   await openVendor(page);
   await saveSettings(page, { mode: "Online store" });
   await page.goto("/dashboard/auctions");
+  await page.getByLabel("Find an item").fill("Mew ex");
+  await expect(
+    page.getByRole("status").filter({ hasText: /matching items/ }),
+  ).toBeVisible();
   const id = await page
     .locator("select[name=listingId] option")
     .filter({ hasText: "Mew ex" })
@@ -33,6 +37,12 @@ test("local currency, signed-in watch, confirmation and private bids", async ({
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Publish auction" }).click();
   await expect(page.getByText(/Auction published/)).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Your auctions" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Publish auction" }),
+  ).toBeHidden();
   await page
     .getByRole("link", { name: /Mew ex/ })
     .first()
@@ -49,9 +59,19 @@ test("local currency, signed-in watch, confirmation and private bids", async ({
   await buyer.goto(page.url());
   await buyer.getByRole("button", { name: /Watch auction/ }).click();
   await expect(buyer.getByText(/Saved to watchlist/)).toBeVisible();
+  const bidInput = buyer.getByLabel("Your bid in LKR");
+  await bidInput.fill("");
+  await expect(bidInput).toHaveValue("");
+  await bidInput.fill("18000");
+  await buyer.getByRole("button", { name: "Review bid" }).click();
+  await expect(buyer.getByText("Confirm your bid")).toBeFocused();
+  await buyer.getByRole("button", { name: "Go back" }).click();
+  await expect(bidInput).toBeFocused();
   await buyer.getByRole("button", { name: "Review bid" }).click();
   await buyer.getByRole("button", { name: "Confirm LKR 18,000.00" }).click();
-  await expect(buyer.getByText(/You’re leading/)).toBeVisible();
+  await expect(
+    buyer.getByRole("status").filter({ hasText: /You’re leading/ }),
+  ).toBeVisible();
   await buyer.getByRole("link", { name: "My bids" }).click();
   await expect(buyer.getByText(/Leading/)).toBeVisible();
   await buyer.getByRole("link", { name: "Watchlist" }).click();

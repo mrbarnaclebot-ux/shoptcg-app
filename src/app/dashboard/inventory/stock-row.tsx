@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useOptimistic, useState, useTransition } from "react";
+import Link from "next/link";
 import { CardThumb } from "@/components/card-thumb";
 import { HangTag } from "@/components/hang-tag";
 import { Stamp } from "@/components/stamp";
@@ -33,6 +34,7 @@ export function StockRow(props: {
 }) {
   const { row, price } = props;
   const [editing, setEditing] = useState(false);
+  const [focusPrice, setFocusPrice] = useState(false);
   const removed = row.removedAt !== null;
   const off = removed
     ? "Removed"
@@ -53,7 +55,11 @@ export function StockRow(props: {
     <li className="border-b border-border last:border-b-0">
       <div className="flex items-start pl-1 lg:items-center">
         <div className="mt-2 lg:mt-0">
-          <Pick id={row.id} name={row.name} />
+          {row.inAuction ? (
+            <span className="block size-11" />
+          ) : (
+            <Pick id={row.id} name={row.name} />
+          )}
         </div>
         <div className="grid min-w-0 flex-1 grid-cols-[44px_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-3 pr-4 pl-2 lg:grid-cols-[44px_minmax(0,1fr)_3rem_11rem_11rem_4rem] lg:items-center lg:gap-x-5">
           {off ? <TapeHatch label={off}>{thumb}</TapeHatch> : thumb}
@@ -62,7 +68,14 @@ export function StockRow(props: {
             {LANGUAGE_LABEL[row.language]}
           </span>
           <div className="col-start-2 row-start-2 flex items-center gap-3 lg:col-start-4 lg:row-start-1">
-            {removed ? (
+            {row.inAuction ? (
+              <Link
+                href="/dashboard/auctions"
+                className="inline-flex min-h-11 items-center font-semibold text-brand-text underline"
+              >
+                Manage auction
+              </Link>
+            ) : removed ? (
               <Restore row={row} />
             ) : (
               <>
@@ -74,12 +87,21 @@ export function StockRow(props: {
               </>
             )}
           </div>
-          <PriceTag {...props} />
-          {!removed && (
+          <PriceTag
+            {...props}
+            onPrice={() => {
+              setFocusPrice(true);
+              setEditing(true);
+            }}
+          />
+          {!removed && !row.inAuction && (
             <button
               type="button"
               aria-expanded={editing}
-              onClick={() => setEditing(!editing)}
+              onClick={() => {
+                setFocusPrice(false);
+                setEditing(!editing);
+              }}
               className="col-start-3 row-start-2 inline-flex min-h-11 items-center justify-self-end px-2 font-semibold underline decoration-brand decoration-[1.5px] underline-offset-[5px] lg:col-start-6 lg:row-start-1"
             >
               {editing ? "Close" : "Edit"}
@@ -87,8 +109,12 @@ export function StockRow(props: {
           )}
         </div>
       </div>
-      {editing && !removed && (
-        <EditPanel row={row} onDone={() => setEditing(false)} />
+      {editing && !removed && !row.inAuction && (
+        <EditPanel
+          row={row}
+          focusPrice={focusPrice}
+          onDone={() => setEditing(false)}
+        />
       )}
     </li>
   );
@@ -111,7 +137,11 @@ function Name({ row, price }: { row: Row; price: number | null }) {
         <span className="lg:hidden">. {LANGUAGE_LABEL[row.language]}</span>
       </p>
       {!row.active && !row.removedAt && <HatchTag>Hidden from buyers</HatchTag>}
-      {row.inEvent && <HatchTag>In a claim event</HatchTag>}
+      {row.inEvent && (
+        <HatchTag>
+          {row.inAuction ? "In an auction" : "In a claim event"}
+        </HatchTag>
+      )}
     </div>
   );
 }
@@ -121,7 +151,8 @@ function PriceTag({
   price,
   awaiting,
   today,
-}: Parameters<typeof StockRow>[0]) {
+  onPrice,
+}: Parameters<typeof StockRow>[0] & { onPrice: () => void }) {
   const stale = row.asOf ? daysBetween(row.asOf, today) : 0;
   const mkt =
     row.market !== null && row.asOf
@@ -134,11 +165,16 @@ function PriceTag({
         <span className="inline-flex min-h-9 items-center text-md font-semibold text-muted-foreground">
           No price yet
         </span>
-      ) : price === null ? (
-        // A task, not a price: outline only, so it never reads as one.
-        <span className="inline-flex min-h-9 items-center px-3 text-md font-semibold text-brand-text shadow-[inset_0_0_0_1.5px_var(--brand)]">
+      ) : price === null && !row.inAuction && !row.removedAt ? (
+        <button
+          type="button"
+          onClick={onPrice}
+          className="inline-flex min-h-11 items-center px-3 text-md font-semibold text-brand-text shadow-[inset_0_0_0_1.5px_var(--brand)]"
+        >
           Set a price
-        </span>
+        </button>
+      ) : price === null ? (
+        <span className="text-sm text-muted-foreground">No price</span>
       ) : (
         <HangTag price={usd(price)} />
       )}

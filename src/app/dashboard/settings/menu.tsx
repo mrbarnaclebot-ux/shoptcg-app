@@ -5,10 +5,10 @@ import {
   BookOpen,
   Gavel,
   CalendarClock,
+  CircleUserRound,
   ChartColumn,
   ChevronLeft,
   ChevronRight,
-  CircleUser,
   Eye,
   LifeBuoy,
   type LucideIcon,
@@ -82,7 +82,7 @@ const work = (mode: SellingMode): Row[] => [
   },
   {
     href: "/dashboard/auctions",
-    label: "Auctions",
+    label: "Manage auctions",
     icon: Gavel,
     hint: "Reserve a card and manage bids or handoffs",
   },
@@ -118,17 +118,17 @@ const ADMIN: Row = {
   icon: ShieldCheck,
   hint: "Seller verification, vendors and system checks",
 };
+const ACCOUNT: Row = {
+  href: "/account?tab=settings",
+  label: "Account settings",
+  icon: CircleUserRound,
+  hint: "Password, email and account controls",
+};
 const HELP: Row = {
   href: "/help",
   label: "Help",
   icon: LifeBuoy,
   hint: "How everything works",
-};
-const ACCOUNT: Row = {
-  href: `${HOME}/account`,
-  label: "Account",
-  icon: CircleUser,
-  hint: "Sign out, password, email",
 };
 
 /**
@@ -148,7 +148,7 @@ export function SettingsMenu(props: {
           { title: "Work", rows: work(props.mode) },
         ]
       : []),
-    { title: "You", rows: [HELP, ...(props.admin ? [ADMIN] : []), ACCOUNT] },
+    { title: "You", rows: [ACCOUNT, HELP, ...(props.admin ? [ADMIN] : [])] },
   ];
   return (
     <nav aria-label="Settings" className="lg:sticky lg:top-8 lg:self-start">
