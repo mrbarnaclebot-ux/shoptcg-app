@@ -83,7 +83,7 @@ test("the item page: zoom, details, add a quantity, back to the same filters", a
   ).toContainText("2 items, $531");
 });
 
-test("online mode: the copy says order, the hold is a day, no 14-hour pause", async ({
+test("online mode: the copy says order, no hold deadline, no 14-hour pause", async ({
   page,
   browser,
 }) => {
@@ -99,10 +99,8 @@ test("online mode: the copy says order, the hold is a day, no 14-hour pause", as
   await expect(buyer.getByText("B14")).toHaveCount(0);
   await sendList(buyer, slug, ["Mew ex"]);
   await expect(buyer.getByText("Your order code")).toBeVisible();
-  await expect(
-    buyer.getByText(/confirm your order and email you to arrange payment/),
-  ).toBeVisible();
-  await expect(buyer.getByTestId("hold-clock")).toHaveText(/^2[34]:\d\d:\d\d$/);
+  await expect(buyer.getByText(/Your items are reserved/)).toBeVisible();
+  await expect(buyer.getByTestId("hold-clock")).toHaveCount(0);
 
   // A table store would have paused itself by now; an online one stays open.
   await openedHoursAgo(slug, 20);

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Search } from "lucide-react";
 import { z } from "zod";
 import { ContinuousTabs } from "@/components/continuous-tabs";
@@ -86,12 +87,20 @@ export function Filters({ filter }: { filter: Filter }) {
           }))}
         />
       </div>
-      {/* On phones the row scrolls; the fade says there is more to the right. */}
-      <div className="-mx-4 flex gap-8 overflow-x-auto py-0.5 pr-8 pl-4 [mask-image:linear-gradient(to_right,#000_calc(100%_-_2rem),transparent)] md:mx-0 md:flex-wrap md:px-0 md:[mask-image:none]">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm [&_nav]:flex-wrap [&_nav]:shrink [&_a]:px-2">
         <ContinuousTabs
           id="kind"
           label="Type"
-          tabs={KINDS.map(([kind, label]) => ({
+          tabs={KINDS.slice(0, 5).map(([kind, label]) => ({
+            label,
+            href: href(filter, { kind }),
+            on: filter.kind === kind,
+          }))}
+        />
+        <ContinuousTabs
+          id="availability"
+          label="Availability"
+          tabs={KINDS.slice(5).map(([kind, label]) => ({
             label,
             href: href(filter, { kind }),
             on: filter.kind === kind,
@@ -106,6 +115,14 @@ export function Filters({ filter }: { filter: Filter }) {
             on: filter.language === language,
           }))}
         />
+        {(filter.q || filter.kind || filter.language) && (
+          <Link
+            href="/dashboard/inventory"
+            className="inline-flex min-h-11 items-center font-semibold underline"
+          >
+            Clear filters
+          </Link>
+        )}
       </div>
     </div>
   );

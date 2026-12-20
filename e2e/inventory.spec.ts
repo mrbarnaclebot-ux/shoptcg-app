@@ -114,7 +114,7 @@ test("a vendor adds a custom item and sees it in inventory", async ({
   await page.getByRole("link", { name: "Add a card" }).click();
   await page
     .getByRole("button", {
-      name: "Not in the catalog, or not a card? Add it yourself",
+      name: "Add a custom item",
     })
     .click();
   await page.getByText("Chinese", { exact: true }).click();
@@ -191,7 +191,7 @@ test("the sold out toast moves off the row just tapped", async ({ page }) => {
   await page.goto("/dashboard/inventory/add");
   await page
     .getByRole("button", {
-      name: "Not in the catalog, or not a card? Add it yourself",
+      name: "Add a custom item",
     })
     .click();
   await page.getByLabel("Name").fill("Flip test card");
@@ -223,7 +223,7 @@ test("a vendor sells something that isn't a card, under Other", async ({
   await page.goto("/dashboard/inventory/add");
   await page
     .getByRole("button", {
-      name: "Not in the catalog, or not a card? Add it yourself",
+      name: "Add a custom item",
     })
     .click();
   await page.getByText("Other", { exact: true }).click();

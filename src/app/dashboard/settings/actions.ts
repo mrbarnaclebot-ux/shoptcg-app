@@ -16,7 +16,7 @@ import { dropImage } from "@/lib/image-store";
 import { accountExists } from "@/lib/invites";
 import { fieldErrors } from "@/lib/listing-input";
 import { newPassword } from "@/lib/password";
-import { requireUser } from "@/lib/session";
+import { requireUser, requireVendor } from "@/lib/session";
 import { allowMagicLink } from "@/lib/sign-in-limit";
 import {
   changeSlug,
@@ -36,7 +36,7 @@ type Schema =
 
 /** Saves one settings page: only that page's fields are read and written. */
 async function save(schema: Schema, form: FormData): Promise<SettingsState> {
-  const user = await requireUser();
+  const user = await requireVendor();
   const parsed = (schema as z.ZodType<z.infer<Schema>>).safeParse(
     Object.fromEntries(form),
   );
@@ -71,7 +71,7 @@ export async function saveNameAction(_prev: SettingsState, form: FormData) {
 }
 
 export async function saveSlugAction(_prev: SettingsState, form: FormData) {
-  const user = await requireUser();
+  const user = await requireVendor();
   const res = await changeSlug(getDb(), user.id, form.get("slug"));
   if (!res.ok) return { errors: { slug: res.error } };
   refresh();

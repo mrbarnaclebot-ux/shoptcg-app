@@ -6,6 +6,8 @@ import {
   listing,
   request,
   requestLine,
+  sale,
+  saleVoid,
   store,
   type RequestStatus,
 } from "@/db/schema";
@@ -15,7 +17,7 @@ import { safeImageUrl } from "@/lib/pricing/images";
 // or not the sweeper has flipped it yet, so correctness never waits on a timer.
 export const effectiveStatus = sql<RequestStatus>`case when ${request.status} = 'pending' and ${request.expiresAt} <= now() then 'expired' else ${request.status} end`;
 
-export type Held = Map<string, { qty: number; endsAt: Date }>;
+export type Held = Map<string, { qty: number; endsAt: Date | null }>;
 
 /** Units held by active requests in this store, by listing, with the soonest release. */
 export async function heldByListing(
@@ -38,7 +40,10 @@ export async function heldByListing(
     )
     .groupBy(activeHold.listingId);
   return new Map(
-    rows.map((r) => [r.id, { qty: r.qty, endsAt: new Date(r.endsAt!) }]),
+    rows.map((r) => [
+      r.id,
+      { qty: r.qty, endsAt: r.endsAt ? new Date(r.endsAt) : null },
+    ]),
   );
 }
 
@@ -102,6 +107,8 @@ const ticketCols = {
   buyerName: request.buyerName,
   isTest: request.isTest,
   walkUp: request.walkUp,
+  onlineOrder: request.onlineOrder,
+  acceptedAt: request.acceptedAt,
   expiresAt: request.expiresAt,
   createdAt: request.createdAt,
 };
@@ -114,7 +121,9 @@ export async function buyerRequest(db: Db, id: string, sessionId: string) {
       storeName: store.name,
       slug: store.slug,
       tableLabel: store.tableLabel,
-      sellingMode: store.sellingMode,
+      sellingMode: sql<
+        "online" | "table"
+      >`case when ${request.onlineOrder} or ${request.claimEventId} is not null then 'online' when ${request.isTest} then ${store.sellingMode} else 'table' end`,
       fulfil: request.fulfil,
       payWith: request.payWith,
       deliveryAddress: request.deliveryAddress,
@@ -125,7 +134,7 @@ export async function buyerRequest(db: Db, id: string, sessionId: string) {
       >`case when ${request.payWith} = 'transfer' then ${store.bankDetails} end`,
       whatsapp: sql<
         string | null
-      >`case when ${store.sellingMode} = 'online' then ${store.whatsapp} end`,
+      >`case when ${request.onlineOrder} or ${request.claimEventId} is not null then ${store.whatsapp} end`,
     })
     .from(request)
     .innerJoin(store, eq(store.id, request.storeId))
@@ -164,31 +173,98 @@ export async function postgresZone(db: Db, zone: string) {
 export const dayStart = (timeZone: string) =>
   sql`date_trunc('day', now(), ${timeZone})`;
 
-/** The seller queue: active requests newest first, then today's lapsed holds. */
-export async function storeQueue(db: Db, storeId: string, timeZone: string) {
-  const today = sql`${request.createdAt} >= ${dayStart(timeZone)}`;
-  const rows = await db
-    .select({ ...ticketCols, buyerEmail: request.buyerEmail })
-    .from(request)
-    .where(
-      and(
-        eq(request.storeId, storeId),
-        // Claims are worked from their event's page.
-        isNull(request.claimEventId),
-        sql`(${effectiveStatus} = 'pending' or (${effectiveStatus} = 'expired' and ${today}))`,
-      ),
-    )
-    .orderBy(desc(request.createdAt))
-    .limit(100);
+export const queueSize = 20;
+export async function storeQueue(
+  db: Db,
+  storeId: string,
+  timeZone: string,
+  page = 0,
+  filter = "",
+) {
+  const base = and(eq(request.storeId, storeId), isNull(request.claimEventId));
+  const select = () =>
+    db.select({ ...ticketCols, buyerEmail: request.buyerEmail }).from(request);
+  const [active, expired] = await Promise.all([
+    select()
+      .where(
+        and(
+          base,
+          sql`${effectiveStatus}='pending'`,
+          filter === "new"
+            ? isNull(request.acceptedAt)
+            : filter === "awaiting"
+              ? sql`${request.acceptedAt} is not null`
+              : undefined,
+        ),
+      )
+      .orderBy(
+        request.onlineOrder,
+        sql`case when ${request.onlineOrder} then ${request.acceptedAt} is not null else false end`,
+        sql`case when ${request.onlineOrder} then ${request.createdAt} end`,
+        desc(request.createdAt),
+        request.id,
+      )
+      .limit(queueSize + 1)
+      .offset(page * queueSize),
+    select()
+      .where(
+        and(
+          base,
+          eq(request.onlineOrder, false),
+          sql`${effectiveStatus}='expired' and ${request.createdAt} >= ${dayStart(timeZone)}`,
+        ),
+      )
+      .orderBy(desc(request.createdAt))
+      .limit(100),
+  ]);
+  const rows = [...active.slice(0, queueSize), ...expired];
   const lines = await linesFor(
     db,
     rows.map((r) => r.id),
   );
   const tickets = rows.map((r) => ({ ...r, lines: lines.get(r.id) ?? [] }));
   return {
+    more: active.length > queueSize,
     pending: tickets.filter((t) => t.status === "pending"),
     expired: tickets.filter((t) => t.status === "expired"),
   };
+}
+
+export async function recentOrders(
+  db: Db,
+  storeId: string,
+  q: string,
+  page: number,
+  limit: number,
+) {
+  const term = q.trim().toLowerCase().slice(0, 80);
+  return db
+    .select({
+      ...ticketCols,
+      paid: sale.total,
+      voided: saleVoid.createdAt,
+      decided: request.decidedAt,
+    })
+    .from(request)
+    .leftJoin(sale, eq(sale.requestId, request.id))
+    .leftJoin(saleVoid, eq(saleVoid.saleId, sale.id))
+    .where(
+      and(
+        eq(request.storeId, storeId),
+        eq(request.onlineOrder, true),
+        term
+          ? sql`(strpos(lower(${request.code}),${term})>0 or strpos(lower(${request.buyerName}),${term})>0)`
+          : sql`${effectiveStatus}<>'pending'`,
+      ),
+    )
+    .orderBy(
+      desc(
+        sql`coalesce(${saleVoid.createdAt},${request.decidedAt},${request.expiresAt},${request.createdAt})`,
+      ),
+      request.id,
+    )
+    .limit(limit + 1)
+    .offset(page * limit);
 }
 
 /**
@@ -215,14 +291,14 @@ export async function waitingCount(
   return row?.n ?? 0;
 }
 
-/** This phone's still-held request with exactly these lines: a retry, not a new send. */
-export async function pendingDuplicate(
+/** Only show a buyer their own reservations at this store. */
+export async function pendingReservations(
   db: Db,
   k: { sessionId: string; storeId: string },
   wanted: { listingId: string; qty: number }[],
 ) {
   const rows = await db
-    .select({ id: request.id, code: request.code })
+    .select({ id: request.id, code: request.code, online: request.onlineOrder })
     .from(request)
     .where(
       and(
@@ -241,7 +317,10 @@ export async function pendingDuplicate(
       .map((l) => `${l.listingId}:${l.qty}`)
       .sort()
       .join();
-  return rows.find((r) => key(held.get(r.id) ?? []) === key(wanted)) ?? null;
+  return {
+    duplicate: rows.find((r) => key(held.get(r.id) ?? []) === key(wanted)),
+    open: rows,
+  };
 }
 
 export type QueueTicket = Awaited<

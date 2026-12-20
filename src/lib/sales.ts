@@ -238,6 +238,7 @@ async function confirmTx(
   const [r] = await tx
     .select({
       status: effectiveStatus,
+      onlineOrder: request.onlineOrder,
       isTest: request.isTest,
       walkUp: request.walkUp,
       // Ticked before they opted out, and confirmed after: the opt-out wins.
@@ -261,7 +262,11 @@ async function confirmTx(
     return { ok: true, ...done, retry: true };
   }
   const open = r.status === "pending" || r.status === "expired";
-  if (!open || r.isTest || !r.name || (!r.email && !r.walkUp))
+  if (
+    !open ||
+    r.isTest ||
+    (!r.onlineOrder && (!r.name || (!r.email && !r.walkUp)))
+  )
     return { gone: true };
 
   const asked = await tx
@@ -291,7 +296,7 @@ async function confirmTx(
     tx,
     storeId,
     s,
-    { promo: r.promo, name: r.name, email: r.email },
+    { promo: r.promo, name: r.name ?? "Buyer", email: r.email },
     input,
     asked,
   );
@@ -322,6 +327,10 @@ export async function saleDraft(db: Db, storeId: string, requestId: string) {
       status: effectiveStatus,
       code: request.code,
       buyerName: request.buyerName,
+      createdAt: request.createdAt,
+      buyerEmail: request.buyerEmail,
+      onlineOrder: request.onlineOrder,
+      acceptedAt: request.acceptedAt,
       isTest: request.isTest,
       walkUp: request.walkUp,
       claimEventId: request.claimEventId,

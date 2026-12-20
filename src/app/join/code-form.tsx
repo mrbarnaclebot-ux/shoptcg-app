@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useRef } from "react";
+import { useActionState, useRef, useState } from "react";
 import Script from "next/script";
 import { TicketButton } from "@/components/ticket-button";
 import { Input } from "@/components/ui/input";
@@ -11,9 +11,12 @@ export function CodeForm({
   siteKey: string | null;
   next: string;
 }) {
+  const [email, remember] = useState("");
   const widget = useRef<HTMLDivElement>(null);
   const [s, send, busy] = useActionState(
     async (_: { email?: string; error?: string }, form: FormData) => {
+      remember(String(form.get("email") ?? ""));
+      if (form.has("restart")) return {};
       const res = await codeAction(form);
       if (widget.current) window.turnstile?.reset(widget.current);
       return res;
@@ -21,7 +24,7 @@ export function CodeForm({
     {},
   );
   return (
-    <form action={send} className="flex flex-col gap-4">
+    <form aria-busy={busy} action={send} className="flex flex-col gap-4">
       <input type="hidden" name="next" value={next} />
       {s.email ? (
         <>
@@ -35,19 +38,13 @@ export function CodeForm({
             Sign-in code
             <Input
               name="otp"
+              autoFocus
               autoComplete="one-time-code"
               inputMode="numeric"
               pattern="[0-9]{6}"
               required
             />
           </label>
-          <button
-            type="button"
-            className="underline"
-            onClick={() => location.reload()}
-          >
-            Request another code or change email
-          </button>
         </>
       ) : (
         <>
@@ -57,7 +54,13 @@ export function CodeForm({
           </p>
           <label>
             Email
-            <Input name="email" type="email" autoComplete="email" required />
+            <Input
+              defaultValue={email}
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+            />
           </label>
           {siteKey && (
             <>
@@ -78,7 +81,7 @@ export function CodeForm({
               />
               <div
                 ref={widget}
-                className="cf-turnstile"
+                className="cf-turnstile min-h-[65px]"
                 data-sitekey={siteKey}
                 data-size="flexible"
               />
@@ -98,6 +101,18 @@ export function CodeForm({
             ? "Verify and continue"
             : "Email me a code"}
       </TicketButton>
+      {s.email && (
+        <button
+          type="submit"
+          name="restart"
+          value="yes"
+          formNoValidate
+          disabled={busy}
+          className="min-h-11 underline"
+        >
+          Request another code or change email
+        </button>
+      )}
     </form>
   );
 }

@@ -22,6 +22,7 @@ export type SendResult =
   | { taken: string[] }
   | { closed: true }
   | { limited: true }
+  | { reservations: { id: string; code: string }[]; duplicate: boolean }
   | { empty: true };
 
 const linesSchema = z
@@ -120,6 +121,8 @@ export async function sendRequest(
   }
   if (!r.ok) {
     if ("closed" in r) return { closed: true };
+    if ("reservations" in r)
+      return { reservations: r.reservations, duplicate: r.duplicate };
     return "limited" in r ? { limited: true } : { taken: r.taken };
   }
   if (!r.retry)

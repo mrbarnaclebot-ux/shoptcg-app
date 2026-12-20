@@ -78,7 +78,7 @@ test("a vendor runs a whole show", async ({ page, browser }) => {
     await page.goto("/dashboard/inventory/add");
     await page
       .getByRole("button", {
-        name: "Not in the catalog, or not a card? Add it yourself",
+        name: "Add a custom item",
       })
       .click();
     await page.getByText("Chinese", { exact: true }).click();

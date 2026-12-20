@@ -120,10 +120,11 @@ test("an admin with no store reaches Admin, stops a store and allows it again", 
 
   await signIn(page, admin(4));
   await page.goto("/dashboard/settings");
-  await page
-    .getByRole("navigation", { name: "Settings" })
-    .getByRole("link", { name: "Admin" })
-    .click();
+  await expect(page).toHaveURL(/\/account$/);
+  await expect(page.getByRole("navigation", { name: "Dashboard" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("link", { name: "Admin" }).click();
   const row = page.getByRole("listitem").filter({ hasText: `/${slug}.` });
   await expect(row).toContainText("Open.");
   await row.getByRole("button", { name: "Stop store" }).click();

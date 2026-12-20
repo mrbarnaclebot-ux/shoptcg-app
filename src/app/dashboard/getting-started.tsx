@@ -69,18 +69,21 @@ export async function GettingStarted({ store }: { store: Store }) {
     },
     {
       title: "Set your price rule",
+      optional: true,
       body: "Sell at market, or a percentage of it, with rounding.",
       href: "/dashboard/settings/pricing",
       done: store.priceRulePct !== 0 || Number(store.rounding) > 0,
     },
     {
       title: "Add a banner or profile image",
+      optional: true,
       body: "Buyers see it at the top of your store.",
       href: "/dashboard/settings/store",
       done: !!(store.bannerUrl || store.avatarUrl),
     },
     {
       title: "Turn on alerts",
+      optional: true,
       body: "A chime and a locked-phone alert the moment a cart comes in.",
       href: "/dashboard/settings/alerts",
       done: push.length > 0,
@@ -100,7 +103,8 @@ export async function GettingStarted({ store }: { store: Store }) {
       done: !!store.openedAt,
     },
   ];
-  const left = steps.filter((s) => !s.done).length;
+  const essentials = steps.filter((s) => !s.optional);
+  const left = essentials.filter((s) => !s.done).length;
   return (
     <section
       aria-labelledby="tips-title"
@@ -118,10 +122,10 @@ export async function GettingStarted({ store }: { store: Store }) {
           {left ? (
             <>
               <span className="num">{left}</span> of{" "}
-              <span className="num">{steps.length}</span> left.
+              <span className="num">{essentials.length}</span> essentials left.
             </>
           ) : (
-            "All set."
+            "Essentials complete."
           )}{" "}
           The full guide is in{" "}
           <Link
@@ -141,7 +145,10 @@ export async function GettingStarted({ store }: { store: Store }) {
                 {s.title}
                 {s.done && <span className="sr-only"> (done)</span>}
               </span>
-              <span className="text-sm text-muted-foreground">{s.body}</span>
+              <span className="text-sm text-muted-foreground">
+                {s.optional && !s.done && "Optional · "}
+                {s.body}
+              </span>
             </span>
           );
           return (

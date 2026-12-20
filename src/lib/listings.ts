@@ -53,6 +53,7 @@ export type StockFilter = {
   forSale?: true;
   /** Only listings with stock on hand. */
   inStock?: true;
+  forAuction?: true;
   /** Newest first unless set. */
   sort?: StockSort;
   /** Sold-out and fully held rows after the rest, as the store page shows them. */
@@ -116,6 +117,11 @@ function filterConds(storeId: string, f: StockFilter) {
   if (f.ids) conds.push(inArray(listing.id, f.ids));
   if (f.forSale) conds.push(sql`not ${inOpenEvent} and ${canSellFixed}`);
   if (f.inStock) conds.push(gt(listing.qty, 0));
+  if (f.forAuction)
+    conds.push(
+      gt(listing.qty, 0),
+      sql`not ${inOpenEvent} and not exists (select 1 from ${activeHold} where ${activeHold.listingId}=${listing.id})`,
+    );
   if (f.q) {
     // Every word, any order, anywhere in the name, set or number.
     const number = pick(listing.number, catalogItem.number);

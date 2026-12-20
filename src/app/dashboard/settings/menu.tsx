@@ -3,7 +3,6 @@
 import { cn } from "cn";
 import {
   BookOpen,
-  Gavel,
   CalendarClock,
   CircleUserRound,
   ChartColumn,
@@ -13,7 +12,6 @@ import {
   LifeBuoy,
   type LucideIcon,
   QrCode,
-  ShieldCheck,
   ShoppingBag,
   Store,
   Tag,
@@ -81,12 +79,6 @@ const work = (mode: SellingMode): Row[] => [
     hint: "Buyers and who takes your emails",
   },
   {
-    href: "/dashboard/auctions",
-    label: "Manage auctions",
-    icon: Gavel,
-    hint: "Reserve a card and manage bids or handoffs",
-  },
-  {
     href: "/dashboard/events",
     label: "Claim events",
     icon: CalendarClock,
@@ -112,12 +104,7 @@ const work = (mode: SellingMode): Row[] => [
     hint: "Your page as buyers see it",
   },
 ];
-const ADMIN: Row = {
-  href: "/admin",
-  label: "Admin",
-  icon: ShieldCheck,
-  hint: "Seller verification, vendors and system checks",
-};
+
 const ACCOUNT: Row = {
   href: "/account?tab=settings",
   label: "Account settings",
@@ -135,10 +122,7 @@ const HELP: Row = {
  * The "More" tab. On a phone it is the whole screen at /dashboard/settings and
  * a back link on the pages under it; from lg up it is a list beside the page.
  */
-export function SettingsMenu(props: {
-  mode: SellingMode | null;
-  admin: boolean;
-}) {
+export function SettingsMenu(props: { mode: SellingMode | null }) {
   const path = usePathname();
   const home = path === HOME;
   const groups = [
@@ -148,7 +132,7 @@ export function SettingsMenu(props: {
           { title: "Work", rows: work(props.mode) },
         ]
       : []),
-    { title: "You", rows: [ACCOUNT, HELP, ...(props.admin ? [ADMIN] : [])] },
+    { title: "You", rows: [ACCOUNT, HELP] },
   ];
   return (
     <nav aria-label="Settings" className="lg:sticky lg:top-8 lg:self-start">

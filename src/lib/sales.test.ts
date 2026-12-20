@@ -20,12 +20,15 @@ import {
 } from "@/db/schema";
 import {
   dayStart,
+  recentOrders,
   heldByListing,
   postgresZone,
   storeQueue,
   waitingCount,
 } from "@/lib/request-reads";
 import {
+  acceptOrder,
+  unclaimOrder,
   addToTableSale,
   createRequest,
   tableSale,
@@ -113,6 +116,65 @@ function suite(name: string, open: () => Promise<Db>) {
     let db: Db;
     beforeAll(async () => {
       db = await open();
+    });
+
+    test("online reservations outlast a day and a mode change, unclaimed restores availability exactly once", async () => {
+      const s = await shop(db, 2);
+      const other = await shop(db);
+      await db
+        .update(store)
+        .set({ sellingMode: "online" })
+        .where(eq(store.id, s.storeId));
+      const id = await ask(db, s, { holdMs: null }, 2);
+      await db
+        .update(request)
+        .set({ createdAt: sql`now()-interval '2 days'` })
+        .where(eq(request.id, id));
+      await db
+        .update(store)
+        .set({ sellingMode: "table" })
+        .where(eq(store.id, s.storeId));
+      expect((await storeQueue(db, s.storeId, "UTC")).pending[0]).toMatchObject(
+        { id, expiresAt: null, onlineOrder: true },
+      );
+      expect(await acceptOrder(db, other.storeId, id)).toBe(false);
+      expect(await acceptOrder(db, s.storeId, id)).toBe(true);
+      expect(await acceptOrder(db, s.storeId, id)).toBe(false);
+      expect((await heldByListing(db, s.storeId)).get(s.listingId)).toEqual({
+        qty: 2,
+        endsAt: null,
+      });
+      expect(await unclaimOrder(db, other.storeId, id)).toBe(false);
+      expect(await unclaimOrder(db, s.storeId, id)).toBe(true);
+      expect(await unclaimOrder(db, s.storeId, id)).toBe(false);
+      expect((await heldByListing(db, s.storeId)).size).toBe(0);
+      expect(await qtyOf(db, s.listingId)).toBe(2);
+      expect(await confirmSale(db, s.storeId, input(s, id))).toEqual({
+        gone: true,
+      });
+      expect(
+        (await recentOrders(db, s.storeId, "maya", 0, 5))[0],
+      ).toMatchObject({ id, status: "unclaimed" });
+      const table = await ask(db, s);
+      expect(await acceptOrder(db, s.storeId, table)).toBe(false);
+      expect(await unclaimOrder(db, s.storeId, table)).toBe(false);
+    });
+
+    test("mark paid races release without double disposition of the last copy", async () => {
+      const s = await shop(db, 1);
+      await db
+        .update(store)
+        .set({ sellingMode: "online" })
+        .where(eq(store.id, s.storeId));
+      const id = await ask(db, s, { holdMs: null });
+      const [payment, release] = await Promise.all([
+        confirmSale(db, s.storeId, input(s, id)),
+        unclaimOrder(db, s.storeId, id),
+      ]);
+      expect("ok" in payment).toBe(!release);
+      expect(await qtyOf(db, s.listingId)).toBe(release ? 1 : 0);
+      expect(await salesOf(db, s.storeId)).toHaveLength(release ? 0 : 1);
+      expect((await heldByListing(db, s.storeId)).size).toBe(0);
     });
 
     test("two confirms race for the last copy: one sale, stock at 0", async () => {

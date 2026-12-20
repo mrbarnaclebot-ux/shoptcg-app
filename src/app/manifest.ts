@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "tcgmart",
     description:
       "Your card store, online and at shows: carts and sales on your phone.",
-    start_url: "/dashboard",
+    start_url: "/account",
     display: "standalone",
     background_color: "#090911",
     theme_color: "#090911",

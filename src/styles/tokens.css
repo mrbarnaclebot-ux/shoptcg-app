@@ -68,7 +68,7 @@
   --on-night: oklch(0.94 0.012 80);
   --on-night-2: oklch(0.78 0.01 250);
   /* the lamp */
-  --sun: #f77c10;
+  --sun: oklch(71.5% 0.18 52);
   --sun-hover: oklch(0.76 0.17 57);
   --sun-ink: oklch(0.51 0.155 47);
   /* the ticket stock */

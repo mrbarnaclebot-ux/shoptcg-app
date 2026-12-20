@@ -404,7 +404,10 @@ function ClaimTile(props: {
     start(async () => {
       setNote(null);
       const res = await run(props.slug, props.eventId, it.id).catch(() => null);
-      if (!res) return setNote("Couldn't reach the store. Try again.");
+      if (!res)
+        return setNote(
+          "Connection lost. Check your quantity before trying again.",
+        );
       props.onRoom(res.room);
       if (res.message) setNote(res.message);
     });

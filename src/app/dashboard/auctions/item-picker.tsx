@@ -1,63 +1,111 @@
 "use client";
-
-import { useMemo, useState } from "react";
+import { useState, useEffect } from "react";
+import { searchItems } from "./actions";
+import type { AuctionOption } from "./options";
 
 export function AuctionItemPicker({
   items,
+  selected,
+  onSelect,
 }: {
-  items: { id: string; label: string }[];
+  items: AuctionOption[];
+  selected?: AuctionOption;
+  onSelect: (item?: AuctionOption) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState("");
-  const matches = useMemo(() => {
-    const words = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
-    return items.filter((item) =>
-      words.every((word) => item.label.toLocaleLowerCase().includes(word)),
-    );
-  }, [items, query]);
-  const shown = matches.slice(0, 100);
+  const [result, setResult] = useState<{
+    q: string;
+    rows: AuctionOption[];
+    failed?: boolean;
+  }>({ q: "", rows: items });
+  const q = query.trim();
+  useEffect(() => {
+    if (!q) return;
+    let current = true;
+    const timer = setTimeout(() => {
+      searchItems(q).then(
+        (rows) => {
+          if (current) setResult({ q, rows });
+        },
+        () => {
+          if (current) setResult({ q, rows: [], failed: true });
+        },
+      );
+    }, 240);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [q]);
+  const pending = !!q && result.q !== q;
+  const rows = !q ? items : pending ? [] : result.rows;
+  const shown = rows.slice(0, 100);
+  if (selected && !shown.some((i) => i.id === selected.id))
+    shown.unshift(selected);
   return (
-    <div className="grid min-w-0 gap-2">
-      <label className="grid gap-2">
+    <div className="grid min-w-0 gap-3">
+      <label className="grid min-w-0 gap-1.5">
         Find an item
         <input
           type="search"
           value={query}
+          maxLength={100}
           placeholder="Name, set or number"
-          className="min-w-0 rounded-lg border border-border-strong bg-bg p-3"
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setSelected("");
+          aria-describedby="item-count"
+          className="min-w-0 w-full rounded-lg border border-border-strong bg-bg p-3"
+          onChange={(e) => {
+            setQuery(e.target.value);
+            onSelect(undefined);
           }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") event.preventDefault();
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.preventDefault();
           }}
         />
       </label>
-      <label className="grid gap-2">
+      <label className="grid min-w-0 gap-1.5">
         Item
         <select
           name="listingId"
           required
-          value={selected}
-          onChange={(event) => setSelected(event.target.value)}
-          className="min-w-0 rounded-lg border border-border-strong bg-surface p-3"
+          value={selected?.id ?? ""}
+          onChange={(e) => onSelect(shown.find((i) => i.id === e.target.value))}
+          className="w-full min-w-0 rounded-lg border border-border-strong bg-bg p-3"
         >
           <option value="" disabled>
-            Select a single-copy item
+            Choose an available item
           </option>
-          {shown.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.label}
+          {shown.map((i) => (
+            <option key={i.id} value={i.id}>
+              {i.label}
             </option>
           ))}
         </select>
       </label>
-      <p className="text-sm text-muted-foreground" role="status">
-        {matches.length > 100
-          ? `Showing 100 of ${matches.length} items. Search to narrow the list.`
-          : `${matches.length} matching items.`}
+      <p
+        id="item-count"
+        role="status"
+        className="text-sm text-muted-foreground"
+      >
+        {pending
+          ? "Searching inventory…"
+          : q && result.failed
+            ? "Search failed. Change the search or clear it to try again."
+            : rows.length > 100
+              ? "Showing the first 100 matching items. Narrow your search."
+              : rows.length
+                ? rows.length + " matching items."
+                : "No matches. Try another name, set or number."}
       </p>
+      {selected && (
+        <div className="grid gap-1 rounded-lg border border-brand/30 bg-brand/5 p-3">
+          <strong>{selected.label}</strong>
+          <p className="text-sm">
+            {selected.qty > 1
+              ? `You’re auctioning one of ${selected.qty} copies. All copies on this listing will be unavailable for other sales until the auction and any handoff finish.`
+              : "One copy will be reserved until the auction and any handoff finish."}
+          </p>
+        </div>
+      )}
     </div>
   );
 }

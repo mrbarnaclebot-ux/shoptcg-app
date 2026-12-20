@@ -1,5 +1,6 @@
 "use client";
 
+import { OrderActions } from "../order-actions";
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, useState, useTransition } from "react";
 import { CardThumb } from "@/components/card-thumb";
@@ -35,6 +36,7 @@ import type { ConfirmResult } from "@/lib/sales";
 import { EXTEND_MIN, MAX_EXTEND_MIN } from "@/lib/selling-mode";
 import { shortName } from "@/lib/short-name";
 import { toast } from "@/lib/toast";
+import { LocalTime } from "@/components/local-time";
 import { clock, useNow } from "@/lib/use-live";
 import { usePendingSales } from "../../pending-sales";
 import { StockSearch } from "../../stock-search";
@@ -335,10 +337,14 @@ function DeclineRequest({ id }: { id: string }) {
           disabled={pending}
           onClick={() =>
             start(async () => {
-              const done = await declineAction(id).catch(() => false);
+              const done = await declineAction(id).catch(() => null);
               if (done) return router.push("/dashboard");
               // As the queue does: say so and stay; a closed one shows its page.
-              toast.notSaved("That request is no longer open.");
+              toast.notSaved(
+                done === null
+                  ? "Connection lost. Check the request before trying again."
+                  : "That request is no longer open.",
+              );
               setAsking(false);
               router.refresh();
             })
@@ -346,7 +352,11 @@ function DeclineRequest({ id }: { id: string }) {
         >
           Decline
         </TicketButton>
-        <TicketButton variant="secondary" onClick={() => setAsking(false)}>
+        <TicketButton
+          disabled={pending}
+          variant="secondary"
+          onClick={() => setAsking(false)}
+        >
           Keep
         </TicketButton>
       </div>
@@ -362,7 +372,11 @@ export function SaleForm(props: {
     isTest: boolean;
     /** A receipt goes out on confirm; a table sale has no email. */
     emailed: boolean;
-    expiresAt: number;
+    expiresAt: number | null;
+    onlineOrder: boolean;
+    createdAt: number;
+    accepted: boolean;
+    email: string | null;
     fulfil: Fulfil | null;
     payWith: PayWith | null;
     phone: string | null;
@@ -420,7 +434,7 @@ export function SaleForm(props: {
   const typing = discountKind !== "none" && !discountValue.trim();
   const priced = priceSale(chosen, typing ? { kind: "none" } : discount);
   const noteOk = method !== "other" || note.trim().length > 0;
-  const over = Boolean(now) && r.expiresAt <= now;
+  const over = r.expiresAt !== null && Boolean(now) && r.expiresAt <= now;
   const alt = priced
     ? altPrice(Number(fromCents(priced.total)), props.fxRate)
     : null;
@@ -522,7 +536,7 @@ export function SaleForm(props: {
   return (
     <>
       <h1 className="font-display text-[3rem] leading-[0.9] font-black [overflow-wrap:anywhere]">
-        Sale for {shortName(r.buyerName)}
+        {r.onlineOrder ? "Order" : "Sale"} for {shortName(r.buyerName)}
       </h1>
       {r.isTest && (
         <p role="status" className="font-semibold">
@@ -538,7 +552,13 @@ export function SaleForm(props: {
       )}
       <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
         <StubValue k="Code" v={r.code} testId="sale-code" />
-        <StubValue k="Hold" v={over ? "Over" : clock(r.expiresAt, now)} />
+        {r.expiresAt === null ? (
+          <p role="status" className="font-bold text-brand-text">
+            {r.accepted ? "Awaiting payment" : "New order"} · Reserved
+          </p>
+        ) : (
+          <StubValue k="Hold" v={over ? "Over" : clock(r.expiresAt, now)} />
+        )}
         {!r.isTest && (
           <ExtendHold
             id={r.id}
@@ -547,6 +567,42 @@ export function SaleForm(props: {
           />
         )}
       </div>
+      {r.onlineOrder && !over && (
+        <div className="grid gap-3">
+          <OrderActions
+            detail
+            id={r.id}
+            accepted={r.accepted}
+            lines={props.lines}
+            disabled={pending || !!saved}
+          />
+          {r.email && (
+            <p className="text-sm">
+              Contact and delivery details are cleared on{" "}
+              <LocalTime value={new Date(r.createdAt + 30 * 86400000)} />. The
+              cards stay reserved.
+            </p>
+          )}
+          {r.email ? (
+            <a
+              className="min-h-11 inline-flex items-center underline [overflow-wrap:anywhere]"
+              href={
+                "mailto:" +
+                encodeURIComponent(r.email).replace("%40", "@") +
+                "?subject=Order%20" +
+                r.code
+              }
+            >
+              Email {r.email}
+            </a>
+          ) : (
+            <p>
+              Buyer details were cleared after 30 days. Confirm the order code
+              and delivery details with the buyer before handing over cards.
+            </p>
+          )}
+        </div>
+      )}
       {(r.fulfil || r.payWith || r.phone) && (
         <section
           aria-label="Delivery and payment"
@@ -643,6 +699,11 @@ export function SaleForm(props: {
           />
         </div>
       )}
+      {r.onlineOrder && (
+        <h2 id="payment" className="scroll-mt-4 text-xl font-bold">
+          Record payment
+        </h2>
+      )}
       <Segmented
         label="How they paid"
         name="method"
@@ -716,14 +777,14 @@ export function SaleForm(props: {
               ? "Waiting to send"
               : pending
                 ? "Recording"
-                : `Confirm sale${priced ? `, ${money(priced.total)}` : ""}`}
+                : `${r.onlineOrder ? "Mark paid" : "Confirm sale"}${priced ? `, ${money(priced.total)}` : ""}`}
           </TicketButton>
           <p className="text-sm">
             {helper ?? "This can't be changed after you confirm."}
           </p>
         </div>
       )}
-      <DeclineRequest id={r.id} />
+      {(!r.onlineOrder || over) && <DeclineRequest id={r.id} />}
     </>
   );
 }

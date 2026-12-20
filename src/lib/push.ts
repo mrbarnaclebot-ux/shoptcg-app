@@ -144,7 +144,9 @@ export async function pushNewRequest(
     .select({
       userId: store.ownerUserId,
       // The hold this request was given (HOLD_MS by mode, 15 min for a test).
-      holdMin: sql<number>`round(extract(epoch from ${request.expiresAt} - ${request.createdAt}) / 60)::int`,
+      holdMin: sql<
+        number | null
+      >`round(extract(epoch from ${request.expiresAt} - ${request.createdAt}) / 60)::int`,
     })
     .from(request)
     .innerJoin(store, eq(store.id, request.storeId))
@@ -155,7 +157,7 @@ export async function pushNewRequest(
     s.userId,
     {
       title: `New request: ${shortName(r.name)}`,
-      body: `${r.items} ${r.items === 1 ? "item" : "items"}, ${usd(r.total)}. Hold ends in ${holdText(s.holdMin)}.`,
+      body: `${r.items} ${r.items === 1 ? "item" : "items"}, ${usd(r.total)}. ${s.holdMin === null ? "Reserved until paid or released." : `Hold ends in ${holdText(s.holdMin)}.`}`,
       tag: r.id,
       url: `/dashboard/requests/${r.id}`,
     },
