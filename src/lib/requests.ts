@@ -5,11 +5,15 @@ import type { Checkout } from "@/lib/checkout";
 import { listing, request, requestLine, store } from "@/db/schema";
 import { listStock } from "@/lib/listings";
 import { notifyLive } from "@/lib/live";
-import { lockSender, requestLimited } from "@/lib/request-limit";
+import {
+  lockSender,
+  requestLimited,
+  REQUEST_LIMITS,
+} from "@/lib/request-limit";
 import {
   effectiveStatus,
   heldByListing,
-  pendingDuplicate,
+  pendingReservations,
 } from "@/lib/request-reads";
 import {
   EXTEND_MIN,
@@ -22,7 +26,7 @@ import { stockMeta, usd } from "@/lib/format";
 import { vendorPrice } from "@/lib/vendor-price";
 
 /** Bumped when the buyer consent wording or the Terms change; /terms shows it as the date. */
-export const TERMS_VERSION = "2026-12-19";
+export const TERMS_VERSION = "2026-12-20";
 /** A table hold: the vendor's own table sale and test requests use it. */
 export const HOLD_MS = MODE_HOLD_MS.table;
 export const MAX_LINES = 30;
@@ -48,7 +52,7 @@ export type NewRequest = {
   promo: boolean;
   sessionId: string;
   ipHash: string | null;
-  holdMs: number;
+  holdMs: number | null;
   isTest?: boolean;
   checkout?: Checkout;
 };
@@ -64,7 +68,12 @@ export type CreateResult =
     }
   | { ok: false; taken: string[] }
   | { ok: false; closed: true }
-  | { ok: false; limited: true };
+  | { ok: false; limited: true }
+  | {
+      ok: false;
+      reservations: { id: string; code: string }[];
+      duplicate: boolean;
+    };
 
 type StoreRow = { id: string; priceRulePct: number; rounding: string };
 
@@ -99,16 +108,13 @@ async function quote(tx: Db, s: StoreRow, lines: LineInput[]) {
 async function insertRequest(tx: Db, input: NewRequest): Promise<CreateResult> {
   if (!input.isTest) {
     await lockSender(tx, input);
-    // A lost response must not leave the buyer blocked by their own hold.
-    const dup = await pendingDuplicate(tx, input, input.lines);
-    if (dup) return { ok: true, ...dup, items: 0, total: 0, retry: true };
-    if (await requestLimited(tx, input)) return { ok: false, limited: true };
   }
   // Lock order is always store, then listings by id, so two sends never deadlock.
   const [s] = await tx
     .select({
       id: store.id,
       state: storeState,
+      mode: store.sellingMode,
       priceRulePct: store.priceRulePct,
       rounding: store.rounding,
     })
@@ -117,6 +123,34 @@ async function insertRequest(tx: Db, input: NewRequest): Promise<CreateResult> {
     .for("share");
   if (!s || (s.state !== "open" && !input.isTest))
     return { ok: false, closed: true };
+  if (!input.isTest && (s.mode === "online") !== (input.holdMs === null))
+    return { closed: true, ok: false };
+  const onlineOrder = !input.isTest && s.mode === "online";
+  if (!input.isTest) {
+    const { duplicate, open } = await pendingReservations(
+      tx,
+      input,
+      input.lines,
+    );
+    // A phone can have a long-lived order even after the store changes mode.
+    // Do not discard new delivery details by treating it as a successful retry.
+    if (duplicate) {
+      const { id, code } = duplicate;
+      if (onlineOrder || duplicate.online)
+        return { ok: false, reservations: [{ id, code }], duplicate: true };
+      return { ok: true, id, code, items: 0, total: 0, retry: true };
+    }
+    if (
+      open.length >= REQUEST_LIMITS.pendingPerStore &&
+      (onlineOrder || open.some((r) => r.online))
+    )
+      return {
+        ok: false,
+        reservations: open.map(({ id, code }) => ({ id, code })),
+        duplicate: false,
+      };
+    if (await requestLimited(tx, input)) return { ok: false, limited: true };
+  }
   const ids = input.lines.map((l) => l.listingId);
   await tx
     .select({ id: listing.id })
@@ -140,7 +174,10 @@ async function insertRequest(tx: Db, input: NewRequest): Promise<CreateResult> {
       promoOptIn: input.promo,
       ...input.checkout,
       termsVersion: TERMS_VERSION,
-      expiresAt: sql`now() + make_interval(secs => ${input.holdMs / 1000})`,
+      onlineOrder,
+      expiresAt: onlineOrder
+        ? null
+        : sql`now() + make_interval(secs => ${(input.holdMs ?? HOLD_MS) / 1000})`,
     })
     .returning({ id: request.id, code: request.code });
   await tx
@@ -302,6 +339,7 @@ export function addToRequest(
           eq(request.id, requestId),
           eq(request.storeId, storeId),
           eq(request.isTest, false),
+          eq(request.onlineOrder, false),
           isNull(request.claimEventId),
           sql`${effectiveStatus} = 'pending'`,
         ),
@@ -382,6 +420,7 @@ export function extendHold(db: Db, storeId: string, id: string) {
           eq(request.walkUp, false),
           isNull(request.claimEventId),
           sql`${effectiveStatus} = 'pending'`,
+          eq(request.onlineOrder, false),
           sql`${request.holdAddedMin} + ${EXTEND_MIN} <= ${MAX_EXTEND_MIN}`,
         ),
       )
@@ -393,7 +432,7 @@ export function extendHold(db: Db, storeId: string, id: string) {
 
 type Change = {
   id: string;
-  to: "declined" | "cancelled";
+  to: "declined" | "cancelled" | "unclaimed";
   where: ReturnType<typeof and>;
   from: ("pending" | "expired")[];
 };
@@ -409,6 +448,36 @@ async function settle(db: Db, c: Change) {
       .returning({ storeId: request.storeId });
     if (row) await notifyLive(tx as Db, { s: row.storeId, r: c.id, t: c.to });
     return Boolean(row);
+  });
+}
+
+// Only payment deducts stock. Releasing the hold changes availability once.
+export function acceptOrder(db: Db, storeId: string, id: string) {
+  return db.transaction(async (tx) => {
+    const [accepted] = await tx
+      .update(request)
+      .set({ acceptedAt: sql`now()` })
+      .where(
+        and(
+          eq(request.id, id),
+          eq(request.storeId, storeId),
+          eq(request.onlineOrder, true),
+          eq(request.status, "pending"),
+          isNull(request.acceptedAt),
+        ),
+      )
+      .returning({ id: request.id });
+    if (accepted)
+      await notifyLive(tx as Db, { s: storeId, r: id, t: "accepted" });
+    return !!accepted;
+  });
+}
+export function unclaimOrder(db: Db, storeId: string, id: string) {
+  return settle(db, {
+    id,
+    to: "unclaimed",
+    where: and(eq(request.storeId, storeId), eq(request.onlineOrder, true)),
+    from: ["pending"],
   });
 }
 

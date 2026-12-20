@@ -112,7 +112,7 @@ export const pay = async (page: Page, method: string) => {
 };
 
 export const confirm = (page: Page) =>
-  page.getByRole("button", { name: /^Confirm sale/ });
+  page.getByRole("button", { name: /^(Confirm sale|Mark paid)/ });
 
 /** Confirms, then opens the receipt from the toast: the sale screen goes back to the queue. */
 export async function confirmAndView(

@@ -27,29 +27,6 @@ export function WorkspaceHeader({
     <header className="border-b border-border pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 sm:px-6 lg:px-8">
         <Wordmark href={dashboard ? "/dashboard" : "/"} />
-        {vendor && (
-          <nav
-            aria-label="Workspace"
-            className="order-last grid w-full grid-cols-2 rounded-xl border border-white/10 bg-surface p-1 md:order-none md:w-auto"
-          >
-            <Link
-              href="/account"
-              className={tab}
-              aria-current={!dashboard ? "location" : undefined}
-            >
-              <CircleUserRound size={18} aria-hidden />
-              My account
-            </Link>
-            <Link
-              href="/dashboard"
-              className={tab}
-              aria-current={dashboard ? "location" : undefined}
-            >
-              <LayoutDashboard size={18} aria-hidden />
-              {setup ? "Set up store" : "Dashboard"}
-            </Link>
-          </nav>
-        )}
         <div className="flex items-center gap-1">
           <Link
             href="/#auctions"
@@ -73,6 +50,29 @@ export function WorkspaceHeader({
           )}
           <SignOut compact className={action + " text-muted-foreground"} />
         </div>
+        {vendor && (
+          <nav
+            aria-label="Workspace"
+            className="grid w-full grid-cols-2 rounded-xl border border-white/10 bg-surface p-1 md:w-auto"
+          >
+            <Link
+              href="/account"
+              className={tab}
+              aria-current={!dashboard ? "location" : undefined}
+            >
+              <CircleUserRound size={18} aria-hidden />
+              My account
+            </Link>
+            <Link
+              href="/dashboard"
+              className={tab}
+              aria-current={dashboard ? "location" : undefined}
+            >
+              <LayoutDashboard size={18} aria-hidden />
+              {setup ? "Set up store" : "Dashboard"}
+            </Link>
+          </nav>
+        )}
       </div>
     </header>
   );

@@ -1,5 +1,11 @@
 # Handoff
 
+**Online order inbox and connected workspaces · 2026-12-20 · [PR #85](https://github.com/mrbarnaclebot-ux/shoptcg-app/pull/85) · migrations 0041–0042.** Release both changes together through main and production after CI. Verify staging and production release IDs, help copy and the UziTCG badge. See the [design and flow review](design/WORKSPACE-REVIEW-2026-12-20.md).
+
+- Apply migrations before the new application starts. 0042 keeps active 24-hour online orders reserved indefinitely and retains historical outcomes. Expired orders stay closed. Table holds, previews, walk-ups, claim events and auction handoffs retain deadlines. The mode at checkout governs each order. Earlier application versions expect a non-null deadline, so fix forward after migration.
+- Vendors can accept, mark paid directly or mark a whole unpaid order unclaimed. Unclaimed releases reservations without changing inventory counts, visibility or sales. Buyers may cancel an open order. The 30-day buyer detail purge still runs. Search recent orders by code after anonymization.
+- Order changes have race coverage on Postgres. Use only disposable data for release checks that place orders, upload photos or change stock.
+
 **Connected workspace and auction photos · 2026-12-20 · migration 0041.** PR #84 passed CI and the public production release was verified at `d14665e`. This follow-up shares account and dashboard navigation for vendors, keeps admin access independent, and checks vendor permission before rendering store tools or reading store data. See the [review follow-up](design/WORKSPACE-REVIEW-2026-12-20.md). Promote through main and production after green CI. Verify the public release and UziTCG badge after deployment.
 
 - Apply 0041 before serving the updated auction code. New auctions require two distinct seller uploads and confirmation of the exact item. Existing rows remain readable with an older-image notice. Keep Pinata configured for public photos. ID uploads remain private and separate.

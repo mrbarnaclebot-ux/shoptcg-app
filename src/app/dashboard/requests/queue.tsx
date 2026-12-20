@@ -1,3 +1,4 @@
+import { RecentOrders } from "./recent-orders";
 import { Inbox } from "lucide-react";
 import Link from "next/link";
 import { SectionMark } from "@/components/section-mark";
@@ -5,7 +6,11 @@ import { lineButton } from "@/components/ticket-button";
 import { getDb } from "@/db";
 import { vapid } from "@/lib/push";
 import { usd } from "@/lib/format";
-import { storeQueue, type QueueTicket as Row } from "@/lib/request-reads";
+import {
+  waitingCount,
+  storeQueue,
+  type QueueTicket as Row,
+} from "@/lib/request-reads";
 import { salesOn } from "@/lib/sales";
 import { modeCopy, type SellingMode } from "@/lib/selling-mode";
 import { sellerTimeZone } from "@/lib/session";
@@ -19,44 +24,110 @@ const view = (t: Row) => ({
   buyerName: t.buyerName,
   isTest: t.isTest,
   createdAt: t.createdAt.getTime(),
-  expiresAt: t.expiresAt.getTime(),
+  expiresAt: t.expiresAt?.getTime() ?? null,
+  onlineOrder: t.onlineOrder,
+  accepted: !!t.acceptedAt,
   lines: t.lines,
 });
 
 export async function RequestQueue({
   storeId,
   mode,
+  filters,
 }: {
+  filters: Record<string, string | string[] | undefined>;
   storeId: string;
   mode: SellingMode;
 }) {
   const tz = await sellerTimeZone();
-  const queue = await storeQueue(getDb(), storeId, tz).catch((err) => {
-    console.error("[queue] load failed", err);
-    return null;
-  });
+  const page = Math.max(0, Math.min(100000, Number(filters.waiting) | 0));
+  const count = await waitingCount(getDb(), storeId, { tests: true });
+  const viewFilter =
+    filters.orders === "new" || filters.orders === "awaiting"
+      ? filters.orders
+      : "all";
+  const waitingLink = (p: number) =>
+    "/dashboard?orders=" + viewFilter + "&waiting=" + p + "#requests-h";
+  const queue = await storeQueue(getDb(), storeId, tz, page, viewFilter).catch(
+    (err) => {
+      console.error("[queue] load failed", err);
+      return null;
+    },
+  );
   const sold = (await salesOn(getDb(), storeId, tz).catch(() => [])).filter(
     (s) => !s.voided,
   );
   const takings = sold.reduce((sum, s) => sum + Number(s.total), 0);
   return (
     <section aria-labelledby="requests-h" className="flex flex-col gap-4">
-      <SectionMark n={1} id="requests-h" icon={Inbox}>
-        Requests
-      </SectionMark>
-      <AlertsRow publicKey={vapid()?.publicKey ?? null} />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <SectionMark className="w-auto" n={1} id="requests-h" icon={Inbox}>
+          {mode === "online" ? "Store orders" : "Requests"}
+        </SectionMark>
+        {queue && <QueueLive pending={count} />}
+      </div>
+      {mode === "table" && <AlertsRow publicKey={vapid()?.publicKey ?? null} />}
       {queue ? (
         <>
-          {/* The vendor's own table sale is in the list but never chimes. */}
-          <QueueLive pending={queue.pending.filter((t) => !t.walkUp).length} />
+          {(mode === "online" || viewFilter !== "all") && (
+            <nav
+              aria-label="Order status"
+              className="flex flex-wrap gap-1 text-sm font-semibold"
+            >
+              {[
+                ["all", "Waiting (" + count + ")"],
+                ["new", "New"],
+                ["awaiting", "Awaiting payment"],
+              ].map(([id, label]) => (
+                <Link
+                  key={id}
+                  className="inline-flex min-h-11 items-center rounded-lg px-2 aria-[current=page]:bg-brand aria-[current=page]:text-on-brand"
+                  aria-current={id === viewFilter ? "page" : undefined}
+                  href={"/dashboard?orders=" + id + "#requests-h"}
+                >
+                  {label}
+                </Link>
+              ))}
+              <Link
+                className="inline-flex min-h-11 items-center gap-1 px-2 underline"
+                href="#recent"
+              >
+                Recent orders
+              </Link>
+            </nav>
+          )}
           {queue.pending.length ? (
             <ul className="flex flex-col gap-5">
               {queue.pending.map((t) => (
                 <QueueTicket key={t.id} t={view(t)} />
               ))}
             </ul>
+          ) : page ? (
+            <Link href="/dashboard">Back to the first page</Link>
+          ) : mode === "online" ? (
+            <p className="text-lg font-semibold">
+              {viewFilter === "all"
+                ? "No orders waiting"
+                : viewFilter === "new"
+                  ? "No new orders"
+                  : "No orders awaiting payment"}
+            </p>
           ) : (
             <Empty mode={mode} />
+          )}
+          {(page > 0 || queue.more) && (
+            <nav aria-label="Waiting orders" className="flex justify-between">
+              {page > 0 && (
+                <Link className={lineButton} href={waitingLink(page - 1)}>
+                  Previous
+                </Link>
+              )}
+              {queue.more && (
+                <Link className={lineButton} href={waitingLink(page + 1)}>
+                  Next waiting orders
+                </Link>
+              )}
+            </nav>
           )}
           {queue.expired.length > 0 && (
             <details className="border-t border-border pt-3">
@@ -102,6 +173,14 @@ export async function RequestQueue({
         </div>
       )}
       {/* Below the tickets, so a request is never pushed down (UI-SPEC 10). */}
+      <RecentOrders
+        online={mode === "online" || viewFilter !== "all"}
+        storeId={storeId}
+        filters={filters}
+      />
+      {mode === "online" && (
+        <AlertsRow online publicKey={vapid()?.publicKey ?? null} />
+      )}
       <InstallNudge />
     </section>
   );

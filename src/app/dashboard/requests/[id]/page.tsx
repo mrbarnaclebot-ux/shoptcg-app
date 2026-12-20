@@ -37,18 +37,40 @@ async function Review({
   const draft = await saleDraft(db, store.id, id);
   if (!draft) notFound();
   if (draft.saleId) redirect(`/dashboard/sales/${draft.saleId}`);
+  const lines = (await linesFor(db, [id])).get(id) ?? [];
   if (draft.status !== "pending" && draft.status !== "expired")
     return (
       <div className="flex flex-col items-start gap-4">
         <h1 className="font-display text-[3rem] leading-[0.9] font-black">
-          This request was closed.
+          {draft.status === "unclaimed"
+            ? "Order unclaimed. Reservation released."
+            : "This request was closed."}
         </h1>
-        <Link href="/dashboard" className={lineButton}>
-          Back to requests
+        {draft.onlineOrder && (
+          <>
+            <p>
+              Order {draft.code} · {draft.buyerName ?? "Buyer"}
+            </p>
+            <ul className="divide-y divide-border w-full">
+              {lines.map((l) => (
+                <li key={l.listingId} className="py-3 [overflow-wrap:anywhere]">
+                  <strong>
+                    {l.qty} × {l.name}
+                  </strong>
+                  <p>{withLanguage(metaLine(l), l.language)}</p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <Link
+          href={draft.onlineOrder ? "/dashboard#recent" : "/dashboard"}
+          className={lineButton}
+        >
+          {draft.onlineOrder ? "Back to recent orders" : "Back to requests"}
         </Link>
       </div>
     );
-  const lines = (await linesFor(db, [id])).get(id) ?? [];
   return (
     <SaleForm
       request={{
@@ -57,18 +79,28 @@ async function Review({
         buyerName: draft.buyerName ?? "Buyer",
         isTest: draft.isTest,
         emailed: draft.emailed,
-        expiresAt: draft.expiresAt.getTime(),
+        expiresAt: draft.expiresAt?.getTime() ?? null,
+        onlineOrder: draft.onlineOrder,
+        createdAt: draft.createdAt.getTime(),
+        accepted: !!draft.acceptedAt,
+        email: draft.onlineOrder ? draft.buyerEmail : null,
         fulfil: draft.fulfil,
         payWith: draft.payWith,
         phone: draft.buyerPhone,
         address: draft.deliveryAddress,
         // A table sale renews on each tap; a claim holds until its pay window.
         canExtend:
-          draft.status === "pending" && !draft.walkUp && !draft.claimEventId,
+          !draft.onlineOrder &&
+          draft.status === "pending" &&
+          !draft.walkUp &&
+          !draft.claimEventId,
         holdAddedMin: draft.holdAddedMin,
         // One more card at the table; a claim is paid at a distance.
         canAdd:
-          draft.status === "pending" && !draft.isTest && !draft.claimEventId,
+          !draft.onlineOrder &&
+          draft.status === "pending" &&
+          !draft.isTest &&
+          !draft.claimEventId,
       }}
       back={
         draft.walkUp

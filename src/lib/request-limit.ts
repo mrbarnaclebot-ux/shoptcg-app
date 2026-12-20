@@ -58,7 +58,7 @@ export async function requestLimited(
         bySession,
         eq(request.storeId, k.storeId),
         eq(request.status, "pending"),
-        sql`${request.expiresAt} > now()`,
+        sql`(${request.expiresAt} is null or ${request.expiresAt} > now())`,
       ),
     ).then((n) => n >= pendingPerStore),
   ];

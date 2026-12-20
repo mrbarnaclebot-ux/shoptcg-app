@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  type ReactNode,
   useEffect,
   useRef,
   useState,
@@ -129,7 +130,7 @@ export function CartReview(props: {
   const form = useRef<HTMLFormElement>(null);
   const [pending, start] = useTransition();
   const [errors, setErrors] = useState<Errors>({});
-  const [banner, setBanner] = useState<string | null>(null);
+  const [banner, setBanner] = useState<ReactNode>(null);
 
   // The list lives on the phone, so a bare or stale URL asks for what's on it.
   const ids = Object.keys(lines).join(",");
@@ -213,9 +214,26 @@ export function CartReview(props: {
         writeList(store.slug, {});
         router.push(`/${store.slug}/request/${res.id}`);
       } else if ("closed" in res) setBanner(closedCopy);
+      else if ("reservations" in res)
+        setBanner(
+          <>
+            {res.duplicate
+              ? "These cards are already reserved. Your new details weren’t sent."
+              : "You have two open orders here. Cancel one or contact the store before placing another."}
+            {res.reservations.map((r) => (
+              <Link
+                key={r.id}
+                className="flex items-center min-h-11 underline"
+                href={`/${store.slug}/request/${r.id}`}
+              >
+                View order {r.code}
+              </Link>
+            ))}
+          </>,
+        );
       else if ("limited" in res)
         setBanner(
-          "Too many requests from this phone. Wait a minute and try again.",
+          "Too many requests from this phone. Try again in 10 minutes.",
         );
       // Taken: fresh availability marks the lines and relabels the button.
       else router.refresh();

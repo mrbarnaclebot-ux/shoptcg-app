@@ -50,7 +50,8 @@ async function Dashboard({
   searchParams,
 }: Pick<PageProps<"/dashboard">, "searchParams">) {
   const user = await requireVendor();
-  const created = "created" in (await searchParams);
+  const filters = await searchParams;
+  const created = "created" in filters;
   const [store, passworded] = await Promise.all([
     getStoreByOwner(getDb(), user.id),
     hasPassword(getDb(), user.id),
@@ -100,7 +101,11 @@ async function Dashboard({
           />
         </div>
         <div className="order-2 lg:order-none">
-          <RequestQueue storeId={store.id} mode={store.sellingMode} />
+          <RequestQueue
+            filters={filters}
+            storeId={store.id}
+            mode={store.sellingMode}
+          />
         </div>
       </div>
       <div className={`${bentoColumn} ${bentoRight}`}>

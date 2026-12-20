@@ -48,6 +48,7 @@ export function metaLine(
 /** "8 left", "Only 3 left", "Last one", the hold line, or "Sold out". Short fits a tile's one line. */
 export function stockLine(it: PublicItem, short = false) {
   if (!it.qty) return "Sold out";
+  if (!it.available && it.holdMin === null) return "Reserved";
   if (!it.available)
     return short
       ? `On hold, about ${it.holdMin ?? 1} min`

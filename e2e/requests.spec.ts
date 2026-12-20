@@ -320,7 +320,7 @@ test("Terms name buyer requests; the app installs", async ({
     page.getByRole("heading", { name: "Buyer requests" }),
   ).toBeVisible();
   const manifest = await (await request.get("/manifest.webmanifest")).json();
-  expect(manifest.start_url).toBe("/dashboard");
+  expect(manifest.start_url).toBe("/account");
   for (const icon of manifest.icons) {
     const res = await request.get(icon.src);
     expect(res.headers()["content-type"]).toBe("image/png");

@@ -293,7 +293,7 @@ function suite(name: string, open: () => Promise<Db>) {
         promo: false,
         sessionId: randomUUID(),
         ipHash: null,
-        holdMs: 15 * MIN,
+        holdMs: null,
       });
       expect(cart).toEqual({ ok: false, taken: [s.ids[0]] });
       expect(await addToTableSale(db, s.storeId, s.ids[0])).toBeNull();

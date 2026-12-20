@@ -3,7 +3,14 @@ import Image from "next/image";
 import { useState, useEffect } from "react";
 import { Camera } from "lucide-react";
 
-function Photo({ side }: { side: "front" | "back" }) {
+type Preview = (side: "front" | "back", src: string) => void;
+function Photo({
+  side,
+  preview,
+}: {
+  side: "front" | "back";
+  preview: Preview;
+}) {
   const [src, setSrc] = useState("");
   const [error, setError] = useState("");
   useEffect(
@@ -54,7 +61,9 @@ function Photo({ side }: { side: "front" | "back" }) {
                 : "";
           input.setCustomValidity(problem);
           setError(problem);
-          setSrc(file && !problem ? URL.createObjectURL(file) : "");
+          const next = file && !problem ? URL.createObjectURL(file) : "";
+          setSrc(next);
+          preview(side, next);
         }}
       />
       {error && (
@@ -66,7 +75,7 @@ function Photo({ side }: { side: "front" | "back" }) {
   );
 }
 
-export function ConditionPhotos() {
+export function ConditionPhotos({ preview }: { preview: Preview }) {
   return (
     <fieldset className="min-w-0 rounded-xl border border-border-strong p-3">
       <legend className="px-1 font-bold">Photos of the actual item</legend>
@@ -79,8 +88,8 @@ export function ConditionPhotos() {
         JPEG, PNG or WebP, at least 480 × 480 pixels, up to 2 MB each.
       </p>
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-        <Photo side="front" />
-        <Photo side="back" />
+        <Photo preview={preview} side="front" />
+        <Photo preview={preview} side="back" />
       </div>
     </fieldset>
   );

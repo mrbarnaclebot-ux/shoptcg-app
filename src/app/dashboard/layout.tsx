@@ -43,7 +43,7 @@ async function VendorWorkspace({ children }: { children: React.ReactNode }) {
         setup={!store}
       />
       <div className="flex flex-1 flex-col lg:flex-row">
-        {store && <DashboardNav />}
+        {store && <DashboardNav online={store.sellingMode === "online"} />}
         <div className="vendor-content flex min-w-0 flex-1 flex-col border-border pb-[calc(6rem+env(safe-area-inset-bottom))] lg:border-l lg:pb-0">
           {children}
         </div>

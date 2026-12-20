@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
   useTransition,
 } from "react";
+import { OrderActions } from "./order-actions";
 import { RequestLines } from "@/components/request-lines";
 import { Stamp } from "@/components/stamp";
 import { StubValue, Ticket } from "@/components/ticket";
@@ -91,7 +92,13 @@ export function QueueLive({ pending }: { pending: number }) {
 
 function age(from: number, now: number) {
   const min = Math.floor((now - from) / 60_000);
-  return !now || min < 1 ? "just now" : `${min} min ago`;
+  return !now || min < 1
+    ? "just now"
+    : min < 60
+      ? `${min} min ago`
+      : min < 1440
+        ? `${Math.floor(min / 60)}h ago`
+        : `${Math.floor(min / 1440)}d ago`;
 }
 
 export type TicketView = {
@@ -100,14 +107,16 @@ export type TicketView = {
   buyerName: string | null;
   isTest: boolean;
   createdAt: number;
-  expiresAt: number;
+  expiresAt: number | null;
+  onlineOrder: boolean;
+  accepted: boolean;
   lines: Line[];
 };
 
 export function QueueTicket({ t }: { t: TicketView }) {
   const router = useRouter();
   const now = useNow();
-  const left = t.expiresAt - now;
+  const left = t.expiresAt === null ? Infinity : t.expiresAt - now;
   const over = Boolean(now) && left <= 0;
   const isNew = Boolean(now) && now - t.createdAt < NEW_MS;
   const [asking, setAsking] = useState(false);
@@ -137,30 +146,43 @@ export function QueueTicket({ t }: { t: TicketView }) {
     <li className={isNew ? "request-new" : undefined}>
       <Ticket
         as="div"
+        bodyClassName={t.onlineOrder ? "p-3 sm:p-5" : undefined}
         stub={
-          <>
-            <StubValue k="Code" v={t.code} />
-            <StubValue
-              k="Hold"
-              v={clock(t.expiresAt, now)}
-              hold={Boolean(now) && left < WARN_MS}
-            />
-          </>
+          t.onlineOrder ? undefined : (
+            <>
+              <StubValue k="Code" v={t.code} />
+              {t.expiresAt !== null && (
+                <StubValue
+                  k="Hold"
+                  v={clock(t.expiresAt, now)}
+                  hold={Boolean(now) && left < WARN_MS}
+                />
+              )}
+            </>
+          )
         }
       >
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 [overflow-wrap:anywhere]">
           <span className="font-display text-2xl font-extrabold">
-            {t.buyerName}
+            {t.buyerName ?? "Buyer"}
           </span>
-          <span className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
+          {t.onlineOrder && <strong className="num">#{t.code}</strong>}
+          <span className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted-foreground">
             {t.isTest && <Stamp>Test</Stamp>}
-            {isNew && <Stamp>New</Stamp>}
+            {t.onlineOrder ? (
+              <Stamp>{t.accepted ? "Awaiting payment" : "New"}</Stamp>
+            ) : (
+              isNew && <Stamp>New</Stamp>
+            )}
             {age(t.createdAt, now)}
+            {t.onlineOrder && " · Reserved"}
           </span>
         </div>
         <RequestLines lines={t.lines} />
         <div className="mt-4 flex flex-col gap-3">
-          {asking ? (
+          {t.onlineOrder ? (
+            <OrderActions id={t.id} accepted={t.accepted} lines={t.lines} />
+          ) : asking ? (
             <>
               <p className="font-semibold">Decline and release items?</p>
               <div className="flex flex-wrap gap-3">
@@ -169,10 +191,11 @@ export function QueueTicket({ t }: { t: TicketView }) {
                   disabled={pending}
                   onClick={decline}
                 >
-                  Decline
+                  {pending ? "Declining…" : "Decline"}
                 </TicketButton>
                 <TicketButton
                   variant="secondary"
+                  disabled={pending}
                   onClick={() => setAsking(false)}
                 >
                   Keep

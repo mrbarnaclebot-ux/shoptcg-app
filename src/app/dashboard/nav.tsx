@@ -38,7 +38,7 @@ const TABS = [
 
 // Bottom tab bar on phones (thumb reach), left rail from lg up (SCREENS 4).
 // The current tab gets a lamp-orange bar under its label, like the tabs sheet.
-export function DashboardNav() {
+export function DashboardNav({ online }: { online: boolean }) {
   const path = usePathname();
   const { waiting } = useStoreLive();
   const current = (href: string, also: string[] = []) =>
@@ -71,7 +71,7 @@ export function DashboardNav() {
               )}
             </span>
             <span className="relative pb-1 after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] group-aria-[current=page]:after:bg-brand">
-              {label}
+              {online && href === "/dashboard" ? "Orders" : label}
               {/* Read as "Requests (2 waiting)"; an aria-label would hide the
                   visible label from voice control. */}
               {count > 0 && <span className="sr-only">({count} waiting)</span>}

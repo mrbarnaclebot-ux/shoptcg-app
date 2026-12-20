@@ -340,8 +340,10 @@ export default function HelpPage() {
               <li>
                 <strong>Online store:</strong> buyers order from your link. You
                 confirm, then get in touch to arrange payment and pickup or
-                delivery. Items are held for 24 hours. tcgmart doesn&apos;t take
-                payments or ship.
+                delivery. Online orders stay reserved until paid, cancelled or
+                released. Accept an order to show Awaiting payment, or mark it
+                paid directly. Mark unclaimed releases the entire unpaid order.
+                tcgmart doesn&apos;t take payments or ship.
               </li>
             </ul>
             <p>

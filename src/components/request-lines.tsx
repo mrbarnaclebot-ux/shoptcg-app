@@ -21,7 +21,7 @@ export function RequestLines({ lines }: { lines: Line[] }) {
               number={l.number}
               className="w-[34px]"
             />
-            <span className="min-w-0">
+            <span className="min-w-0 [overflow-wrap:anywhere]">
               {l.name}
               <small className="block text-sm text-muted-foreground">
                 {withLanguage(metaLine(l), l.language)}
@@ -33,7 +33,7 @@ export function RequestLines({ lines }: { lines: Line[] }) {
           </li>
         ))}
       </ul>
-      <div className="flex items-baseline justify-between border-t-[1.5px] border-text pt-2 font-semibold">
+      <div className="flex flex-wrap gap-2 items-baseline justify-between border-t-[1.5px] border-text pt-2 font-semibold">
         <span>
           {items} {items === 1 ? "item" : "items"}
         </span>

@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   BadgeCheck,
   Boxes,
+  Inbox,
   ChevronRight,
   CircleUserRound,
   Clock3,
@@ -33,6 +34,8 @@ type Props = {
   admin: boolean;
   grant: Awaited<ReturnType<typeof access>>;
   shop?: {
+    waiting: number;
+    sellingMode: string;
     name: string;
     slug: string;
     avatarUrl: string | null;
@@ -133,6 +136,12 @@ function SellerMenu({
       )}
       <div className="mt-1 grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] lg:grid-cols-1">
         {shop && (
+          <Tool href="/dashboard" icon={Inbox}>
+            {shop.sellingMode === "online" ? "Store orders" : "Requests"} (
+            {shop.waiting})
+          </Tool>
+        )}
+        {shop && (
           <Tool href="/dashboard/inventory" icon={Boxes}>
             Inventory
           </Tool>
@@ -197,7 +206,7 @@ export function AccountShell({
                   className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-[9px] py-2 text-[clamp(0.75rem,3.4vw,0.875rem)] font-semibold text-muted-foreground transition-colors hover:bg-white/5 hover:text-text aria-[current=page]:bg-brand aria-[current=page]:text-bg sm:flex-row sm:gap-2"
                 >
                   <Icon aria-hidden size={18} />
-                  {label}
+                  {key === "orders" && shop ? "Purchases" : label}
                 </Link>
               ))}
             </nav>

@@ -133,7 +133,7 @@ function toPublic(s: PublicStore, held: Held) {
       isNew: +r.createdAt > Date.now() - NEW_MS,
       available: Math.max(0, r.qty - (hold?.qty ?? 0)),
       // Whole minutes until the hold lapses, at least 1; null when not held.
-      holdMin: hold
+      holdMin: hold?.endsAt
         ? Math.max(1, Math.ceil((+hold.endsAt - Date.now()) / 60_000))
         : null,
     };

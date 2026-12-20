@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { waitingCount, linesFor } from "@/lib/request-reads";
 import { LocalTime } from "@/components/local-time";
 import { redirect } from "next/navigation";
 import { desc, eq, and, sql } from "drizzle-orm";
@@ -65,6 +66,8 @@ async function Collector({ searchParams }: Props) {
     latestApplication(db, u.id),
     db
       .select({
+        id: store.id,
+        sellingMode: store.sellingMode,
         name: store.name,
         slug: store.slug,
         avatarUrl: store.avatarUrl,
@@ -88,6 +91,8 @@ async function Collector({ searchParams }: Props) {
             id: request.id,
             code: request.code,
             status: request.status,
+            accepted: request.acceptedAt,
+            online: request.onlineOrder,
             date: request.createdAt,
             name: store.name,
             slug: store.slug,
@@ -114,6 +119,10 @@ async function Collector({ searchParams }: Props) {
           .limit(41)
           .offset(page * 40)
       : [];
+  const lines = await linesFor(
+    db,
+    orders.filter((o) => !o.items).map((o) => o.id),
+  );
   const more = rows.length > 40 || orders.length > 40;
   return (
     <AccountShell
@@ -121,7 +130,11 @@ async function Collector({ searchParams }: Props) {
       email={u.email}
       admin={isAdminEmail(u.email)}
       grant={grant}
-      shop={grant?.vendor ? shop : undefined}
+      shop={
+        grant?.vendor && shop
+          ? { ...shop, waiting: await waitingCount(db, shop.id) }
+          : undefined
+      }
       pending={!!last && !last.decision}
     >
       {tab === "apply" ? (
@@ -259,7 +272,7 @@ async function Collector({ searchParams }: Props) {
             </>
           )}
           {orders.length > 0 && (
-            <h2 className="text-xl font-bold">Store orders</h2>
+            <h2 className="text-xl font-bold">My purchases</h2>
           )}
           {orders.slice(0, 40).map((o) => (
             <section key={o.id} className={panel}>
@@ -276,12 +289,26 @@ async function Collector({ searchParams }: Props) {
               </Link>
               <p>
                 <LocalTime value={o.date} dateOnly /> ·{" "}
-                {o.voided ? "Voided" : o.status}{" "}
+                {o.voided
+                  ? "Voided"
+                  : o.status === "confirmed"
+                    ? "Paid"
+                    : o.status === "pending" && o.online
+                      ? o.accepted
+                        ? "Awaiting payment"
+                        : "Awaiting store review"
+                      : o.status}{" "}
                 {o.total && (
                   <span className="tabular-nums"> · USD {o.total}</span>
                 )}
               </p>
-              <p>{o.items}</p>
+              <p>
+                {o.items ??
+                  lines
+                    .get(o.id)
+                    ?.map((l) => l.qty + " × " + l.name)
+                    .join(", ")}
+              </p>
             </section>
           ))}
           {tab === "orders" && rows.length > 0 && (

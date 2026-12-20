@@ -155,6 +155,39 @@ describe.runIf(Boolean(url))("Postgres", () => {
   });
 });
 
+test("online retries and the open order limit link back without silently discarding changes", async () => {
+  const db = await migratedDb();
+  const s = await shop(db, 8);
+  const sessionId = randomUUID();
+  const order = ask(s, { holdMs: null, sessionId });
+  expect(await createRequest(db, order)).toEqual({ ok: false, closed: true });
+  await db
+    .update(store)
+    .set({ sellingMode: "online" })
+    .where(eq(store.id, s.storeId));
+  expect(await createRequest(db, ask(s))).toEqual({ ok: false, closed: true });
+  const first = await createRequest(db, order);
+  if (!first.ok) throw Error("order was blocked");
+  expect(await addToRequest(db, s.storeId, first.id, s.listingId)).toBe(false);
+  expect(
+    await createRequest(db, { ...order, buyerEmail: "other@example.test" }),
+  ).toEqual({
+    ok: false,
+    duplicate: true,
+    reservations: [{ id: first.id, code: first.code }],
+  });
+  const send = (qty: number) =>
+    createRequest(db, { ...order, lines: [{ listingId: s.listingId, qty }] });
+  expect((await send(2)).ok).toBe(true);
+  expect(await send(3)).toMatchObject({
+    ok: false,
+    duplicate: false,
+    reservations: [expect.anything(), expect.anything()],
+  });
+  expect(await cancelRequest(db, sessionId, first.id)).toBe(true);
+  expect((await send(3)).ok).toBe(true);
+});
+
 test("prices are recomputed server side and taken lines are reported", async () => {
   const db = await migratedDb();
   const s = await shop(db, 2, "42.00");
@@ -264,11 +297,11 @@ test("+15 min pushes a buyer's hold back, an hour at most, pending only", async 
   expect(await extendHold(db, (await shop(db)).storeId, r.id)).toBeNull();
   for (let i = 1; i <= 4; i++) {
     const to = await extendHold(db, s.storeId, r.id);
-    expect(to!.getTime() - first.getTime()).toBe(i * 15 * 60_000);
+    expect(to!.getTime() - first!.getTime()).toBe(i * 15 * 60_000);
   }
   // A fifth would pass the hour.
   expect(await extendHold(db, s.storeId, r.id)).toBeNull();
-  expect((await ends(r.id)).getTime() - first.getTime()).toBe(60 * 60_000);
+  expect((await ends(r.id))!.getTime() - first!.getTime()).toBe(60 * 60_000);
 
   // A lapsed hold, a declined request and a table sale don't move.
   const late = await createRequest(db, ask(s));

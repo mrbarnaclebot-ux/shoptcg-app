@@ -2,6 +2,7 @@
 
 import { useActionState, useState, useEffect } from "react";
 import type { AuctionOption } from "./options";
+import Image from "next/image";
 import { LocalTime } from "@/components/local-time";
 import { currencies } from "@/lib/bid-money";
 import { lineButton } from "@/components/ticket-button";
@@ -20,6 +21,7 @@ export function AuctionForm({
   initial?: AuctionOption;
   storeId: string;
 }) {
+  const [photos, setPhotos] = useState({ front: "", back: "" });
   const [selected, select] = useState(initial);
   const [now, setNow] = useState<number>();
   const [draftNote, setNote] = useState("");
@@ -71,6 +73,7 @@ export function AuctionForm({
           selected={selected}
           onSelect={(item) => {
             select(item);
+            setPhotos({ front: "", back: "" });
             setNote("");
             update((old) => ({ ...old, checked: false }));
           }}
@@ -129,7 +132,12 @@ export function AuctionForm({
         )}
         {selected && (
           <div onChange={() => update((old) => ({ ...old, checked: false }))}>
-            <ConditionPhotos key={selected.id} />
+            <ConditionPhotos
+              key={selected.id}
+              preview={(side, src) =>
+                setPhotos((old) => ({ ...old, [side]: src }))
+              }
+            />
           </div>
         )}
         <label>
@@ -235,6 +243,51 @@ export function AuctionForm({
           until the first bid. Late bids restore 30 seconds, up to five extra
           minutes. Arrange handoff within 24 hours of a win.
         </p>
+        {selected && (
+          <div className="grid gap-1 rounded-xl border border-border-strong p-3 text-sm tabular-nums">
+            <strong>{selected.label}</strong>
+            <div className="flex gap-3">
+              {(["front", "back"] as const).map(
+                (side) =>
+                  photos[side] && (
+                    <a
+                      key={side}
+                      href={"#auction-" + side}
+                      aria-label={"Change " + side + " photo"}
+                      className="grid gap-1 text-center text-sm capitalize underline"
+                    >
+                      <Image
+                        src={photos[side]}
+                        alt={side + " of " + selected.label}
+                        unoptimized
+                        width={64}
+                        height={90}
+                        className="h-20 w-16 object-contain"
+                      />
+                      {side}
+                    </a>
+                  ),
+              )}
+            </div>
+            <p>
+              Opening bid {draft.currency} {draft.opening || "—"} · Increase{" "}
+              {draft.increment || "—"}
+            </p>
+            {end && (
+              <p>
+                Closes around <LocalTime value={end} />
+              </p>
+            )}
+            <p>
+              One copy for auction.{" "}
+              {selected.qty > 1
+                ? "All " +
+                  selected.qty +
+                  " copies on this listing will be reserved."
+                : "This copy will be reserved."}
+            </p>
+          </div>
+        )}
         <label className="flex min-h-11 items-center gap-3">
           <input
             type="checkbox"

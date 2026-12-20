@@ -24,6 +24,7 @@ export const REQUEST_STATUS = [
   "declined",
   "expired",
   "cancelled",
+  "unclaimed",
 ] as const;
 export type RequestStatus = (typeof REQUEST_STATUS)[number];
 
@@ -161,7 +162,10 @@ export const request = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'`),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    // Only online store orders have no deadline. Never infer the policy from later store changes.
+    onlineOrder: boolean("online_order").notNull().default(false),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
     // Minutes the vendor added to a buyer's hold ("+15 min"); the check caps it.
     holdAddedMin: integer("hold_added_min").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -173,7 +177,7 @@ export const request = pgTable(
     check("request_hold_added_min", sql`${t.holdAddedMin} between 0 and 60`),
     check(
       "request_status",
-      sql`${t.status} in ('pending', 'confirmed', 'declined', 'expired', 'cancelled')`,
+      sql`${t.status} in ('pending', 'confirmed', 'declined', 'expired', 'cancelled', 'unclaimed')`,
     ),
     check("request_code_format", sql`${t.code} ~ '^[2-9A-HJKMNP-TV-Z]{4}$'`),
     check(
@@ -183,6 +187,10 @@ export const request = pgTable(
     check(
       "request_buyer_email_format",
       sql`char_length(${t.buyerEmail}) <= 254 and ${t.buyerEmail} = lower(${t.buyerEmail})`,
+    ),
+    check(
+      "request_untimed_online_only",
+      sql`${t.expiresAt} is not null or (${t.onlineOrder} and not ${t.walkUp} and not ${t.isTest} and ${t.claimEventId} is null)`,
     ),
     check("request_expiry_after_create", sql`${t.expiresAt} > ${t.createdAt}`),
     check(
@@ -259,9 +267,9 @@ export const activeHold = pgView("active_hold", {
   requestId: uuid("request_id").notNull(),
   storeId: uuid("store_id").notNull(),
   qty: integer("qty").notNull(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
 }).as(
-  sql`select rl.listing_id, rl.request_id, r.store_id, rl.qty, r.expires_at from request_line rl join request r on r.id = rl.request_id where r.status = 'pending' and r.expires_at > now()`,
+  sql`select rl.listing_id, rl.request_id, r.store_id, rl.qty, r.expires_at from request_line rl join request r on r.id = rl.request_id where r.status = 'pending' and (r.expires_at is null or r.expires_at > now())`,
 );
 
 // One row per stay on a store's pages: a device seen again within 30 minutes

@@ -50,7 +50,7 @@ test("a verified store owner can switch between collector, seller and admin tool
       .map((v) => v.id),
   ).toEqual([]);
   await page.setViewportSize({ width: 320, height: 700 });
-  for (const name of ["Watchlist", "Orders", "Settings"]) {
+  for (const name of ["Watchlist", "Purchases", "Settings"]) {
     const link = tabs.getByRole("link", { name });
     await link.click();
     await expect(link).toHaveAttribute("aria-current", "page");
