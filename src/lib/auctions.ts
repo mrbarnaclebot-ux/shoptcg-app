@@ -17,6 +17,8 @@ import {
   auction as a,
   auctionBid as b,
   auctionAward as w,
+  auctionNotice as notice,
+  bidReview,
   listing,
   store,
   user,
@@ -191,7 +193,21 @@ export const bidSchema = z.object({
   attempt: z.uuid(),
   terms: z.literal(bidTerms),
 });
-export async function bid(db: Db, bidder: string, input: unknown) {
+async function blocked(tx: Tx, bidder: string) {
+  const [review] = await tx
+    .select({ blocked: sql<boolean>`${bidReview.until}>clock_timestamp()` })
+    .from(bidReview)
+    .where(eq(bidReview.userId, bidder))
+    .orderBy(desc(bidReview.createdAt))
+    .limit(1);
+  return review?.blocked;
+}
+export async function bid(
+  db: Db,
+  bidder: string,
+  input: unknown,
+  network: string | null = null,
+) {
   const parsed = bidSchema.safeParse(input);
   if (!parsed.success)
     return { error: "Check the amount and confirm the current terms." };
@@ -229,6 +245,10 @@ export async function bid(db: Db, bidder: string, input: unknown) {
       return { error: "Bidding unavailable." };
     if (s.owner === bidder)
       return { error: "You cannot bid on your own auction." };
+    if (await blocked(tx, bidder))
+      return {
+        error: "Bidding temporarily restricted. Contact support for a review.",
+      };
     const [high] = await latest(tx, id);
     if (high?.bidder === bidder) return { error: "You’re already leading." };
     const min = high ? high.amount + lot.increment : lot.opening;
@@ -254,12 +274,17 @@ export async function bid(db: Db, bidder: string, input: unknown) {
     await tx.insert(b).values({
       auctionId: id,
       bidder,
+      network,
       amount,
       seq,
       attempt,
       terms: parsed.data.terms,
       createdAt: now,
     });
+    if (high?.bidder)
+      await tx
+        .insert(notice)
+        .values({ auctionId: id, userId: high.bidder, kind: "outbid", seq });
     const end = Math.min(
       lot.originalEnd.getTime() + 300000,
       now.getTime() + 30000,
@@ -275,7 +300,8 @@ export async function bid(db: Db, bidder: string, input: unknown) {
 
 type Operation = {
   owner: string;
-  action: "cancel" | "handed" | "released";
+  action: "cancel" | "handed" | "released" | "offer";
+  reference?: string;
   reason: string;
 };
 export async function settle(db: Db, id: string, op?: Operation) {
@@ -306,6 +332,14 @@ export async function settle(db: Db, id: string, op?: Operation) {
           seq: high.seq,
           deadline: new Date(now.getTime() + 86400000),
         });
+      if (result === "won" && high?.bidder) {
+        await tx.insert(notice).values([
+          { auctionId: id, userId: high.bidder, kind: "won", seq: high.seq },
+          { auctionId: id, userId: s.owner, kind: "sold", seq: high.seq },
+        ]);
+        await tx.execute(sql`insert into auction_notice (auction_id,user_id,kind)
+          select distinct auction_id,bidder,'lost' from auction_bid where auction_id=${id} and bidder<>${high.bidder} on conflict do nothing`);
+      }
       return true;
     }
     const [award] = await tx
@@ -314,13 +348,78 @@ export async function settle(db: Db, id: string, op?: Operation) {
       .where(eq(w.auctionId, id))
       .for("update");
     if (!award || award.resolution) return false;
+    if (op && op.reference !== undefined && award.reference !== op.reference)
+      return false;
+    const pending = award.offerSeq !== null && award.seq !== award.offerSeq;
+    const [winner] = await tx
+      .select()
+      .from(b)
+      .where(and(eq(b.auctionId, id), eq(b.seq, award.seq)));
+    if (now < award.deadline && op?.action === "offer") {
+      if (!op.reason.trim() || award.offerSeq !== null || !winner?.bidder)
+        return false;
+      const [second] = await tx
+        .select()
+        .from(b)
+        .where(and(eq(b.auctionId, id), eq(b.seq, award.seq - 1)))
+        .for("share");
+      if (
+        !second?.bidder ||
+        second.bidder === winner.bidder ||
+        (await blocked(tx, second.bidder))
+      )
+        return false;
+      await tx
+        .update(w)
+        .set({
+          offerSeq: second.seq,
+          reason: op.reason,
+          deadline: new Date(now.getTime() + 86400000),
+        })
+        .where(eq(w.auctionId, id));
+      await tx.insert(notice).values([
+        {
+          auctionId: id,
+          userId: winner.bidder,
+          kind: "unclaimed",
+          seq: award.seq,
+        },
+        {
+          auctionId: id,
+          userId: second.bidder,
+          kind: "offer",
+          seq: second.seq,
+        },
+      ]);
+      return true;
+    }
+    if (pending && op) return false;
+    if (pending && now >= award.deadline) {
+      const [candidate] = await tx
+        .select({ userId: b.bidder })
+        .from(b)
+        .where(and(eq(b.auctionId, id), eq(b.seq, award.offerSeq!)));
+      for (const userId of [candidate?.userId, s.owner])
+        if (userId)
+          await tx
+            .insert(notice)
+            .values({ auctionId: id, userId, kind: "offerExpired" });
+    }
     const resolution = now >= award.deadline ? "expired" : op?.action;
     if (
       !resolution ||
       resolution === "cancel" ||
+      resolution === "offer" ||
       (resolution === "released" && !op?.reason.trim())
     )
       return false;
+    if (resolution !== "handed" && !pending && winner?.bidder)
+      await tx.insert(notice).values({
+        auctionId: id,
+        userId: winner.bidder,
+        kind: resolution === "expired" ? "expired" : "unclaimed",
+        seq: award.seq,
+      });
     await tx
       .update(w)
       .set({ resolution, resolved: now, reason: op?.reason })
@@ -342,6 +441,60 @@ export async function settle(db: Db, id: string, op?: Operation) {
       if (!changed.length) throw Error("Invalid auction stock");
     }
     return op && resolution === "expired" ? ("expired" as const) : true;
+  });
+}
+export async function respondOffer(
+  db: Db,
+  id: string,
+  viewer: string,
+  accept: boolean,
+) {
+  return db.transaction(async (tx) => {
+    const locked = await lock(tx, id, true);
+    if (!locked || locked.lot.released || !locked.s.eligible) return false;
+    const [award] = await tx
+      .select()
+      .from(w)
+      .where(eq(w.auctionId, id))
+      .for("update");
+    if (!award?.offerSeq || award.seq === award.offerSeq) return false;
+    const [candidate] = await tx
+      .select({ bidder: b.bidder })
+      .from(b)
+      .where(and(eq(b.auctionId, id), eq(b.seq, award.offerSeq)));
+    if (candidate?.bidder !== viewer || (accept && (await blocked(tx, viewer))))
+      return false;
+    const now = await clock(tx);
+    if (now >= award.deadline) return false;
+    if (accept) {
+      await tx
+        .update(w)
+        .set({
+          seq: award.offerSeq,
+          reference: crypto.randomUUID(),
+          deadline: new Date(+now + 86400000),
+        })
+        .where(eq(w.auctionId, id));
+      await tx.insert(notice).values([
+        { auctionId: id, userId: viewer, kind: "won", seq: award.offerSeq },
+        {
+          auctionId: id,
+          userId: locked.s.owner,
+          kind: "sold",
+          seq: award.offerSeq,
+        },
+      ]);
+    } else {
+      await tx
+        .update(w)
+        .set({ resolution: "released", resolved: now })
+        .where(eq(w.auctionId, id));
+      await tx.update(a).set({ released: now }).where(eq(a.id, id));
+      await tx
+        .insert(notice)
+        .values({ auctionId: id, userId: locked.s.owner, kind: "declined" });
+    }
+    return true;
   });
 }
 export async function sweepAuctions(db: Db) {
@@ -371,6 +524,12 @@ export function startAuctions(db: Db) {
   const tick = async () => {
     try {
       await sweepAuctions(db);
+      const { queueReminders, deliverAlerts } =
+        await import("./auction-alerts");
+      await queueReminders(db);
+      void deliverAlerts(db).catch(() =>
+        console.error("[auction] alert delivery failed"),
+      );
     } catch {
       console.error("[auction] check failed");
     } finally {
@@ -408,7 +567,8 @@ export async function lots(
 ) {
   const uid = filter.viewer ?? "",
     publicFeed = !filter.id && !filter.tab && !filter.owner;
-  const mine = eq(b.bidder, uid),
+  const pending = sql<boolean>`coalesce(${w.offerSeq}<>${w.seq},false)`;
+  const mine = and(eq(b.bidder, uid), sql`not ${pending}`)!,
     saved = exists(
       db
         .select()
@@ -419,7 +579,7 @@ export async function lots(
     db
       .select()
       .from(b)
-      .where(and(eq(b.auctionId, a.id), mine)),
+      .where(and(eq(b.auctionId, a.id), eq(b.bidder, uid))),
   );
   const rows = await db
     .select({
@@ -445,7 +605,39 @@ export async function lots(
       },
       slug: store.slug,
       name: store.name,
-      seq: b.seq,
+      seq: sql<
+        number | null
+      >`(select max(h.seq) from auction_bid h where h.auction_id=${a.id})`,
+      offered: sql<boolean>`coalesce(${pending} and ${b.bidder}=${uid} and ${w.resolution} is null and ${w.deadline}>now(),false)`,
+      runnerAmount: filter.owner
+        ? sql<
+            number | null
+          >`(select h.amount from auction_bid h where h.auction_id=${a.id} and h.seq=${w.seq}-1 and h.bidder is not null and not coalesce((select r.until>now() from bid_review r where r.user_id=h.bidder order by r.created_at desc limit 1),false))`.mapWith(
+            Number,
+          )
+        : sql<null>`null`,
+      pendingOffer: sql<boolean>`${pending} and ${w.resolution} is null`,
+      secondChance: sql<boolean>`${w.offerSeq} is not null`,
+      history: filter.id
+        ? sql<
+            {
+              seq: number;
+              amount: number;
+              alias: number;
+              mine: boolean;
+              at: string;
+            }[]
+          >`(select coalesce(json_agg(x order by x.seq desc),'[]') from
+      (select h.seq,h.amount,h.created_at as at,coalesce(h.bidder=${uid},false) as mine, (select min(f.seq) from auction_bid f where f.auction_id=h.auction_id and f.bidder=h.bidder) as alias from auction_bid h where h.auction_id=${a.id} order by h.seq desc limit 10)x)`
+        : sql<
+            {
+              seq: number;
+              amount: number;
+              alias: number;
+              mine: boolean;
+              at: string;
+            }[]
+          >`'[]'::json`,
       amount: b.amount,
       leading: sql<boolean>`coalesce(${mine},false)`,
       owner: sql<boolean>`${store.ownerUserId}=${uid}`,
@@ -461,14 +653,14 @@ export async function lots(
     .from(a)
     .innerJoin(store, eq(store.id, a.storeId))
     .innerJoin(g, eq(g.userId, store.ownerUserId))
+    .leftJoin(w, eq(w.auctionId, a.id))
     .leftJoin(
       b,
       and(
         eq(b.auctionId, a.id),
-        sql`${b.seq}=(select max(h.seq) from auction_bid h where h.auction_id=${a.id})`,
+        sql`${b.seq}=coalesce(${w.offerSeq},${w.seq},(select max(h.seq) from auction_bid h where h.auction_id=${a.id}))`,
       ),
     )
-    .leftJoin(w, eq(w.auctionId, a.id))
     .where(
       and(
         filter.id ? eq(a.id, filter.id) : undefined,
@@ -500,7 +692,10 @@ export async function lots(
               sql`case when ${w.deadline} > now() and ${w.resolution} is null then 0 when ${a.result} is null then 1 else 2 end`,
               sql`coalesce(${w.deadline}, ${a.ends})`,
             ]
-          : [desc(a.createdAt)]),
+          : [
+              sql`case when ${pending} and ${b.bidder}=${uid} and ${w.deadline}>now() and ${w.resolution} is null then 0 else 1 end`,
+              desc(a.createdAt),
+            ]),
       a.id,
     )
     .limit(filter.limit ?? 40)
@@ -533,7 +728,7 @@ export async function winnerContact(db: Db, owner: string, id: string) {
         eq(store.ownerUserId, owner),
         validSeller,
         isNull(a.released),
-        sql`${w.deadline}>clock_timestamp()`,
+        sql`(${w.offerSeq} is null or ${w.offerSeq}=${w.seq}) and ${w.deadline}>clock_timestamp()`,
       ),
     );
   return row?.email;

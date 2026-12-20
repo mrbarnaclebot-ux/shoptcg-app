@@ -1,3 +1,4 @@
+import { Monitor, Remaining } from "./monitor";
 import { Suspense } from "react";
 import Link from "next/link";
 import { getDb } from "@/db";
@@ -58,6 +59,7 @@ async function Manager({ searchParams }: Props) {
     ")";
   return (
     <>
+      <Monitor />
       {typeof error === "string" && <p role="alert">{error.slice(0, 100)}</p>}
       {typeof published === "string" &&
         z.uuid().safeParse(published).success && (
@@ -158,9 +160,38 @@ async function Manager({ searchParams }: Props) {
               {a.title} ↗
             </Link>
             <p>
-              {a.resolution ?? a.phase} · {price(a, a.amount ?? a.opening)} ·{" "}
-              {a.seq ?? 0} bids · {date(a.ends)}
+              {a.pendingOffer
+                ? "Awaiting runner-up"
+                : a.resolution === "released"
+                  ? "Unclaimed"
+                  : (a.resolution ?? a.phase)}{" "}
+              · {price(a, a.amount ?? a.opening)} · {a.seq ?? 0} bids ·{" "}
+              {a.result ? "Ended" : "Ends"} {date(a.ends)}
+              {a.phase === "live" && (
+                <>
+                  {" "}
+                  · <Remaining key={a.now} now={a.now} end={+a.ends} />
+                </>
+              )}
             </p>
+            {a.pendingOffer && a.deadline && (
+              <p>Offer expires {date(a.deadline)}</p>
+            )}
+            {a.released && a.resolution !== "handed" && (
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  className={lineButton}
+                  href={
+                    "/dashboard/auctions?item=" + a.listingId + "#new-auction"
+                  }
+                >
+                  Relist from inventory
+                </Link>
+                <Link className={lineButton} href="/dashboard/inventory">
+                  Check inventory
+                </Link>
+              </div>
+            )}
             {contact && (
               <p>
                 Winner · {contact} · Arrange handoff by{" "}
@@ -168,7 +199,17 @@ async function Manager({ searchParams }: Props) {
               </p>
             )}
             {((!a.result && !a.seq) || contact) && (
-              <AuctionResolution id={a.id} winner={!!contact} />
+              <AuctionResolution
+                key={a.reference ?? a.id}
+                id={a.id}
+                reference={a.reference}
+                offerPrice={
+                  !a.secondChance && a.runnerAmount
+                    ? price(a, a.runnerAmount)
+                    : null
+                }
+                winner={!!contact}
+              />
             )}
           </section>
         );

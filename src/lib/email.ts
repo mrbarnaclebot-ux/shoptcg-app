@@ -114,6 +114,12 @@ It works once and expires in 1 hour. If you didn't ask for this, ignore this ema
 const notice = (to: string, kind: string, subject: string, text: string) =>
   sendAccountEmail(to, `notice:${kind}`, subject, text);
 
+export const sendAuctionEmail = (
+  to: string,
+  event: string,
+  subject: string,
+  text: string,
+) => notice(to, "auction-" + event, subject, text);
 export const sendEmailChangedNotice = (to: string, newEmail: string) =>
   notice(
     to,

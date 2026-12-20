@@ -21,6 +21,8 @@ self.addEventListener("notificationclick", (e) => {
       .then((open) => {
         const same = open.find((c) => path(c) === new URL(url, c.url).pathname);
         if (same) return same.focus();
+        if (url.startsWith("/account/auction/"))
+          return self.clients.openWindow(url);
         // A sale screen holds the vendor's edits: open the request beside it.
         const tab = open.find(
           (c) =>

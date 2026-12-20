@@ -302,6 +302,13 @@
       "when": 1797760835674,
       "tag": "0042_online_order_inbox",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797793746332,
+      "tag": "0043_live_auction_events",
+      "breakpoints": true
     }
   ]
 }

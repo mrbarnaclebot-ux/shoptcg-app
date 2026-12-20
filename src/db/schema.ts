@@ -534,6 +534,7 @@ export const auctionBid = pgTable(
     bidder: text("bidder").references(() => user.id, { onDelete: "set null" }),
     amount: units("amount"),
     attempt: uuid("attempt").notNull(),
+    network: text("network"),
     terms: text("terms").notNull(),
     createdAt: created(),
   },
@@ -549,6 +550,7 @@ export const auctionAward = pgTable(
   {
     auctionId: lotKey().primaryKey(),
     seq: integer("seq").notNull(),
+    offerSeq: integer("offer_seq"),
     reference: uuid("reference").defaultRandom().notNull().unique(),
     deadline: timestamp("deadline", { withTimezone: true }).notNull(),
     createdAt: created(),
@@ -562,6 +564,49 @@ export const auctionAward = pgTable(
       foreignColumns: [auctionBid.auctionId, auctionBid.seq],
     }).onDelete("cascade"),
   ],
+);
+export const auctionNotice = pgTable(
+  "auction_notice",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    auctionId: lotKey(),
+    userId: linkedUser(),
+    kind: text("kind").notNull(),
+    seq: integer("seq").notNull().default(0),
+    createdAt: created(),
+    delivered: timestamp("delivered", { withTimezone: true }),
+    retryAt: timestamp("retry_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    tries: integer("tries").notNull().default(0),
+  },
+  (t) => [
+    unique("auction_notice_once").on(t.auctionId, t.userId, t.kind, t.seq),
+    index("notice_inbox").on(t.userId, t.createdAt),
+    index("notice_due")
+      .on(t.retryAt)
+      .where(sql`${t.delivered} is null`),
+  ],
+);
+
+export const auctionPreference = pgTable("auction_preference", {
+  userId: linkedUser().primaryKey(),
+  push: boolean("push").notNull().default(false),
+  email: boolean("email").notNull().default(false),
+});
+export const bidReview = pgTable(
+  "bid_review",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: linkedUser(),
+    moderator: text("moderator").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    reason: text("reason").notNull(),
+    until: timestamp("until", { withTimezone: true }).notNull(),
+    createdAt: created(),
+  },
+  (t) => [index("bid_reviews").on(t.userId, t.createdAt)],
 );
 export const watch = pgTable(
   "watch",

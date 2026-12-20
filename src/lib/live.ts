@@ -1,3 +1,4 @@
+import { setMaxListeners } from "node:events";
 import { sql } from "drizzle-orm";
 import type { Db } from "@/db/open";
 
@@ -7,6 +8,7 @@ import type { Db } from "@/db/open";
 
 // "floor" is a buyer arriving or changing an unsent list; it carries no request.
 export type LiveType =
+  | "auction"
   | "new"
   | "accepted"
   | "unclaimed"
@@ -43,6 +45,8 @@ export type Hub = { target: EventTarget; ready: Promise<unknown> };
 /** One LISTEN connection, fanned out to subscribers keyed "s:<store>" and "r:<request>". */
 export function createHub(db: Db): Hub {
   const target = new EventTarget();
+  // One listener per open stream, removed when the response closes.
+  setMaxListeners(2500, target);
   const client = (db as unknown as { $client: Listener }).$client;
   const ready = client.listen(CHANNEL, (raw) => {
     let e: LiveEvent;

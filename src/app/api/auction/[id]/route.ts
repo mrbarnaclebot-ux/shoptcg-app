@@ -15,6 +15,11 @@ export async function GET(
     lot
       ? {
           phase: lot.phase,
+          history: lot.history,
+          offered: lot.offered,
+          pendingOffer: lot.pendingOffer,
+          secondChance: lot.secondChance,
+          owner: lot.owner,
           seq: lot.seq,
           amount: lot.amount,
           next: lot.next,
