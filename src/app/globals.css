@@ -32,7 +32,22 @@
 /* The hall is dark; the .dark class on <html> enables shadcn dark: variants. */
 @custom-variant dark (&:is(.dark *));
 
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
 @layer base {
+  :where(h1, h2, h3) {
+    text-wrap: balance;
+    font-kerning: normal;
+  }
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
   * {
     @apply border-border outline-ring/50;
   }

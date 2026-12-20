@@ -122,9 +122,13 @@ export function QueueTicket({ t }: { t: TicketView }) {
   }, [over, router]);
   const decline = () =>
     start(async () => {
-      const done = await declineAction(t.id).catch(() => false);
+      const done = await declineAction(t.id).catch(() => null);
       if (!done) {
-        toast.notSaved("That request is no longer open.");
+        toast.notSaved(
+          done === null
+            ? "Connection lost. Check the request before trying again."
+            : "That request is no longer open.",
+        );
         setAsking(false);
       }
       router.refresh();

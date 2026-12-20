@@ -47,7 +47,7 @@ async function Market() {
       stores={stores}
       auctions={auctions}
       signed={!!u}
-      seller={!!seller}
+      seller={!!seller?.vendor}
     />
   );
 }

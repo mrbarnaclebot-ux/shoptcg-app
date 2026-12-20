@@ -2,7 +2,7 @@
 
 import { cn } from "cn";
 import { ExternalLink } from "lucide-react";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Segmented } from "@/components/segmented";
 import { lineButton } from "@/components/ticket-button";
 import { PREVIEW_COOKIE_ON } from "@/lib/preview-cookie";
@@ -24,6 +24,20 @@ const preview = () => {
  */
 export function PreviewFrame({ slug, name }: { slug: string; name: string }) {
   const [size, setSize] = useState<"phone" | "desktop">("phone");
+  const frame = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    const media = matchMedia("(min-width: 64rem)");
+    const open = () => {
+      const el = frame.current;
+      if (media.matches && el && !el.getAttribute("src")) {
+        preview();
+        el.src = "/" + slug;
+      }
+    };
+    open();
+    media.addEventListener("change", open);
+    return () => media.removeEventListener("change", open);
+  }, [slug]);
   return (
     <>
       {/* Plain links: the store page is another app section, not a dashboard route. */}
@@ -53,12 +67,8 @@ export function PreviewFrame({ slug, name }: { slug: string; name: string }) {
         </a>
       </div>
       <iframe
-        ref={(el) => {
-          if (!el || el.src || !matchMedia("(min-width: 64rem)").matches)
-            return;
-          preview();
-          el.src = `/${slug}`;
-        }}
+        ref={frame}
+        key={slug}
         title={`${name} as buyers see it`}
         className={cn(
           "hidden w-full bg-bg shadow-[0_0_0_1px_var(--border-strong)] lg:block lg:h-[calc(100dvh-19rem)] lg:min-h-[420px]",

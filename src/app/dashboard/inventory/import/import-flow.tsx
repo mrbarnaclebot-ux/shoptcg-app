@@ -2,7 +2,7 @@
 
 import { CircleAlert, Download, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, useSyncExternalStore } from "react";
 import { LabeledProgressIndicator } from "@/components/labeled-progress-indicator";
 import { TicketButton } from "@/components/ticket-button";
 import type { PreviewRow } from "@/lib/csv-import";
@@ -111,28 +111,41 @@ async function runImport(
   };
 }
 
+const subscribe = () => () => {};
 function FilePicker(props: {
   again: boolean;
   disabled: boolean;
   onFile: (file: File | undefined) => void;
 }) {
+  // A file picked before hydration has no change handler and cannot be replayed.
+  const ready = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
   return (
     <div className="flex flex-wrap items-center gap-3">
       {/* A label styled as the ticket button; the mask hides outlines, so focus is an inset ring. */}
       <label className="btn-ticket cursor-pointer has-focus-visible:shadow-[inset_0_0_0_3px_var(--on-brand),inset_0_0_0_5px_var(--brand)] has-disabled:cursor-not-allowed has-disabled:opacity-45">
         <span className="btn-ticket-main">
-          {props.again ? "Choose another file" : "Choose CSV file"}
+          {!ready
+            ? "Loading…"
+            : props.again
+              ? "Choose another file"
+              : "Choose CSV file"}
         </span>
         <span aria-hidden className="btn-ticket-stub">
           <Upload className="size-[18px]" />
         </span>
-        <input
-          type="file"
-          accept=".csv,text/csv"
-          className="sr-only"
-          disabled={props.disabled}
-          onChange={(e) => props.onFile(e.target.files?.[0])}
-        />
+        {ready && (
+          <input
+            type="file"
+            accept=".csv,text/csv"
+            className="sr-only"
+            disabled={props.disabled}
+            onChange={(e) => props.onFile(e.target.files?.[0])}
+          />
+        )}
       </label>
       <a
         href="/inventory-template.csv"

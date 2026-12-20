@@ -117,6 +117,24 @@ test("a customer needs an independent seller review before opening a store", asy
 }) => {
   const email = fresh();
   await collector(page, email);
+  for (const path of [
+    "/dashboard/auctions",
+    "/dashboard/inventory",
+    "/dashboard/settings",
+  ]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/account$/);
+    await expect(
+      page.getByRole("navigation", { name: "Dashboard" }),
+    ).toHaveCount(0);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await expect(
+    page.getByRole("dialog").getByRole("link", { name: "My account" }),
+  ).toBeVisible();
+  await expect(page.locator('a[href^="/dashboard"]')).toHaveCount(0);
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/account$/);
   await expect(
@@ -155,6 +173,12 @@ test("a customer needs an independent seller review before opening a store", asy
   };
   await page.getByLabel("ID front").setInputFiles(image);
   await page.getByLabel("ID back").setInputFiles(image);
+  const profile = page.getByLabel("Instagram profile link");
+  await profile.fill("https://example.test/");
+  await page.getByRole("button", { name: "Submit for review" }).click();
+  await expect(page.getByText(/valid HTTPS Instagram/)).toBeVisible();
+  await expect(profile).toHaveValue("https://example.test/");
+  await profile.fill("https://www.instagram.com/bluecards/");
   await page.getByRole("button", { name: "Submit for review" }).click();
   await expect(page.getByText(/Pending review/)).toBeVisible();
   const reviewer = await browser.newPage();

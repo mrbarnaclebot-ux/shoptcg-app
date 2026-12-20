@@ -15,7 +15,7 @@ export default function TermsPage() {
     <div className="flex flex-1 flex-col">
       <PublicHeader />
       {/* The terms are a printed handout: one sheet of paper on the hall. */}
-      <main className="paper mx-auto mb-16 w-full max-w-[72ch] flex-1 px-5 pt-10 pb-12 md:px-12">
+      <main className="paper mx-auto mb-16 w-full max-w-[68ch] leading-relaxed flex-1 px-5 pt-10 pb-12 md:px-12">
         <article className="flex flex-col gap-4 text-muted-foreground [&_h2]:mt-6 [&_h2]:border-t-[1.5px] [&_h2]:border-text [&_h2]:pt-3 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-foreground">
           <h1 className="font-display text-display font-black text-foreground">
             Terms
@@ -57,6 +57,11 @@ export default function TermsPage() {
             </li>
           </ul>
           <h2>Auctions</h2>
+          <p>
+            Vendors must upload their own public photos of the front and back of
+            the exact item offered, including any damage. Stock images are not
+            permitted. Inspect both photos before bidding.
+          </p>
           <p>
             Confirm bids only if you intend to complete the handoff. Bid in the
             displayed currency. No self-bidding, manipulation or withdrawals. A

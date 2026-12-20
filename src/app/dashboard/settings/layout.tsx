@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { getDb } from "@/db";
-import { isAdminEmail } from "@/lib/admin";
-import { requireUser } from "@/lib/session";
+
+import { requireVendor } from "@/lib/session";
 import { getStoreByOwner } from "@/lib/stores";
 import { SettingsMenu } from "./menu";
 
@@ -20,12 +20,7 @@ export default function SettingsLayout({
 }
 
 async function Menu() {
-  const user = await requireUser();
+  const user = await requireVendor();
   const store = await getStoreByOwner(getDb(), user.id);
-  return (
-    <SettingsMenu
-      mode={store?.sellingMode ?? null}
-      admin={isAdminEmail(user.email)}
-    />
-  );
+  return <SettingsMenu mode={store?.sellingMode ?? null} />;
 }

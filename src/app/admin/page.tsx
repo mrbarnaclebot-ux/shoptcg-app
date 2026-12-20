@@ -3,7 +3,7 @@ import { Activity, CircleUserRound, Search, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { BackToMore } from "@/app/dashboard/back-to-more";
+
 import {
   bentoColumn,
   bentoLeft,
@@ -37,7 +37,6 @@ export default function AdminPage({ searchParams }: Search) {
       className={`mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-4 pt-8 pb-16 lg:max-w-[1280px] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:px-8 ${bentoPage}`}
     >
       <div className="flex items-center justify-between lg:col-span-2">
-        <BackToMore />
         <Link
           href="/account"
           className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold hover:text-brand-text"

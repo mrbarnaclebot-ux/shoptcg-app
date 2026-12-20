@@ -1,5 +1,7 @@
 import { ChevronRight, Sparkle, Layers } from "lucide-react";
 import Link from "next/link";
+import { AuctionArt } from "@/components/auction-art";
+import { LocalTime } from "@/components/local-time";
 import Image from "next/image";
 import type { PublicLot } from "@/lib/auctions";
 import { price } from "@/lib/bid-money";
@@ -68,14 +70,16 @@ export function AuctionRow({ lot: r }: { lot: PublicLot }) {
       className="flex items-center gap-3 rounded-[14px] border border-white/10 bg-surface p-4 transition-colors hover:border-brand/60"
     >
       {r.image ? (
-        <Image
-          src={r.image}
-          unoptimized
-          alt=""
-          width={48}
-          height={66}
-          className="h-16 w-12 shrink-0 object-contain"
-        />
+        <AuctionArt id={r.id}>
+          <Image
+            src={r.image}
+            unoptimized
+            alt=""
+            width={48}
+            height={66}
+            className="h-16 w-12 shrink-0 object-contain"
+          />
+        </AuctionArt>
       ) : (
         <Layers
           aria-hidden
@@ -96,20 +100,15 @@ export function AuctionRow({ lot: r }: { lot: PublicLot }) {
                 : r.leading && r.deadline && !r.resolution
                   ? "Handoff by"
                   : "Ends"}{" "}
-              {new Intl.DateTimeFormat("en-US", {
-                dateStyle: "medium",
-                timeStyle: "short",
-                timeZone: "UTC",
-              }).format(
-                new Date(
+              <LocalTime
+                value={
                   r.phase === "scheduled"
                     ? r.starts
                     : r.leading && r.deadline && !r.resolution
                       ? r.deadline
-                      : r.ends,
-                ),
-              )}{" "}
-              UTC
+                      : r.ends
+                }
+              />
             </p>
           )}
         </div>

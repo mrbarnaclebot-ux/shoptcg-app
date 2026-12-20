@@ -13,6 +13,7 @@ import {
   PAGE_ROWS,
 } from "@/lib/listings";
 import { tableSale } from "@/lib/requests";
+import { access } from "@/lib/access";
 import { requireStore } from "@/lib/session";
 import { awaitingPrice, vendorPrice } from "@/lib/vendor-price";
 import { Bulk } from "./bulk";
@@ -36,13 +37,14 @@ export default function InventoryPage({
 async function Inventory({
   searchParams,
 }: Pick<PageProps<"/dashboard/inventory">, "searchParams">) {
-  const { store } = await requireStore();
+  const { user, store } = await requireStore();
   const filter = filterSchema.parse(await searchParams);
-  const [rows, selling, all, total] = await Promise.all([
+  const [rows, selling, all, total, grant] = await Promise.all([
     listStock(getDb(), store.id, filter),
     tableSale(getDb(), store.id),
     countListings(getDb(), store.id),
     countStock(getDb(), store.id, filter),
+    access(getDb(), user.id),
   ]);
   const today = new Date().toISOString().slice(0, 10);
   const filtered = Boolean(filter.q || filter.kind || filter.language);
@@ -85,6 +87,7 @@ async function Inventory({
                 <StockRow
                   key={r.id}
                   row={r}
+                  canAuction={!!grant?.auctioneer && !store.suspendedAt}
                   price={vendorPrice(r.market, ...rule, r.overridePrice)}
                   awaiting={awaitingPrice(r)}
                   today={today}
@@ -122,7 +125,7 @@ function Header(props: { count: number | null; synced: string | null }) {
             : "Market prices update nightly."}
         </p>
       </div>
-      <div className="flex flex-wrap gap-3">
+      <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:flex sm:flex-wrap sm:gap-3">
         <Link href="/dashboard/buy" className={`${lineButton} px-3.5`}>
           Buy
         </Link>

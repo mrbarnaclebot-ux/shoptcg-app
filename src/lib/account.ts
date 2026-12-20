@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { and, eq, gt, like } from "drizzle-orm";
 import type { Db } from "@/db/open";
-import { listing, store, user, verification } from "@/db/schema";
+import { auction, listing, store, user, verification } from "@/db/schema";
 
 const CHANGE_MS = 60 * 60_000;
 const hash = (token: string) =>
@@ -95,6 +95,13 @@ export async function deleteAccount(db: Db, userId: string) {
           .innerJoin(store, eq(store.id, listing.storeId))
           .where(eq(store.ownerUserId, userId))
       : [];
+    const lotPhotos = s
+      ? await tx
+          .select({ front: auction.frontFileId, back: auction.backFileId })
+          .from(auction)
+          .innerJoin(store, eq(store.id, auction.storeId))
+          .where(eq(store.ownerUserId, userId))
+      : [];
     const [gone] = await tx
       .delete(user)
       .where(eq(user.id, userId))
@@ -102,9 +109,12 @@ export async function deleteAccount(db: Db, userId: string) {
     return gone
       ? {
           email: gone.email,
-          files: [s?.banner, s?.avatar, ...photos.map((p) => p.id)].filter(
-            Boolean,
-          ),
+          files: [
+            s?.banner,
+            s?.avatar,
+            ...photos.map((p) => p.id),
+            ...lotPhotos.flatMap((p) => [p.front, p.back]),
+          ].filter(Boolean),
         }
       : null;
   });

@@ -1,4 +1,3 @@
-import { Gavel } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -7,13 +6,10 @@ import { Ticket } from "@/components/ticket";
 import { getDb } from "@/db";
 import { appUrl } from "@/lib/deployed";
 import { hasPassword } from "@/lib/password";
-import { requireUser, sellerTimeZone } from "@/lib/session";
+import { requireVendor, sellerTimeZone } from "@/lib/session";
 import { currentTill } from "@/lib/till";
 import { CashBox } from "./cash-box";
 import { waitingCount } from "@/lib/request-reads";
-import { access } from "@/lib/access";
-import { redirect } from "next/navigation";
-import { isAdminEmail } from "@/lib/admin";
 import { getStoreByOwner } from "@/lib/stores";
 import { RefreshAt } from "@/components/refresh-at";
 import {
@@ -53,9 +49,7 @@ export default function DashboardPage({
 async function Dashboard({
   searchParams,
 }: Pick<PageProps<"/dashboard">, "searchParams">) {
-  const user = await requireUser();
-  const grant = await access(getDb(), user.id);
-  if (!grant && !isAdminEmail(user.email)) redirect("/account");
+  const user = await requireVendor();
   const created = "created" in (await searchParams);
   const [store, passworded] = await Promise.all([
     getStoreByOwner(getDb(), user.id),
@@ -77,24 +71,6 @@ async function Dashboard({
       </Link>
     </section>
   );
-  if (!store && !grant)
-    return (
-      <main className="mx-auto grid w-full max-w-xl gap-4 px-4 py-8">
-        <h1 className="font-display text-4xl font-black">Admin workspace</h1>
-        <p className="text-muted-foreground">
-          Your admin account has no vendor store yet.
-        </p>
-        <Link href="/admin" className="font-semibold text-brand-text underline">
-          Open admin
-        </Link>
-        <Link
-          href="/account?tab=apply"
-          className="font-semibold text-brand-text underline"
-        >
-          Request vendor access
-        </Link>
-      </main>
-    );
   if (!store)
     return (
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-10 px-4 pt-8 pb-16">
@@ -110,18 +86,7 @@ async function Dashboard({
       className={`mx-auto flex w-full max-w-xl flex-1 flex-col gap-10 px-4 pt-8 pb-16 lg:max-w-[1280px] lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:px-8 ${bentoPage}`}
     >
       {banner}
-      <nav
-        aria-label="Store actions"
-        className="mb-5 flex flex-wrap gap-2 text-sm font-semibold lg:col-span-2"
-      >
-        <Link
-          className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-white/15 px-3 hover:bg-surface"
-          href="/dashboard/auctions"
-        >
-          <Gavel aria-hidden size={18} />
-          Manage auctions
-        </Link>
-      </nav>
+
       {created && (
         <div className="lg:col-span-2 lg:mb-6">
           <StoreCreated slug={store.slug} />

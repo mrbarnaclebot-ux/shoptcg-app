@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { lineButton } from "@/components/ticket-button";
 import { resolve } from "./actions";
+import { useFormStatus } from "react-dom";
 
 type Action = "cancel" | "handed" | "released";
 const labels = {
@@ -12,9 +13,34 @@ const labels = {
 };
 const consequences = {
   cancel: "The auction will end and the item will return to inventory.",
-  handed: "This records the handoff and removes the item from available stock.",
+  handed: "This records the handoff and deducts one copy from stock.",
   released: "The win will be released and the item will return to inventory.",
 };
+
+function ConfirmationButtons({
+  action,
+  back,
+}: {
+  action: Action;
+  back: () => void;
+}) {
+  const { pending } = useFormStatus();
+  return (
+    <div className="flex flex-wrap gap-3">
+      <button className={lineButton} aria-busy={pending} disabled={pending}>
+        {pending ? "Saving…" : "Confirm " + labels[action].toLowerCase()}
+      </button>
+      <button
+        type="button"
+        disabled={pending}
+        className={lineButton}
+        onClick={back}
+      >
+        Go back
+      </button>
+    </div>
+  );
+}
 
 export function AuctionResolution({
   id,
@@ -82,18 +108,7 @@ export function AuctionResolution({
           />
         </label>
       )}
-      <div className="flex flex-wrap gap-3">
-        <button className={lineButton}>
-          Confirm {labels[action].toLowerCase()}
-        </button>
-        <button
-          type="button"
-          className={lineButton}
-          onClick={() => choose(null)}
-        >
-          Go back
-        </button>
-      </div>
+      <ConfirmationButtons action={action} back={() => choose(null)} />
     </form>
   );
 }

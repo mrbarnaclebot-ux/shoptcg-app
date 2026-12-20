@@ -4,7 +4,9 @@ import { getDb } from "@/db";
 import { requireStore, sellerTimeZone } from "@/lib/session";
 import { access } from "@/lib/access";
 import { lots, winnerContact } from "@/lib/auctions";
-import { listStock, MAX_ACTIVE_LISTINGS } from "@/lib/listings";
+import { z } from "zod";
+import { auctionOptions } from "./options";
+import { ChevronLeft, Plus } from "lucide-react";
 import { price } from "@/lib/bid-money";
 import { lineButton } from "@/components/ticket-button";
 import { AuctionForm } from "./auction-form";
@@ -12,8 +14,14 @@ import { AuctionResolution } from "./resolution";
 type Props = PageProps<"/dashboard/auctions">;
 export default function Auctions(props: Props) {
   return (
-    <main className="w-full max-w-3xl mx-auto px-5 py-8 grid gap-6">
-      <Link href="/dashboard">← Dashboard</Link>
+    <main className="w-full min-w-0 max-w-3xl mx-auto px-4 py-6 grid grid-cols-[minmax(0,1fr)] gap-5 [overflow-wrap:anywhere]">
+      <Link
+        className="inline-flex min-h-11 items-center gap-1 justify-self-start text-sm font-semibold hover:underline"
+        href="/dashboard/inventory"
+      >
+        <ChevronLeft aria-hidden size={17} />
+        Inventory
+      </Link>
       <h1 className="font-display text-5xl font-black">Auctions</h1>
       <Suspense fallback={<p>Checking inventory…</p>}>
         <Manager {...props} />
@@ -30,13 +38,13 @@ async function Manager({ searchParams }: Props) {
         Request vendor access
       </Link>
     );
-  const { error, published, page } = await searchParams;
+  const { error, published, page, item, expired } = await searchParams;
+  const chosen = z.uuid().safeParse(item);
   const offset = Math.max(0, Math.min(10000, Number(page) | 0)) * 40;
-  const inventory = (
-    await listStock(db, store.id, { inStock: true, limit: MAX_ACTIVE_LISTINGS })
-  ).filter((item) => item.qty === 1 && !item.inEvent && !item.held);
-  const [auctions, timeZone] = await Promise.all([
-    lots(db, { owner: user.id, viewer: user.id, offset }),
+  const [inventory, selection, auctions, timeZone] = await Promise.all([
+    auctionOptions(db, store.id),
+    chosen.success ? auctionOptions(db, store.id, { id: chosen.data }) : [],
+    lots(db, { owner: user.id, viewer: user.id, offset, limit: 41 }),
     sellerTimeZone(),
   ]);
   const date = (d: Date) =>
@@ -51,21 +59,98 @@ async function Manager({ searchParams }: Props) {
   return (
     <>
       {typeof error === "string" && <p role="alert">{error.slice(0, 100)}</p>}
-      {published && (
-        <p role="status">
-          Auction published. Open the auction to share its link.
+      {typeof published === "string" &&
+        z.uuid().safeParse(published).success && (
+          <p role="status">
+            Auction published.{" "}
+            <Link className="underline" href={"/account/auction/" + published}>
+              Open the auction to share its link.
+            </Link>
+          </p>
+        )}
+      <details
+        key={String(item ?? published ?? "new")}
+        id="new-auction"
+        open={!!item || (!auctions.length && offset === 0)}
+        className="group min-w-0 scroll-mt-4 rounded-xl border border-border-strong bg-surface"
+      >
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-lg font-bold">
+          New auction{" "}
+          <Plus
+            aria-hidden
+            className="text-brand-text transition-transform group-open:rotate-45 motion-reduce:transition-none"
+            size={20}
+          />
+        </summary>
+        {item && !selection.length && (
+          <p role="alert" className="p-4">
+            That item is no longer available. Select another item or check
+            Inventory.
+          </p>
+        )}
+        {store.suspendedAt ? (
+          <p className="p-4">Store suspended</p>
+        ) : store.sellingMode !== "online" || store.state !== "open" ? (
+          <div className="grid gap-3 p-4">
+            {selection[0] && <strong>{selection[0].label}</strong>}
+            <p>
+              Open your store in online mode before publishing. Then return to
+              Inventory and choose Auction.
+            </p>
+            <Link
+              href={
+                store.sellingMode !== "online"
+                  ? "/dashboard/settings/table"
+                  : "/dashboard"
+              }
+              className={lineButton}
+            >
+              {store.sellingMode !== "online"
+                ? "Set up online selling"
+                : "Go to store controls"}
+            </Link>
+          </div>
+        ) : !inventory.length ? (
+          <div className="grid gap-3 p-4">
+            <p>
+              Choose a visible item with stock and no holds, claims or other
+              auctions.
+            </p>
+            <Link href="/dashboard/inventory" className={lineButton}>
+              View inventory
+            </Link>
+          </div>
+        ) : (
+          <AuctionForm
+            items={inventory}
+            initial={selection[0]}
+            storeId={store.id}
+          />
+        )}
+      </details>
+      {expired && (
+        <p role="alert">
+          The handoff deadline passed. Stock was unchanged. If the buyer
+          received their copy,{" "}
+          <Link className="underline" href="/dashboard/inventory">
+            check and correct Inventory
+          </Link>
+          .
         </p>
       )}
       {auctions.length > 0 && (
         <h2 className="text-2xl font-bold">Your auctions</h2>
       )}
-      {auctions.map(async (a) => {
+      {auctions.slice(0, 40).map(async (a) => {
         const contact =
           a.phase === "won" && !a.resolution
             ? await winnerContact(db, user.id, a.id)
             : null;
         return (
-          <section key={a.id} className="grid gap-3 border-y py-5">
+          <section
+            key={a.id}
+            className="grid min-w-0 gap-3 rounded-xl border border-border bg-surface p-4 tabular-nums"
+          >
             <Link
               className="underline text-xl font-bold"
               href={"/account/auction/" + a.id}
@@ -88,42 +173,9 @@ async function Manager({ searchParams }: Props) {
           </section>
         );
       })}
-      <details
-        open={!auctions.length}
-        className="rounded-xl border border-border p-4"
-      >
-        <summary className="cursor-pointer text-xl font-bold">
-          New auction
-        </summary>
-        <div className="mt-4">
-          {store.suspendedAt ? (
-            <p>Store suspended</p>
-          ) : store.sellingMode !== "online" || store.state !== "open" ? (
-            <p>Open your store in online mode before publishing.</p>
-          ) : !inventory.length ? (
-            <Link href="/dashboard/inventory" className={lineButton}>
-              Add a single-copy item to your inventory
-            </Link>
-          ) : (
-            <AuctionForm
-              items={inventory.map((i) => ({
-                id: i.id,
-                label: [
-                  i.name,
-                  i.setName,
-                  i.number && "#" + i.number,
-                  i.condition,
-                  i.grade,
-                ]
-                  .filter(Boolean)
-                  .join(" · "),
-              }))}
-            />
-          )}
-        </div>
-      </details>
+
       {offset > 0 && <Link href={"?page=" + (offset / 40 - 1)}>Previous</Link>}
-      {auctions.length === 40 && (
+      {auctions.length > 40 && (
         <Link href={"?page=" + (offset / 40 + 1)}>Next</Link>
       )}
     </>

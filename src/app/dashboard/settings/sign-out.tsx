@@ -37,8 +37,11 @@ export function SignOut({
       }
     >
       <input ref={endpoint} type="hidden" name="endpoint" defaultValue="" />
-      <button type="submit" className={className}>
-        {compact && <LogOut aria-hidden size={17} />} Sign out
+      <button type="submit" title="Sign out" className={className}>
+        {compact && <LogOut aria-hidden size={18} />}{" "}
+        <span className={compact ? "sr-only lg:not-sr-only" : undefined}>
+          Sign out
+        </span>
       </button>
     </form>
   );

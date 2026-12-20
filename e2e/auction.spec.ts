@@ -1,3 +1,4 @@
+import { conditionPhotos, checkAuctionAccessibility } from "./condition-photos";
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { OUTBOX } from "../playwright.config";
@@ -34,6 +35,11 @@ test("local currency, signed-in watch, confirmation and private bids", async ({
   await page.getByRole("combobox", { name: "Currency" }).selectOption("LKR");
   await page.getByLabel("Starting bid").fill("18000");
   await page.getByLabel("Minimum increase").fill("500");
+  await conditionPhotos(page, true);
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Publish auction" }).click();
+  await expect(page.getByText(/Use different photos/)).toBeVisible();
+  await conditionPhotos(page);
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Publish auction" }).click();
   await expect(page.getByText(/Auction published/)).toBeVisible();
@@ -48,19 +54,42 @@ test("local currency, signed-in watch, confirmation and private bids", async ({
     .first()
     .click();
   await expect(page.getByText("Manage auction")).toBeVisible();
-  const buyer = await browser.newPage({
+  const buyerContext = await browser.newContext({
     viewport: { width: 390, height: 844 },
   });
+  const buyer = await buyerContext.newPage();
   await buyer.goto(page.url());
   await expect(
     buyer.getByRole("link", { name: "Sign in to bid" }),
   ).toBeVisible();
+  for (const width of [320, 768, 1440, 390]) {
+    await buyer.setViewportSize({ width, height: 844 });
+    expect(
+      await buyer.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  const enlarge = buyer.getByRole("button", { name: /Enlarge Front/ });
+  await enlarge.click();
+  const dialog = buyer.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(dialog.getByRole("img", { name: /Back of Mew/ })).toBeVisible();
+  await dialog.getByRole("button", { name: "Zoom photo" }).click();
+  await expect(
+    dialog.getByRole("button", { name: "Zoom photo" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await buyer.keyboard.press("Escape");
+  await expect(
+    buyer.getByRole("button", { name: /Enlarge Back/ }),
+  ).toBeFocused();
   await collector(buyer, "bidder-" + Date.now() + "@example.test");
   await buyer.goto(page.url());
   await buyer.getByRole("button", { name: /Watch auction/ }).click();
   await expect(buyer.getByText(/Saved to watchlist/)).toBeVisible();
   const bidInput = buyer.getByLabel("Your bid in LKR");
+  if (process.env.ACCOUNT_SHOTS)
+    await buyer.screenshot({ path: ".data/bid.png", fullPage: true });
   await bidInput.fill("");
+  await checkAuctionAccessibility(buyer);
   await expect(bidInput).toHaveValue("");
   await bidInput.fill("18000");
   await buyer.getByRole("button", { name: "Review bid" }).click();
@@ -78,6 +107,7 @@ test("local currency, signed-in watch, confirmation and private bids", async ({
   await expect(buyer.getByRole("link", { name: /Mew ex/ })).toBeVisible();
   await page.goto("/account?tab=bids");
   await expect(page.getByRole("link", { name: /Mew ex/ })).toHaveCount(0);
+  await buyerContext.close();
 });
 test("a signed-in order is private across sessions and follows the buyer", async ({
   page,

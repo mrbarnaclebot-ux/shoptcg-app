@@ -52,17 +52,19 @@ const PHOTO_MIN = 200;
  * A vendor's photo of an item, re-encoded as WebP at most 800 px a side. Like
  * processImage, only our encoder's output is kept, so metadata is gone.
  */
-export async function processPhoto(input: Uint8Array) {
+export async function processPhoto(input: Uint8Array, conditionPhoto = false) {
+  const min = conditionPhoto ? 480 : PHOTO_MIN;
+  const max = conditionPhoto ? 1800 : PHOTO_MAX;
   try {
     const { image, width, height } = await decode(input);
-    if (width < PHOTO_MIN || height < PHOTO_MIN)
+    if (width < min || height < min)
       throw new ImageError(
-        `That photo is too small. Use at least ${PHOTO_MIN} x ${PHOTO_MIN} pixels.`,
+        `That photo is too small. Use at least ${min} x ${min} pixels.`,
       );
     return await image
       .rotate()
-      .resize(PHOTO_MAX, PHOTO_MAX, { fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 80 })
+      .resize(max, max, { fit: "inside", withoutEnlargement: true })
+      .webp({ quality: conditionPhoto ? 90 : 80 })
       .toBuffer();
   } catch (err) {
     if (err instanceof ImageError) throw err;

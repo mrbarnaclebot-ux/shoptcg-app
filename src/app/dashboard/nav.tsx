@@ -1,6 +1,6 @@
 "use client";
 
-import { Ellipsis, Inbox, LayoutGrid, ReceiptText } from "lucide-react";
+import { Gavel, Ellipsis, Inbox, LayoutGrid, ReceiptText } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useStoreLive } from "./store-live";
@@ -19,15 +19,13 @@ const TABS = [
     icon: LayoutGrid,
     also: ["/dashboard/buy"],
   },
+  { href: "/dashboard/auctions", label: "Auctions", icon: Gavel },
   { href: "/dashboard/sales", label: "Sales", icon: ReceiptText },
   {
     href: "/dashboard/settings",
-    // A desk has room for the menu beside a page, so More opens on one.
-    desk: "/dashboard/settings",
     label: "More",
     icon: Ellipsis,
     also: [
-      "/dashboard/auctions",
       "/dashboard/customers",
       "/dashboard/preview",
       "/dashboard/events",
@@ -50,23 +48,16 @@ export function DashboardNav() {
     <nav
       aria-label="Dashboard"
       data-tab-bar
-      className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-24 lg:flex-col lg:gap-1 lg:border-t-0 lg:bg-bg lg:pt-20 lg:pb-0"
+      className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-24 lg:flex-col lg:gap-1 lg:border-t-0 lg:bg-bg lg:pt-4 lg:pb-0"
     >
-      {TABS.flatMap(({ href, desk, label, icon: Icon, also }) => {
+      {TABS.map(({ href, label, icon: Icon, also }) => {
         const count = href === "/dashboard" ? waiting : 0;
-        // Two links when the desk's differs; CSS shows one, so one is read.
-        const links: [string, string][] = desk
-          ? [
-              [href, "lg:hidden"],
-              [desk, "hidden lg:flex"],
-            ]
-          : [[href, "flex"]];
-        return links.map(([to, show]) => (
+        return (
           <Link
-            key={to}
-            href={to}
+            key={href}
+            href={href}
             aria-current={current(href, also) ? "page" : undefined}
-            className={`group ${show} h-16 flex-col items-center justify-center gap-1 text-[0.8125rem] font-medium text-muted-foreground aria-[current=page]:font-bold aria-[current=page]:text-text`}
+            className={`group flex min-w-0 min-h-16 flex-col items-center justify-center gap-1 text-[clamp(0.6875rem,3.3vw,0.875rem)] font-medium text-muted-foreground aria-[current=page]:font-bold aria-[current=page]:text-text`}
           >
             <span className="relative">
               <Icon aria-hidden className="size-[22px] stroke-[1.75]" />
@@ -86,7 +77,7 @@ export function DashboardNav() {
               {count > 0 && <span className="sr-only">({count} waiting)</span>}
             </span>
           </Link>
-        ));
+        );
       })}
     </nav>
   );

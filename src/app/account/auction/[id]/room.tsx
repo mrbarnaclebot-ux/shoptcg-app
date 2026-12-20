@@ -1,13 +1,13 @@
 "use client";
 import Link from "next/link";
-import Image from "next/image";
+import { LocalTime } from "@/components/local-time";
+import { ConditionGallery } from "./condition-gallery";
 import { Heart } from "lucide-react";
 import { useCallback, useEffect, useState, useTransition, useRef } from "react";
 import type { PublicLot } from "@/lib/auctions";
 import { price, decimal, minor, bidTerms } from "@/lib/bid-money";
 import { follow, place } from "../../actions";
 import { lineButton, TicketButton } from "@/components/ticket-button";
-const stamp = (d: Date | string) => new Date(d).toUTCString();
 export function Room({
   initial,
   signed,
@@ -119,117 +119,62 @@ export function Room({
     });
   }
   return (
-    <article className="grid min-w-0 gap-5 md:grid-cols-2 md:gap-8">
-      <div className="grid min-w-0 gap-3 md:hidden">
-        <Link href={"/" + lot.slug} className="text-sm underline">
+    <article className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 [overflow-wrap:anywhere] md:grid-cols-2 md:gap-x-8">
+      <div className="grid min-w-0 gap-2 md:col-start-2">
+        <Link
+          href={"/" + lot.slug}
+          className="inline-flex min-h-11 items-center justify-self-start text-sm underline"
+        >
           {lot.name}
         </Link>
-        <h1 className="font-display text-4xl leading-[1.05] font-black [overflow-wrap:anywhere]">
+        <h1 className="font-display text-3xl font-black leading-tight md:text-5xl">
           {lot.title}
         </h1>
-        <p role="status" className="font-bold text-brand capitalize">
+        <p role="status" className="font-bold text-brand-text capitalize">
           {status} {lot.resolution && " · " + lot.resolution}
         </p>
         {(live || upcoming) && (
-          <p className="num text-sm">
+          <p className="text-sm tabular-nums">
             {upcoming ? "Starts" : "Ends"} in {Math.floor(seconds / 3600)}h{" "}
-            {Math.floor(seconds / 60) % 60}m {seconds % 60}s ·{" "}
-            {stamp(upcoming ? lot.starts : lot.ends)}
+            {String(Math.floor(seconds / 60) % 60).padStart(2, "0")}m{" "}
+            {String(seconds % 60).padStart(2, "0")}s ·{" "}
+            <LocalTime value={upcoming ? lot.starts : lot.ends} />
           </p>
         )}
-        <div className="rounded-xl border border-border p-4">
+      </div>
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_6.5rem] items-center gap-3 rounded-xl border border-border bg-surface p-3 md:contents">
+        <div className="min-w-0 tabular-nums md:col-start-2 md:row-start-2 md:rounded-xl md:bg-surface md:p-5">
           <p>
-            {lot.seq ? "High bid" : "Starting bid"} · {lot.seq ?? 0} bids
+            {lot.seq ? "High bid" : "Starting bid"} · {lot.seq ?? 0}{" "}
+            {lot.seq === 1 ? "bid" : "bids"}
           </p>
-          <strong className="font-display text-3xl leading-tight font-black tabular-nums [overflow-wrap:anywhere]">
+          <strong className="font-display text-2xl leading-tight font-black md:text-4xl">
             {price(lot, lot.amount ?? lot.opening)}
           </strong>
           <p className="text-sm">
             Minimum increase {price(lot, lot.increment)}
           </p>
         </div>
-      </div>
-      <div className="min-w-0 md:col-start-1 md:row-start-1">
-        <div className="bg-surface rounded-xl p-7 grid place-items-center">
-          {lot.image ? (
-            <Image
-              src={lot.image}
-              alt={lot.title}
-              width={360}
-              height={504}
-              unoptimized
-              className="max-h-[30vh] w-auto object-contain md:max-h-[55vh]"
-            />
-          ) : (
-            <p className="py-16">No photo supplied</p>
-          )}
-        </div>
-        <button
-          className={lineButton + " mt-4 w-full"}
-          aria-pressed={saved}
-          aria-busy={watchBusy}
-          disabled={watchBusy}
-          onClick={async () => {
-            const next = !saved;
-            if (lot.signed) setSavedOverride(next);
-            setWatchBusy(true);
-            try {
-              if (await follow(lot.id, next)) {
-                message(next ? "Saved to watchlist" : "Removed from watchlist");
-                await read();
-              } else message("Couldn't update your watchlist. Try again.");
-            } catch {
-              message("Couldn't confirm the watchlist update. Reconnecting.");
-              await read();
-            } finally {
-              setSavedOverride(null);
-              setWatchBusy(false);
-            }
-          }}
-        >
-          <Heart
-            aria-hidden
-            size={19}
-            className={saved ? "fill-current" : ""}
+        <div className="min-w-0 md:col-start-1 md:row-start-1 md:row-span-3 md:rounded-xl md:bg-surface md:p-7">
+          <ConditionGallery
+            id={lot.id}
+            title={lot.title}
+            front={lot.image}
+            back={lot.backImage}
           />
-          {saved ? "Watching" : "Watch auction"}
-        </button>
-      </div>
-      <div className="grid min-w-0 gap-4 content-start">
-        <div className="hidden gap-4 md:grid">
-          <Link href={"/" + lot.slug} className="underline">
-            {lot.name}
-          </Link>
-          <h1 className="font-display text-5xl font-black break-words">
-            {lot.title}
-          </h1>
-          <p role="status" className="font-bold text-brand capitalize">
-            {status} {lot.resolution && " · " + lot.resolution}
-          </p>
-          {(live || upcoming) && (
-            <p>
-              {upcoming ? "Starts" : "Ends"} in {Math.floor(seconds / 3600)}h{" "}
-              {Math.floor(seconds / 60) % 60}m {seconds % 60}s ·{" "}
-              {stamp(upcoming ? lot.starts : lot.ends)}
-            </p>
-          )}
-          <div className="rounded-xl border p-5">
-            <p>
-              {lot.seq ? "High bid" : "Starting bid"} · {lot.seq ?? 0} bids
-            </p>
-            <strong className="font-display text-4xl font-black tabular-nums [overflow-wrap:anywhere]">
-              {price(lot, lot.amount ?? lot.opening)}
-            </strong>
-            <p>Minimum increase {price(lot, lot.increment)}</p>
-          </div>
         </div>
+      </div>
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 md:col-start-2 md:row-start-3">
         {lot.description && <p className="max-w-[65ch]">{lot.description}</p>}
         {lot.reference && (
           <p>
             Reference {lot.reference}{" "}
-            {lot.deadline &&
-              !lot.resolution &&
-              " · Arrange handoff by " + stamp(lot.deadline)}
+            {lot.deadline && !lot.resolution && (
+              <>
+                {" "}
+                · Arrange handoff by <LocalTime value={lot.deadline} />
+              </>
+            )}
           </p>
         )}
         {disconnected && <p role="alert">Reconnecting…</p>}
@@ -246,9 +191,11 @@ export function Room({
           <>
             <p className="text-sm">
               Bids are final. A late bid restores 30 seconds, up to{" "}
-              {stamp(new Date(+new Date(lot.originalEnd) + 300000))}. If you
-              win, we share your verified email with {lot.name} to arrange
-              handoff.{" "}
+              <LocalTime
+                value={new Date(+new Date(lot.originalEnd) + 300000)}
+              />
+              . If you win, we share your verified email with {lot.name} to
+              arrange handoff.{" "}
               <Link className="underline" href="/terms">
                 Terms
               </Link>
@@ -326,7 +273,49 @@ export function Room({
             ) : null}
           </>
         )}
-        <Link href="/account?tab=bids" className="underline">
+        {lot.signed ? (
+          <button
+            className={lineButton + " w-full"}
+            aria-pressed={saved}
+            aria-busy={watchBusy}
+            disabled={watchBusy}
+            onClick={async () => {
+              const next = !saved;
+              setSavedOverride(next);
+              setWatchBusy(true);
+              try {
+                if (await follow(lot.id, next)) {
+                  setLot((old) => ({ ...old, saved: next }));
+                  message(
+                    next ? "Saved to watchlist" : "Removed from watchlist",
+                  );
+                  await read();
+                } else message("Couldn't update your watchlist. Try again.");
+              } catch {
+                message("Couldn't confirm the watchlist update. Reconnecting.");
+                await read();
+              } finally {
+                setSavedOverride(null);
+                setWatchBusy(false);
+              }
+            }}
+          >
+            <Heart
+              aria-hidden
+              size={19}
+              className={saved ? "fill-current" : ""}
+            />
+            {saved ? "Watching" : "Watch auction"}
+          </button>
+        ) : (
+          <Link href={link} className={lineButton}>
+            Sign in to watch
+          </Link>
+        )}
+        <Link
+          href="/account?tab=bids"
+          className="inline-flex min-h-11 items-center underline"
+        >
           My bids
         </Link>
       </div>

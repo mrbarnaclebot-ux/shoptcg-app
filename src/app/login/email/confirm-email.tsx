@@ -23,8 +23,8 @@ export function ConfirmEmail() {
           Done. Sign in with {state.done} from now on. Your password is the
           same.
         </p>
-        <Link href="/dashboard" className={`self-start ${authLink}`}>
-          Go to your dashboard
+        <Link href="/account?tab=settings" className={`self-start ${authLink}`}>
+          Go to account settings
         </Link>
       </div>
     );

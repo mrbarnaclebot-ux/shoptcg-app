@@ -335,10 +335,14 @@ function DeclineRequest({ id }: { id: string }) {
           disabled={pending}
           onClick={() =>
             start(async () => {
-              const done = await declineAction(id).catch(() => false);
+              const done = await declineAction(id).catch(() => null);
               if (done) return router.push("/dashboard");
               // As the queue does: say so and stay; a closed one shows its page.
-              toast.notSaved("That request is no longer open.");
+              toast.notSaved(
+                done === null
+                  ? "Connection lost. Check the request before trying again."
+                  : "That request is no longer open.",
+              );
               setAsking(false);
               router.refresh();
             })

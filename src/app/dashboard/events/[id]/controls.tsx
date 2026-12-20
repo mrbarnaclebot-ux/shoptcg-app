@@ -56,8 +56,13 @@ function Confirmed(props: {
         disabled={pending}
         onClick={() =>
           start(async () => {
-            const ok = await props.run().catch(() => false);
-            if (!ok) setError(props.failed);
+            const ok = await props.run().catch(() => null);
+            if (!ok)
+              setError(
+                ok === null
+                  ? "Connection lost. Check the event before trying again."
+                  : props.failed,
+              );
             setAsking(false);
           })
         }

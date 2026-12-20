@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { getDb } from "@/db";
 import { pushToUser, removePush, savePush } from "@/lib/push";
-import { requireUser } from "@/lib/session";
+import { requireVendor } from "@/lib/session";
 
 const key = z
   .string()
@@ -19,7 +19,7 @@ const subSchema = z.object({
 
 /** Stores this browser's push endpoint for the signed-in vendor (re-owned if it moved). */
 export async function savePushSubscription(sub: unknown) {
-  const user = await requireUser();
+  const user = await requireVendor();
   const parsed = subSchema.safeParse(sub);
   if (!parsed.success) return false;
   await savePush(getDb(), {
@@ -31,13 +31,13 @@ export async function savePushSubscription(sub: unknown) {
 }
 
 export async function removePushSubscription(endpoint: string) {
-  const user = await requireUser();
+  const user = await requireVendor();
   await removePush(getDb(), user.id, String(endpoint));
 }
 
 /** "Test alert": the same path a real request takes, to this vendor's own browsers. */
 export async function sendTestPush() {
-  const user = await requireUser();
+  const user = await requireVendor();
   await pushToUser(getDb(), user.id, {
     title: "Test alert",
     body: "Requests will look like this when your phone is locked.",

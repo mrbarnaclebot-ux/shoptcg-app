@@ -22,10 +22,11 @@ test("a verified store owner can switch between collector, seller and admin tool
     "href",
     "/admin",
   );
-  await expect(tools.getByRole("link", { name: "Dashboard" })).toHaveAttribute(
-    "href",
-    "/dashboard",
-  );
+  await expect(
+    page
+      .getByRole("navigation", { name: "Workspace" })
+      .getByRole("link", { name: "Dashboard" }),
+  ).toHaveAttribute("href", "/dashboard");
   await expect(tools.getByRole("link", { name: "Inventory" })).toHaveAttribute(
     "href",
     "/dashboard/inventory",
@@ -62,7 +63,9 @@ test("a verified store owner can switch between collector, seller and admin tool
   await expect(
     page.getByText("Your access includes store sales and auctions."),
   ).toBeVisible();
-  await expect(tools.getByRole("link", { name: "My auctions" })).toBeVisible();
+  await expect(
+    tools.getByRole("link", { name: "Manage auctions" }),
+  ).toBeVisible();
   await tools.getByRole("link", { name: /Orbit TCG/ }).click();
   await expect(page.getByText("Verified store", { exact: true })).toBeVisible();
 });

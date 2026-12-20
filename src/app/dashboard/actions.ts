@@ -8,7 +8,7 @@ import { getDb } from "@/db";
 import { getAuth } from "@/lib/auth";
 import { seedAllowed } from "@/lib/e2e-seed";
 import { removePush } from "@/lib/push";
-import { getCurrentUser, requireStore, requireUser } from "@/lib/session";
+import { getCurrentUser, requireStore, requireVendor } from "@/lib/session";
 import {
   createStore,
   dismissTips,
@@ -25,8 +25,7 @@ export async function createStoreAction(
   _prev: CreateStoreState,
   form: FormData,
 ): Promise<CreateStoreState> {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  const user = await requireVendor();
   const result = await createStore(getDb(), user.id, {
     name: form.get("name"),
     slug: form.get("slug"),
@@ -42,7 +41,7 @@ export async function createStoreAction(
 
 /** The getting-started tips' "Hide tips": they never come back. */
 export async function dismissTipsAction() {
-  const user = await requireUser();
+  const user = await requireVendor();
   await dismissTips(getDb(), user.id);
   refresh();
 }
@@ -83,7 +82,7 @@ async function pauseMs(minutes: number | null) {
 export async function setStateAction(
   input: z.input<typeof stateInput>,
 ): Promise<{ error?: string }> {
-  const user = await requireUser();
+  const user = await requireVendor();
   const parsed = stateInput.safeParse(input);
   if (!parsed.success) return { error: "Pick open, pause or not vending." };
   const v = parsed.data;

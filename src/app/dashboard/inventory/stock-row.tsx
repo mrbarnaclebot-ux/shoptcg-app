@@ -2,6 +2,7 @@
 
 import { useEffect, useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
+import { Gavel } from "lucide-react";
 import { CardThumb } from "@/components/card-thumb";
 import { HangTag } from "@/components/hang-tag";
 import { Stamp } from "@/components/stamp";
@@ -27,6 +28,7 @@ const STALE_DAYS = 2;
 /** One inventory item: the thumb, a hang-tag price, a stamp when it's a deal. */
 export function StockRow(props: {
   row: Row;
+  canAuction: boolean;
   price: number | null;
   /** Just added from the catalog; its market price is on the way. */
   awaiting: boolean;
@@ -61,13 +63,13 @@ export function StockRow(props: {
             <Pick id={row.id} name={row.name} />
           )}
         </div>
-        <div className="grid min-w-0 flex-1 grid-cols-[44px_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-3 pr-4 pl-2 lg:grid-cols-[44px_minmax(0,1fr)_3rem_11rem_11rem_4rem] lg:items-center lg:gap-x-5">
+        <div className="grid min-w-0 flex-1 grid-cols-[44px_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-3 pr-4 pl-2 lg:grid-cols-[44px_minmax(0,1fr)_3rem_11rem_9rem_10rem] lg:items-center lg:gap-x-5">
           {off ? <TapeHatch label={off}>{thumb}</TapeHatch> : thumb}
           <Name row={row} price={price} />
           <span className="font-display hidden text-[0.95rem] font-extrabold tracking-[0.06em] text-muted-foreground lg:block">
             {LANGUAGE_LABEL[row.language]}
           </span>
-          <div className="col-start-2 row-start-2 flex items-center gap-3 lg:col-start-4 lg:row-start-1">
+          <div className="col-span-2 col-start-2 row-start-2 flex flex-wrap items-center gap-3 lg:col-span-1 lg:col-start-4 lg:row-start-1">
             {row.inAuction ? (
               <Link
                 href="/dashboard/auctions"
@@ -95,17 +97,35 @@ export function StockRow(props: {
             }}
           />
           {!removed && !row.inAuction && (
-            <button
-              type="button"
-              aria-expanded={editing}
-              onClick={() => {
-                setFocusPrice(false);
-                setEditing(!editing);
-              }}
-              className="col-start-3 row-start-2 inline-flex min-h-11 items-center justify-self-end px-2 font-semibold underline decoration-brand decoration-[1.5px] underline-offset-[5px] lg:col-start-6 lg:row-start-1"
-            >
-              {editing ? "Close" : "Edit"}
-            </button>
+            <div className="col-start-2 col-span-2 row-start-3 flex flex-wrap items-center gap-2 lg:col-span-1 lg:col-start-6 lg:row-start-1 lg:justify-end">
+              {props.canAuction &&
+                !off &&
+                !row.inEvent &&
+                (row.held ? (
+                  <span className="text-sm text-muted-foreground">On hold</span>
+                ) : (
+                  <Link
+                    href={"/dashboard/auctions?item=" + row.id + "#new-auction"}
+                    prefetch={false}
+                    aria-label={"Auction " + row.name}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border-strong px-2 text-sm font-semibold text-brand-text hover:bg-brand/10"
+                  >
+                    <Gavel aria-hidden size={16} />
+                    Auction
+                  </Link>
+                ))}
+              <button
+                type="button"
+                aria-expanded={editing}
+                onClick={() => {
+                  setFocusPrice(false);
+                  setEditing(!editing);
+                }}
+                className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 font-semibold underline decoration-brand decoration-[1.5px] underline-offset-[5px]"
+              >
+                {editing ? "Close" : "Edit"}
+              </button>
+            </div>
           )}
         </div>
       </div>
@@ -124,7 +144,7 @@ function Name({ row, price }: { row: Row; price: number | null }) {
   const set = [row.setName, row.number].filter(Boolean).join(" ");
   const deal = underMarket(price, row.market);
   return (
-    <div className="flex min-w-0 flex-col items-start gap-1">
+    <div className="flex min-w-0 flex-col items-start gap-1 [overflow-wrap:anywhere]">
       {deal && <Stamp>{deal}% under market</Stamp>}
       <p
         lang={row.language === "en" ? undefined : row.language}
