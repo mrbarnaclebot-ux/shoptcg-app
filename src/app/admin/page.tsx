@@ -1,3 +1,4 @@
+import { BidReviews } from "./bid-reviews";
 import { headingIcon } from "@/components/bento";
 import { Activity, Search, Users } from "lucide-react";
 import type { Metadata } from "next";
@@ -170,6 +171,7 @@ async function AdminContent({
             </form>
           ))}
         </section>
+        <BidReviews adminId={adminId} />
         <section
           aria-labelledby="system"
           className="flex w-full flex-col gap-3"

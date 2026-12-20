@@ -11,12 +11,15 @@ import {
   sent,
   openVendor,
 } from "./buyer";
+import { admin } from "../playwright.config";
+import { closeAuction, hasDb, simulateSharedNetwork } from "./db";
 import { collector } from "./auth";
 import { saveSettings } from "./settings";
 test("local currency, signed-in watch, confirmation and private bids", async ({
   page,
   browser,
 }) => {
+  test.setTimeout(process.env.AUCTION_LOAD ? 180000 : 90000);
   await openVendor(page);
   await saveSettings(page, { mode: "Online store" });
   await page.goto("/dashboard/auctions");
@@ -97,7 +100,26 @@ test("local currency, signed-in watch, confirmation and private bids", async ({
   await buyer.getByRole("button", { name: "Go back" }).click();
   await expect(bidInput).toBeFocused();
   await buyer.getByRole("button", { name: "Review bid" }).click();
+  const roomUrl = page.url();
+  const rival = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+  });
+  const rivalEmail = "rival-" + Date.now() + "@example.test";
+  await collector(rival, rivalEmail);
+  await rival.goto(roomUrl);
+  await expect(rival.getByText("Live updates", { exact: true })).toBeVisible();
+  await rival.getByRole("button", { name: "Review bid" }).click();
+  const verify = process.env.AUCTION_LOAD
+    ? await (await import("./auction-load")).subscribeViewers(roomUrl)
+    : null;
   await buyer.getByRole("button", { name: "Confirm LKR 18,000.00" }).click();
+  await verify?.();
+  await expect(
+    rival.getByRole("button", { name: "Confirm LKR 18,000.00" }),
+  ).toBeDisabled();
+  await expect(rival.getByText(/The minimum changed/)).toBeVisible();
+  if (process.env.ACCOUNT_SHOTS)
+    await rival.screenshot({ path: ".data/live-conflict.png" });
   await expect(
     buyer.getByRole("status").filter({ hasText: /You’re leading/ }),
   ).toBeVisible();
@@ -107,6 +129,78 @@ test("local currency, signed-in watch, confirmation and private bids", async ({
   await expect(buyer.getByRole("link", { name: /Mew ex/ })).toBeVisible();
   await page.goto("/account?tab=bids");
   await expect(page.getByRole("link", { name: /Mew ex/ })).toHaveCount(0);
+  await buyer.goto(roomUrl);
+  await page.goto("/dashboard/auctions");
+  await rival.getByRole("button", { name: "Review LKR 18,500.00" }).click();
+  await rival.getByRole("button", { name: "Confirm LKR 18,500.00" }).click();
+  await expect(
+    buyer.getByText("You’ve been outbid", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText(/2 bids/)).toBeVisible();
+  if (process.env.ACCOUNT_SHOTS) {
+    await page.screenshot({ path: ".data/live-vendor.png" });
+    await buyer.screenshot({ path: ".data/live-buyer.png", fullPage: true });
+  }
+  await expect(
+    buyer.getByRole("region", { name: "Recent bids" }),
+  ).toContainText("You");
+  await buyerContext.setOffline(true);
+  await buyer.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(buyer.getByText(/Reconnecting/)).toBeVisible();
+  await buyerContext.setOffline(false);
+  await expect(buyer.getByText(/Reconnecting/)).toHaveCount(0);
+  if (hasDb) {
+    const lotId = roomUrl.split("/").pop()!;
+    await simulateSharedNetwork(lotId);
+    const adminPage = await browser.newPage();
+    await collector(adminPage, admin(3));
+    await adminPage.getByRole("link", { name: "Admin", exact: true }).click();
+    await adminPage
+      .locator("summary")
+      .filter({ hasText: "Bid reviews" })
+      .click();
+    const review = adminPage
+      .locator("details")
+      .filter({ has: adminPage.locator("summary", { hasText: rivalEmail }) })
+      .last();
+    await review.locator("summary").first().click();
+    await expect(review).toContainText("Shared network");
+    await review.getByLabel("Review reason").fill("Test only");
+    await review
+      .getByRole("button", { name: "Pause bidding for 7 days" })
+      .click();
+    await expect(
+      review.getByRole("button", { name: "Restore bidding" }),
+    ).toBeVisible();
+    await review.getByLabel("Review reason").fill("Shared venue Wi-Fi");
+    await review.getByRole("button", { name: "Restore bidding" }).click();
+    await expect(
+      review.getByRole("button", { name: "Pause bidding for 7 days" }),
+    ).toBeVisible();
+    await adminPage.close();
+    await closeAuction(lotId);
+    await page
+      .getByRole("button", { name: "Offer to runner-up" })
+      .click({ timeout: 18000 });
+    await expect(page.getByText(/Offer LKR 18,000.00/)).toBeVisible();
+    await page.getByLabel("Reason for releasing").fill("Did not collect");
+    await page
+      .getByRole("button", { name: "Confirm offer to runner-up" })
+      .click();
+    await expect(
+      buyer.getByRole("button", { name: "Accept offer" }),
+    ).toBeVisible();
+    await buyer.getByRole("button", { name: "Accept offer" }).click();
+    await buyer.getByRole("button", { name: "Confirm acceptance" }).click();
+    await expect(buyer.getByText("You won", { exact: true })).toBeVisible();
+    await expect(page.getByText(/Winner · bidder-/)).toBeVisible();
+    await page.getByRole("button", { name: "Mark handed over" }).click();
+    await page
+      .getByRole("button", { name: "Confirm mark handed over" })
+      .click();
+    await expect(buyer.getByText(/Handed over/)).toBeVisible();
+  }
+  await rival.close();
   await buyerContext.close();
 });
 test("a signed-in order is private across sessions and follows the buyer", async ({

@@ -17,6 +17,7 @@ import {
   KeyRound,
   ReceiptText,
 } from "lucide-react";
+import { AuctionInbox, AlertSettings } from "./auction-inbox";
 import { RefreshAt } from "@/components/refresh-at";
 import { AccountShell, sections, type Tab } from "./navigation";
 import { VendorApplication } from "./vendor-application";
@@ -137,6 +138,7 @@ async function Collector({ searchParams }: Props) {
       }
       pending={!!last && !last.decision}
     >
+      {(tab === "bids" || tab === "watchlist") && <AuctionInbox uid={u.id} />}
       {tab === "apply" ? (
         <>
           <h2 className="font-display text-3xl font-black">Vendor access</h2>
@@ -184,6 +186,7 @@ async function Collector({ searchParams }: Props) {
       ) : tab === "settings" ? (
         <>
           <h2 className="font-display text-3xl font-black">Account settings</h2>
+          <AlertSettings uid={u.id} />
           {(await hasPassword(db, u.id)) ? (
             <>
               <div className={panel}>

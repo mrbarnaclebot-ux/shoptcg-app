@@ -24,7 +24,7 @@ function base64urlBytes(s: string) {
 
 // ponytail: one switch for sound and push; split them if vendors want silent push.
 // Safe to repeat: subscribe returns the existing one and the save is an upsert.
-async function subscribePush(publicKey: string) {
+export async function subscribePush(publicKey: string) {
   if ((await Notification.requestPermission()) !== "granted") return "denied";
   const sw = await swReady();
   const sub = await sw.pushManager.subscribe({

@@ -31,6 +31,22 @@ export async function addPastSale(slug: string, total: string, daysAgo = 7) {
   }
 }
 
+export async function simulateSharedNetwork(id: string) {
+  const sql = localDb();
+  try {
+    await sql`update auction_bid set network=${randomUUID()} where auction_id=${id}`;
+  } finally {
+    await sql.end();
+  }
+}
+export async function closeAuction(id: string) {
+  const sql = localDb();
+  try {
+    await sql`update auction set starts=now()-interval '1 minute', original_end=now()-interval '1 second',ends=now()-interval '1 second' where id=${id}`;
+  } finally {
+    await sql.end();
+  }
+}
 function localDb() {
   const host = new URL(process.env.DATABASE_URL!).hostname;
   if (isDeployed() || !["localhost", "127.0.0.1"].includes(host))

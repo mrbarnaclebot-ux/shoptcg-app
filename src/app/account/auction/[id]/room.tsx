@@ -5,8 +5,8 @@ import { ConditionGallery } from "./condition-gallery";
 import { Heart } from "lucide-react";
 import { useCallback, useEffect, useState, useTransition, useRef } from "react";
 import type { PublicLot } from "@/lib/auctions";
-import { price, decimal, minor, bidTerms } from "@/lib/bid-money";
-import { follow, place } from "../../actions";
+import { cap, price, decimal, minor, bidTerms } from "@/lib/bid-money";
+import { follow, place, offerReply } from "../../actions";
 import { lineButton, TicketButton } from "@/components/ticket-button";
 export function Room({
   initial,
@@ -22,6 +22,7 @@ export function Room({
     [value, change] = useState<string | null>(null),
     [busy, start] = useTransition();
   const [savedOverride, setSavedOverride] = useState<boolean | null>(null);
+  const [decision, decide] = useState<boolean | null>(null);
   const [watchBusy, setWatchBusy] = useState(false);
   const saved = savedOverride ?? lot.saved;
   const [confirm, review] = useState<{
@@ -33,14 +34,25 @@ export function Room({
   useEffect(() => {
     if (confirm) confirmFocus.current?.focus();
   }, [confirm]);
+  const [streaming, connected] = useState(false);
+  const [extension, extend] = useState(0);
+  const lastEnd = useRef(+new Date(initial.ends));
+  const lastRead = useRef(initial.now);
   const read = useCallback(async () => {
     try {
       const r = await fetch("/api/auction/" + initial.id, {
         cache: "no-store",
+        signal: AbortSignal.timeout(7000),
       });
       if (!r.ok) throw Error();
       const data = await r.json();
-      setLot((old) => (data.now >= old.now ? { ...old, ...data } : old));
+      if (data.now < lastRead.current) return;
+      lastRead.current = data.now;
+      const end = +new Date(data.ends);
+      if (end > lastEnd.current)
+        extend(Math.ceil((end - lastEnd.current) / 1000));
+      lastEnd.current = end;
+      setLot((old) => ({ ...old, ...data }));
       tick(0);
       offline(false);
     } catch {
@@ -61,10 +73,7 @@ export function Room({
       lot.phase === "cancelled" || lot.phase === "unsold" || !!lot.resolution;
     const timer = done
       ? undefined
-      : setInterval(
-          update,
-          disconnected ? 8000 : lot.phase === "won" ? 30000 : 3000,
-        );
+      : setInterval(update, disconnected ? 4000 : streaming ? 15000 : 3000);
     window.addEventListener("focus", update);
     window.addEventListener("online", update);
     document.addEventListener("visibilitychange", update);
@@ -74,7 +83,36 @@ export function Room({
       window.removeEventListener("online", update);
       document.removeEventListener("visibilitychange", update);
     };
-  }, [read, disconnected, lot.phase, lot.resolution]);
+  }, [read, disconnected, lot.phase, lot.resolution, streaming]);
+  useEffect(() => {
+    if (!extension) return;
+    const t = setTimeout(() => extend(0), 5000);
+    return () => clearTimeout(t);
+  }, [extension]);
+  useEffect(() => {
+    if (
+      lot.resolution ||
+      lot.phase === "cancelled" ||
+      lot.phase === "unsold" ||
+      typeof EventSource === "undefined"
+    )
+      return;
+    const stream = new EventSource("/api/live/auction/" + lot.id);
+    let refresh: ReturnType<typeof setTimeout> | undefined;
+    stream.onmessage = () => {
+      connected(true);
+      if (!refresh)
+        refresh = setTimeout(() => {
+          refresh = undefined;
+          if (!document.hidden) void read();
+        }, 75);
+    };
+    stream.onerror = () => connected(false);
+    return () => {
+      clearTimeout(refresh);
+      stream.close();
+    };
+  }, [lot.id, lot.phase, lot.resolution, read]);
   const live = lot.phase === "live",
     upcoming = lot.phase === "scheduled";
   const seconds = Math.max(
@@ -82,20 +120,28 @@ export function Room({
     Math.ceil((+new Date(upcoming ? lot.starts : lot.ends) - lot.now) / 1000) -
       elapsed,
   );
+  useEffect(() => {
+    if ((live || upcoming) && seconds === 0) void read();
+  }, [live, upcoming, seconds, read]);
   const amount = value ?? (lot.next ? decimal(lot.next, lot.scale) : "");
   const link = "/join?next=" + encodeURIComponent("/account/auction/" + lot.id);
-  const status =
-    lot.phase === "won"
-      ? lot.leading
-        ? "You won"
-        : "Sold"
-      : live
-        ? lot.leading
-          ? "You’re leading"
-          : lot.played
-            ? "You’ve been outbid"
-            : "Live"
-        : lot.phase;
+  const status = lot.offered
+    ? "Your second-chance offer"
+    : lot.pendingOffer
+      ? "Awaiting runner-up"
+      : lot.resolution === "expired" || lot.resolution === "released"
+        ? "Released"
+        : lot.phase === "won"
+          ? lot.leading
+            ? "You won"
+            : "Sold"
+          : live
+            ? lot.leading
+              ? "You’re leading"
+              : lot.played
+                ? "You’ve been outbid"
+                : "Live"
+            : lot.phase;
   function submit() {
     if (!confirm) return;
     start(async () => {
@@ -131,8 +177,13 @@ export function Room({
           {lot.title}
         </h1>
         <p role="status" className="font-bold text-brand-text capitalize">
-          {status} {lot.resolution && " · " + lot.resolution}
+          {status} {lot.resolution === "handed" && " · Handed over"}
         </p>
+        {extension > 0 && (
+          <p className="auction-pop text-brand-text" role="status">
+            Auction extended by {extension}s
+          </p>
+        )}
         {(live || upcoming) && (
           <p className="text-sm tabular-nums">
             {upcoming ? "Starts" : "Ends"} in {Math.floor(seconds / 3600)}h{" "}
@@ -145,10 +196,17 @@ export function Room({
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_6.5rem] items-center gap-3 rounded-xl border border-border bg-surface p-3 md:contents">
         <div className="min-w-0 tabular-nums md:col-start-2 md:row-start-2 md:rounded-xl md:bg-surface md:p-5">
           <p>
-            {lot.seq ? "High bid" : "Starting bid"} · {lot.seq ?? 0}{" "}
-            {lot.seq === 1 ? "bid" : "bids"}
+            {lot.secondChance
+              ? "Runner-up bid"
+              : lot.seq
+                ? "High bid"
+                : "Starting bid"}{" "}
+            · {lot.seq ?? 0} {lot.seq === 1 ? "bid" : "bids"}
           </p>
-          <strong className="font-display text-2xl leading-tight font-black md:text-4xl">
+          <strong
+            key={lot.amount}
+            className="auction-pop font-display text-2xl leading-tight font-black md:text-4xl"
+          >
             {price(lot, lot.amount ?? lot.opening)}
           </strong>
           <p className="text-sm">
@@ -166,7 +224,69 @@ export function Room({
       </div>
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 md:col-start-2 md:row-start-3">
         {lot.description && <p className="max-w-[65ch]">{lot.description}</p>}
-        {lot.reference && (
+        {lot.offered && lot.deadline && (
+          <section className="grid gap-2 rounded-lg bg-surface p-4">
+            <h2 className="text-lg font-bold">
+              Accept for {price(lot, lot.amount!)}?
+            </h2>
+            <p>
+              Reply by <LocalTime value={lot.deadline} />. Accepting shares your
+              verified email with the seller and commits you to your last bid.
+              Declining releases the card.
+            </p>
+            {decision === null ? (
+              ["Accept offer", "Decline offer"].map((label, i) => (
+                <button
+                  key={label}
+                  disabled={busy || disconnected}
+                  className={lineButton}
+                  onClick={() => decide(i === 0)}
+                >
+                  {label}
+                </button>
+              ))
+            ) : (
+              <>
+                <p role="alert">
+                  {decision
+                    ? "Accepting commits you to " +
+                      price(lot, lot.amount!) +
+                      " and shares your email."
+                    : "Declining releases this card immediately."}
+                </p>
+                <TicketButton
+                  disabled={busy || disconnected}
+                  onClick={() =>
+                    start(async () => {
+                      const ok = await offerReply(lot.id, decision).catch(
+                        () => false,
+                      );
+                      message(
+                        ok
+                          ? decision
+                            ? "Offer accepted"
+                            : "Offer declined"
+                          : "Could not confirm. Check the offer status.",
+                      );
+                      decide(null);
+                      await read();
+                    })
+                  }
+                >
+                  {decision ? "Confirm acceptance" : "Confirm decline"}
+                </TicketButton>
+                <button
+                  className={lineButton}
+                  disabled={busy}
+                  onClick={() => decide(null)}
+                >
+                  Go back
+                </button>
+              </>
+            )}
+          </section>
+        )}
+        {lot.reference && !lot.pendingOffer && (
           <p>
             Reference {lot.reference}{" "}
             {lot.deadline && !lot.resolution && (
@@ -177,7 +297,15 @@ export function Room({
             )}
           </p>
         )}
-        {disconnected && <p role="alert">Reconnecting…</p>}
+        {disconnected ? (
+          <p role="alert">Reconnecting… Bidding paused until prices refresh.</p>
+        ) : (
+          live && (
+            <p className="text-xs text-muted-foreground">
+              {streaming ? "Live updates" : "Checking for bids every 3 seconds"}
+            </p>
+          )
+        )}
         {note && (
           <p
             key={note}
@@ -214,15 +342,32 @@ export function Room({
                   <strong ref={confirmFocus} tabIndex={-1}>
                     Confirm your bid
                   </strong>
+                  {confirm.amount < lot.next && (
+                    <div role="alert" className="grid gap-2">
+                      <p>
+                        The minimum changed. Review the updated price before
+                        bidding.
+                      </p>
+                      <button
+                        disabled={busy || disconnected}
+                        className={lineButton}
+                        onClick={() =>
+                          review({
+                            amount: lot.next!,
+                            attempt: crypto.randomUUID(),
+                          })
+                        }
+                      >
+                        Review {price(lot, lot.next)}
+                      </button>
+                    </div>
+                  )}
                   <TicketButton
                     disabled={busy || disconnected || confirm.amount < lot.next}
                     onClick={submit}
                   >
                     Confirm {price(lot, confirm.amount)}
                   </TicketButton>
-                  {confirm.amount < lot.next && (
-                    <p>The minimum changed. Review a new bid.</p>
-                  )}
                   <button
                     className={lineButton}
                     disabled={busy}
@@ -265,6 +410,27 @@ export function Room({
                       onChange={(e) => change(e.target.value)}
                     />
                   </label>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[1, 2, 5].map((n) => {
+                      const suggested = lot.next! + (n - 1) * lot.increment;
+                      return (
+                        suggested <= cap && (
+                          <button
+                            key={n}
+                            type="button"
+                            className="min-h-11 rounded-lg border border-border-strong p-1 text-sm font-semibold tabular-nums hover:bg-surface [overflow-wrap:anywhere]"
+                            aria-label={"Set bid to " + price(lot, suggested)}
+                            onClick={() => {
+                              change(decimal(suggested, lot.scale));
+                              bidInput.current?.focus();
+                            }}
+                          >
+                            {price(lot, suggested).slice(4)}
+                          </button>
+                        )
+                      );
+                    })}
+                  </div>
                   <TicketButton type="submit" disabled={busy || disconnected}>
                     Review bid
                   </TicketButton>
@@ -272,6 +438,34 @@ export function Room({
               )
             ) : null}
           </>
+        )}
+        {!!lot.history.length && (
+          <section
+            aria-label="Recent bids"
+            className="grid gap-2 border-t border-border pt-4"
+          >
+            <h2 className="font-bold">Recent bids</h2>
+            <ol className="divide-y divide-border">
+              {lot.history.map((h) => (
+                <li
+                  key={h.seq}
+                  className="flex flex-wrap justify-between items-baseline gap-1 py-2 tabular-nums"
+                >
+                  <span>
+                    {h.mine
+                      ? "You"
+                      : h.alias
+                        ? "Bidder " + h.alias
+                        : "Former bidder"}
+                  </span>
+                  <strong>{price(lot, h.amount)}</strong>
+                  <span className="w-full text-xs text-muted-foreground">
+                    <LocalTime value={h.at} />
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
         )}
         {lot.signed ? (
           <button

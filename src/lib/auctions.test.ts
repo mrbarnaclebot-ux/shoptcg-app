@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
-import { describe, test, expect, beforeAll } from "vitest";
+import { describe, test, expect, beforeAll, vi } from "vitest";
 import type { Db } from "@/db";
 import * as schema from "@/db/schema";
 import {
@@ -17,11 +17,24 @@ import {
 } from "@/db/schema";
 import { addStore, migratedDb } from "./test-fixtures";
 import { bidTerms, minor, price } from "./bid-money";
-import { bid, publish, lots, settle, winnerContact } from "./auctions";
+import {
+  bid,
+  publish,
+  lots,
+  settle,
+  winnerContact,
+  respondOffer,
+  sweepAuctions,
+} from "./auctions";
 import { createStore, setSuspended, setStoreState } from "./stores";
 import { addToTableSale } from "./requests";
 import { listStock } from "./listings";
 import { decide, access } from "./access";
+import { deliverAlerts, queueReminders } from "./auction-alerts";
+import { sendAuctionEmail } from "./email";
+import { pushToUser } from "./push";
+vi.mock("./email", () => ({ sendAuctionEmail: vi.fn() }));
+vi.mock("./push", () => ({ pushToUser: vi.fn() }));
 
 test("exact minor units and limits", () => {
   expect(minor("18500.1", 2)).toBe(1850010);
@@ -325,10 +338,190 @@ test("suspension voids pending lots permanently", async () => {
     "error",
   );
 });
+async function endLot(db: Db, id: string) {
+  const end = new Date(Date.now() - 2000);
+  await db
+    .update(auction)
+    .set({ starts: new Date(+end - 60000), ends: end, originalEnd: end })
+    .where(eq(auction.id, id));
+}
+test.each([true, false])(
+  "runner-up must opt in, stale handoffs cannot sell their copy (accept %s)",
+  async (accept) => {
+    const {
+      id,
+      owner,
+      buyers: [x, y],
+      item,
+    } = await seed(db);
+    await bid(db, x, attempt(id));
+    await bid(db, y, attempt(id, "18500"));
+    const [snap] = await lots(db, { viewer: x, id });
+    expect(snap.history.map((h) => h.mine)).toEqual([false, true]);
+    expect(JSON.stringify(snap.history)).not.toContain(x);
+    await endLot(db, id);
+    await sweepAuctions(db);
+    const [initial] = await lots(db, { id, viewer: y });
+    expect(initial.leading).toBe(true);
+    expect(
+      await settle(db, id, { owner, action: "offer", reason: "Not collected" }),
+    ).toBe(true);
+    expect(await winnerContact(db, owner, id)).toBeUndefined();
+    expect((await lots(db, { id, viewer: x }))[0]).toMatchObject({
+      offered: true,
+      amount: 1800000,
+      reference: null,
+      leading: false,
+    });
+    expect(await respondOffer(db, id, y, true)).toBe(false);
+    expect(await respondOffer(db, id, x, accept)).toBe(true);
+    expect(await respondOffer(db, id, x, true)).toBe(false);
+    expect(
+      await settle(db, id, {
+        owner,
+        action: "handed",
+        reason: "",
+        reference: initial.reference!,
+      }),
+    ).toBe(false);
+    if (accept) {
+      expect(await winnerContact(db, owner, id)).toBe(x + "@example.test");
+      expect(
+        (await lots(db, { id, viewer: x, tab: "orders" }))[0].leading,
+      ).toBe(true);
+      expect((await lots(db, { id, viewer: y }))[0].reference).toBeNull();
+      expect(
+        await settle(db, id, { owner, action: "handed", reason: "" }),
+      ).toBe(true);
+    }
+    expect(
+      (await db.select().from(listing).where(eq(listing.id, item.id)))[0].qty,
+    ).toBe(accept ? 0 : 1);
+  },
+);
+test("moderation prevents new bidding without changing the record", async () => {
+  const {
+    id,
+    owner,
+    buyers: [x],
+  } = await seed(db);
+  await db.insert(schema.bidReview).values({
+    userId: x,
+    moderator: owner,
+    reason: "review",
+    until: new Date(Date.now() + 60000),
+  });
+  expect(await bid(db, x, attempt(id))).toMatchObject({
+    error: expect.stringContaining("restricted"),
+  });
+  await db.insert(schema.bidReview).values({
+    userId: x,
+    moderator: owner,
+    reason: "resolved",
+    until: new Date(0),
+  });
+  expect(await bid(db, x, attempt(id))).toEqual({ accepted: 1 });
+});
+test("watched reminders deduplicate and only the last outbid bidder gets an alert", async () => {
+  const testDb = await migratedDb();
+  const {
+    id,
+    buyers: [x, y],
+  } = await seed(testDb);
+  await testDb
+    .insert(schema.auctionPreference)
+    .values([x, y].map((userId) => ({ userId, push: true, email: true })));
+  await testDb.insert(schema.watch).values({ userId: x, auctionId: id });
+  await queueReminders(testDb);
+  await queueReminders(testDb);
+  await bid(testDb, x, attempt(id));
+  await bid(testDb, y, attempt(id, "18500"));
+  await testDb
+    .update(schema.auctionBid)
+    .set({ createdAt: new Date(Date.now() - 2000) })
+    .where(eq(schema.auctionBid.auctionId, id));
+  await bid(testDb, x, attempt(id, "19000"));
+  await deliverAlerts(testDb);
+  await deliverAlerts(testDb);
+  expect(vi.mocked(pushToUser).mock.calls.map((c) => c[1])).toEqual([x, y]);
+  expect(sendAuctionEmail).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(sendAuctionEmail).mock.calls[0][0]).toBe(
+    y + "@example.test",
+  );
+});
+test("a lapsed offer releases stock and alerts both parties exactly once", async () => {
+  const {
+    id,
+    buyers: [x, y],
+    owner,
+  } = await seed(db);
+  await bid(db, x, attempt(id));
+  await bid(db, y, attempt(id, "18500"));
+  await endLot(db, id);
+  await settle(db, id);
+  expect((await lots(db, { owner, id }))[0].runnerAmount).toBe(1800000);
+  await settle(db, id, { owner, action: "offer", reason: "Unpaid" });
+  await db
+    .update(auctionAward)
+    .set({ deadline: new Date(0) })
+    .where(eq(auctionAward.auctionId, id));
+  await sweepAuctions(db);
+  await sweepAuctions(db);
+  expect(await respondOffer(db, id, x, true)).toBe(false);
+  const notices = await db
+    .select()
+    .from(schema.auctionNotice)
+    .where(eq(schema.auctionNotice.auctionId, id));
+  expect(notices.filter((r) => r.kind === "offerExpired")).toHaveLength(2);
+  expect((await lots(db, { id }))[0].released).toBeTruthy();
+});
 describe.runIf(Boolean(process.env.DATABASE_URL))(
   "Postgres concurrency",
   () => {
-    test("only one concurrent equal bid can win", async () => {
+    test("a lost transaction rolls back and a restarted worker finalizes exactly once", async () => {
+      const conn = () =>
+        postgres(process.env.DATABASE_URL!, { onnotice: () => {} });
+      const first = conn();
+      const pg = drizzle(first, { schema });
+      await migrate(pg, { migrationsFolder: "drizzle" });
+      const { id, buyers, owner } = await seed(pg);
+      const request = attempt(id);
+      try {
+        await expect(
+          pg.transaction(async (tx) => {
+            expect(await bid(tx as unknown as Db, buyers[0], request)).toEqual({
+              accepted: 1,
+            });
+            throw Error("connection lost before commit");
+          }),
+        ).rejects.toThrow("connection lost");
+        expect((await lots(pg, { id }))[0].seq).toBeNull();
+        expect(await bid(pg, buyers[0], request)).toEqual({ accepted: 1 });
+        await endLot(pg, id);
+      } finally {
+        await first.end();
+      }
+      const next = conn();
+      try {
+        const restarted = drizzle(next, { schema });
+        expect(await bid(restarted, buyers[0], request)).toEqual({
+          accepted: 1,
+        });
+        expect(await settle(restarted, id)).toBe(true);
+        expect(await settle(restarted, id)).toBe(false);
+        await settle(restarted, id, {
+          owner,
+          action: "released",
+          reason: "test cleanup",
+        });
+        await restarted
+          .delete(user)
+          .where(inArray(user.id, [owner, ...buyers]));
+      } finally {
+        await next.end();
+      }
+    }, 30000);
+    test("100 equal, 100 competing bids and simultaneous close attempts", async () => {
       const client = postgres(process.env.DATABASE_URL!, {
         onnotice: () => {},
       });
@@ -336,16 +529,61 @@ describe.runIf(Boolean(process.env.DATABASE_URL))(
         const pg = drizzle(client, { schema });
         await migrate(pg, { migrationsFolder: "drizzle" });
         const { id, buyers, owner } = await seed(pg);
+        const extra = Array.from({ length: 98 }, () => randomUUID());
+        await pg.insert(user).values(
+          extra.map((id) => ({
+            id,
+            name: "Stress",
+            email: id + "@example.test",
+            emailVerified: true,
+          })),
+        );
+        buyers.push(...extra);
         const results = await Promise.all(
           buyers.map((x) => bid(pg, x, attempt(id))),
         );
         expect(results.filter((r) => "accepted" in r)).toHaveLength(1);
         expect((await lots(pg, { id }))[0].seq).toBe(1);
+        const other = await seed(pg);
+        const submissions = buyers.map((x, i) =>
+          attempt(other.id, String(18000 + i * 500)),
+        );
+        await Promise.all(buyers.map((x, i) => bid(pg, x, submissions[i])));
+        const [final] = await lots(pg, { id: other.id, viewer: buyers[99] });
+        expect(final.leading).toBe(true);
+        expect(final.amount).toBe(6750000);
+        const repeated = await Promise.all(
+          Array.from({ length: 10 }, () =>
+            bid(pg, buyers[99], submissions[99]),
+          ),
+        );
+        expect(
+          repeated.every((r) => "accepted" in r && r.accepted === final.seq),
+        ).toBe(true);
+        await endLot(pg, other.id);
+        const race = await Promise.all([
+          settle(pg, other.id),
+          settle(pg, other.id),
+          bid(pg, buyers[0], attempt(other.id, "70000")),
+        ]);
+        expect(race.filter((r) => r === true)).toHaveLength(1);
+        expect(race[2]).toHaveProperty("error");
+        expect(await winnerContact(pg, other.owner, other.id)).toBe(
+          buyers[99] + "@example.test",
+        );
+        await settle(pg, other.id, {
+          owner: other.owner,
+          action: "released",
+          reason: "test",
+        });
         await setSuspended(pg, (await lots(pg, { id }))[0].storeId, true);
+        await pg
+          .delete(user)
+          .where(inArray(user.id, [...buyers, ...other.buyers, other.owner]));
         await pg.delete(user).where(eq(user.id, owner));
       } finally {
         await client.end();
       }
-    });
+    }, 60000);
   },
 );
