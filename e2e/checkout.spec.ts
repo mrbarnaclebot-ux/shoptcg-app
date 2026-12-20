@@ -39,10 +39,12 @@ test("online orders stay reserved until paid or released and appear in order his
       .map((v) => [v.id, v.nodes.map((n) => n.target)]),
   ).toEqual([]);
   await page.getByRole("button", { name: "Accept order" }).click();
-  await expect(page.getByRole("button", { name: "Accept order" })).toHaveCount(
-    0,
-  );
-  await buyer.reload();
+  // The button changes to "Saving…" before the server commits. Wait for
+  // the actual order state, then verify the buyer receives the live update.
+  const ticket = page.getByRole("listitem").filter({ hasText: code });
+  await expect(
+    ticket.getByText("Awaiting payment", { exact: true }),
+  ).toBeVisible();
   await expect(buyer.getByText(/The store accepted your order/)).toBeVisible();
   await page.getByRole("link", { name: "Awaiting payment" }).click();
   const unclaim = page.getByRole("button", { name: "Mark unclaimed" });

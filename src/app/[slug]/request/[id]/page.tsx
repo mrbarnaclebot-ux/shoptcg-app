@@ -103,27 +103,22 @@ export default async function RequestPage({
           <Ticket
             as="div"
             stub={
-              <>
-                {/* Where to walk to, from the first minute, not the last three. */}
-                {copy.showTable && r.tableLabel && (
-                  <StubValue k="Table" v={r.tableLabel} testId="stub-table" />
-                )}
-                {r.expiresAt ? (
+              r.expiresAt ? (
+                <>
+                  {/* Where to walk to, from the first minute, not the last three. */}
+                  {copy.showTable && r.tableLabel && (
+                    <StubValue k="Table" v={r.tableLabel} testId="stub-table" />
+                  )}
                   <HoldClock at={r.expiresAt.getTime()} soon={soon} />
-                ) : (
-                  <StubValue
-                    k="Status"
-                    v={r.acceptedAt ? "Accepted" : "Reserved"}
-                  />
-                )}
-              </>
+                </>
+              ) : undefined
             }
           >
             {/* break-words, not anywhere: a long name wraps between words. */}
             <h1 className="font-display text-[clamp(1.75rem,8vw,2.5rem)] leading-[0.9] font-black text-balance break-words">
               Sent to {store.name}
             </h1>
-            <p className="mt-2 mb-4 text-muted-foreground">
+            <p role="status" className="mt-2 mb-4 text-muted-foreground">
               {r.acceptedAt
                 ? "Awaiting payment. The store accepted your order. Your items remain reserved."
                 : copy.sentNext}
