@@ -57,7 +57,7 @@ export function href(filter: Filter, patch: Partial<Filter>) {
 // A GET form, so search works before hydration and the URL is shareable.
 export function Filters({ filter }: { filter: Filter }) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="group/filters flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <form role="search" className="relative min-w-64 flex-1">
           <Search
@@ -86,8 +86,22 @@ export function Filters({ filter }: { filter: Filter }) {
             on: filter.sort === sort,
           }))}
         />
+        <details
+          className="group ml-auto sm:hidden"
+          open={!!(filter.kind || filter.language)}
+        >
+          <summary
+            aria-controls="stock-filters"
+            className="min-h-11 cursor-pointer py-3 px-2 font-semibold"
+          >
+            Filters{filter.kind || filter.language ? " · active" : ""}
+          </summary>
+        </details>
       </div>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm [&_nav]:flex-wrap [&_nav]:shrink [&_a]:px-2">
+      <div
+        id="stock-filters"
+        className="hidden sm:flex group-has-[details[open]]/filters:flex flex-wrap items-center gap-x-5 gap-y-1 text-sm [&_nav]:flex-wrap [&_nav]:shrink [&_a]:px-2"
+      >
         <ContinuousTabs
           id="kind"
           label="Type"

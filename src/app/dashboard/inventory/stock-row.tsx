@@ -63,13 +63,13 @@ export function StockRow(props: {
             <Pick id={row.id} name={row.name} />
           )}
         </div>
-        <div className="grid min-w-0 flex-1 grid-cols-[44px_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-3 pr-4 pl-2 lg:grid-cols-[44px_minmax(0,1fr)_3rem_11rem_9rem_10rem] lg:items-center lg:gap-x-5">
+        <div className="grid min-w-0 flex-1 grid-cols-[44px_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-3 pr-4 pl-2 lg:grid-cols-[44px_minmax(0,1fr)_3rem_minmax(12.5rem,max-content)_9rem_10rem] lg:items-center lg:gap-x-5">
           {off ? <TapeHatch label={off}>{thumb}</TapeHatch> : thumb}
           <Name row={row} price={price} />
           <span className="font-display hidden text-[0.95rem] font-extrabold tracking-[0.06em] text-muted-foreground lg:block">
             {LANGUAGE_LABEL[row.language]}
           </span>
-          <div className="col-span-2 col-start-2 row-start-2 flex flex-wrap items-center gap-3 lg:col-span-1 lg:col-start-4 lg:row-start-1">
+          <div className="col-span-3 col-start-1 row-start-2 flex flex-wrap items-center gap-2 sm:col-span-2 sm:col-start-2 lg:col-span-1 lg:col-start-4 lg:row-start-1">
             {row.inAuction ? (
               <Link
                 href="/dashboard/auctions"
@@ -148,7 +148,7 @@ function Name({ row, price }: { row: Row; price: number | null }) {
       {deal && <Stamp>{deal}% under market</Stamp>}
       <p
         lang={row.language === "en" ? undefined : row.language}
-        className="line-clamp-2 font-semibold"
+        className="line-clamp-2 lg:line-clamp-3 xl:line-clamp-2 font-semibold"
       >
         {row.name}
       </p>
@@ -242,7 +242,13 @@ function Sell({ row }: { row: Row }) {
   const [pending, start] = useTransition();
   const sell = () =>
     start(async () => {
-      const ok = await sellAction(row.id).catch(() => false);
+      const ok = await sellAction(row.id).catch(() => null);
+      if (ok === null) {
+        toast.notSaved(
+          "Connection lost. Check the table sale before trying again.",
+        );
+        return;
+      }
       if (!ok) toast.notSaved("None free to sell. A buyer may be holding it.");
     });
   return (
@@ -250,6 +256,7 @@ function Sell({ row }: { row: Row }) {
       type="button"
       disabled={pending}
       aria-label={`Sell ${row.name}`}
+      title="Add one copy to the table sale"
       onClick={sell}
       className="inline-flex min-h-11 items-center px-3 font-semibold shadow-[inset_0_0_0_1.5px_var(--border-strong)] disabled:opacity-50"
     >

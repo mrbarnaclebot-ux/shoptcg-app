@@ -219,6 +219,7 @@ function StoreSummary({
         </section>
       ) : (
         <StoreControl
+          online={store.sellingMode === "online"}
           live={store.live}
           resumesInMin={store.resumesInMin}
           autoPaused={store.autoPaused}

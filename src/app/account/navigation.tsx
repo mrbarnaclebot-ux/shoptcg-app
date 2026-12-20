@@ -134,7 +134,7 @@ function SellerMenu({
           Selling
         </p>
       )}
-      <div className="mt-1 grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] lg:grid-cols-1">
+      <div className="mt-1 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-1 [&>:only-child]:col-span-full">
         {shop && (
           <Tool href="/dashboard" icon={Inbox}>
             {shop.sellingMode === "online" ? "Store orders" : "Requests"} (
@@ -191,7 +191,31 @@ export function AccountShell({
           <div
             className={!shop && tab === "apply" ? "hidden lg:block" : "min-w-0"}
           >
-            <SellerMenu shop={shop} grant={grant} tab={tab} pending={pending} />
+            {shop && (
+              <details
+                className="lg:hidden rounded-xl border border-border bg-surface"
+                open={tab === "apply"}
+              >
+                <summary className="cursor-pointer px-3 py-3 font-semibold">
+                  {shop.name} · Store tools
+                  {shop.waiting > 0 && " (" + shop.waiting + " waiting)"}
+                </summary>
+                <SellerMenu
+                  shop={shop}
+                  grant={grant}
+                  tab={tab}
+                  pending={pending}
+                />
+              </details>
+            )}
+            <div className={shop ? "hidden lg:block" : undefined}>
+              <SellerMenu
+                shop={shop}
+                grant={grant}
+                tab={tab}
+                pending={pending}
+              />
+            </div>
           </div>
           <div className="grid min-w-0 gap-5">
             <nav
