@@ -19,7 +19,7 @@ describe("selling mode copy", () => {
     for (const s of strings("online")) expect(s).not.toMatch(/table/i);
     expect(modeCopy("online").showTable).toBe(false);
     expect(modeCopy("online").sentNext).toMatch(
-      /confirm your order.*payment and pickup or delivery/,
+      /review your order.*payment and pickup or delivery/,
     );
   });
 
@@ -31,11 +31,11 @@ describe("selling mode copy", () => {
     expect(modeCopy("table").holdSoon(null)).toBe("Find the seller soon.");
   });
 
-  it("holds run 15 minutes at a table and a day online, as the copy says", () => {
+  it("holds run 15 minutes at a table and stay open online, as the copy says", () => {
     expect(HOLD_MS.table).toBe(15 * 60_000);
-    expect(HOLD_MS.online).toBe(24 * 60 * 60_000);
+    expect(HOLD_MS.online).toBeNull();
     expect(modeCopy("table").holdNote).toContain("15 minutes");
-    expect(modeCopy("online").holdNote).toContain("24 hours");
+    expect(modeCopy("online").holdNote).toContain("stay reserved");
   });
 
   it("the settings form takes only a known mode", () => {
@@ -48,7 +48,7 @@ describe("selling mode copy", () => {
 
   it("the hold clock shows hours once a hold runs past one", () => {
     expect(clock(HOLD_MS.table, 1)).toBe("15:00");
-    expect(clock(HOLD_MS.online + 1, 1)).toBe("24:00:00");
+    expect(clock(86400000 + 1, 1)).toBe("24:00:00");
     expect(clock(61 * 60_000 + 1, 1)).toBe("1:01:00");
   });
 });

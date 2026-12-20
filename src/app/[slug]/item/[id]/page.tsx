@@ -422,7 +422,9 @@ function Action({ store, item }: { store: PublicStore; item: PublicItem }) {
   else if (!item.available)
     body = (
       <p className="font-semibold">
-        On hold for another buyer. Check back in about {item.holdMin ?? 1} min.
+        {item.holdMin === null
+          ? "Reserved for another buyer."
+          : `On hold for another buyer. Check back in about ${item.holdMin} min.`}
       </p>
     );
   else if (item.price === null)

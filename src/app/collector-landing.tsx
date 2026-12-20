@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import {
   useEffect,
   useState,
-  useTransition,
+  type MouseEvent,
   useRef,
   type CSSProperties,
 } from "react";
 import type { PublicLot } from "@/lib/auctions";
+import { AuctionArt } from "@/components/auction-art";
 import { price } from "@/lib/bid-money";
 import { follow } from "./account/actions";
 
@@ -78,33 +79,48 @@ export function CollectorLanding({
     [paused, pause] = useState(false),
     [sort, setSort] = useState("end");
   const [saved, setSaved] = useState<Record<string, boolean>>({}),
-    [busy, start] = useTransition();
+    [busy, setBusy] = useState<Record<string, boolean>>({}),
+    [menu, setMenu] = useState(false);
   const [notice, toast] = useState(""),
     [elapsed, setTime] = useState(auctions[0]?.now ?? 0);
   const rows =
     sort === "count"
       ? [...auctions].sort((a, b) => (b.seq ?? 0) - (a.seq ?? 0))
       : auctions;
-  function directory() {
-    select(null);
-    dialog.current?.showModal();
+  function openDialog(
+    event: MouseEvent<HTMLButtonElement>,
+    index: number | null = null,
+    isMenu = false,
+  ) {
+    select(index);
+    setMenu(isMenu);
+    const panel = dialog.current!;
+    panel.style.transformOrigin = event.detail
+      ? (100 * event.clientX) / innerWidth +
+        "% " +
+        (100 * event.clientY) / innerHeight +
+        "%"
+      : "center";
+    if (!panel.open) panel.showModal();
   }
-  function preview(i: number) {
-    select(i);
-    dialog.current?.showModal();
-  }
-  function save(a: PublicLot) {
+  const directory = (event: MouseEvent<HTMLButtonElement>) => openDialog(event);
+  async function save(a: PublicLot) {
     if (!signed)
       return router.push(
         "/join?next=" + encodeURIComponent("/account/auction/" + a.id),
       );
     const next = !(saved[a.id] ?? a.saved);
-    start(async () => {
-      if (await follow(a.id, next)) {
-        setSaved((old) => ({ ...old, [a.id]: next }));
-        toast(next ? "Saved to watchlist" : "Removed from watchlist");
-      }
-    });
+    setSaved((old) => ({ ...old, [a.id]: next }));
+    setBusy((old) => ({ ...old, [a.id]: true }));
+    try {
+      if (!(await follow(a.id, next))) throw Error();
+      toast(next ? "Saved to watchlist" : "Removed from watchlist");
+    } catch {
+      setSaved((old) => ({ ...old, [a.id]: !next }));
+      toast("Couldn't confirm the watchlist change. Check your watchlist.");
+    } finally {
+      setBusy((old) => ({ ...old, [a.id]: false }));
+    }
   }
   useEffect(() => {
     if (!notice) return;
@@ -192,7 +208,7 @@ export function CollectorLanding({
       window.removeEventListener("scroll", scroll);
       reduced.removeEventListener("change", scroll);
     };
-  }, []);
+  }, [auctions]);
   return (
     <div className="collector" id="top">
       <svg
@@ -303,7 +319,8 @@ export function CollectorLanding({
             <button
               className="plain mobile"
               aria-label="Menu"
-              onClick={directory}
+              aria-haspopup="dialog"
+              onClick={(event) => openDialog(event, null, true)}
             >
               <svg viewBox="0 0 24 24">
                 <path d="M2 5h20M2 12h20M2 19h20" />
@@ -350,7 +367,7 @@ export function CollectorLanding({
                 <button
                   className="back left art c1"
                   aria-label="Preview Blastoise ex #200"
-                  onClick={() => preview(1)}
+                  onClick={(event) => openDialog(event, 1)}
                 />
                 <span aria-hidden="true" className="sleeve back left">
                   <svg>
@@ -360,7 +377,7 @@ export function CollectorLanding({
                 <button
                   className="back end art c3"
                   aria-label="Preview Umbreon VMAX #215"
-                  onClick={() => preview(3)}
+                  onClick={(event) => openDialog(event, 3)}
                 />
                 <span aria-hidden="true" className="sleeve back end">
                   <svg>
@@ -370,7 +387,7 @@ export function CollectorLanding({
                 <button
                   className="front art c0"
                   aria-label="Preview Charizard ex #199"
-                  onClick={() => preview(0)}
+                  onClick={(event) => openDialog(event, 0)}
                 />
                 <span aria-hidden="true" className="sleeve center">
                   <svg>
@@ -390,7 +407,10 @@ export function CollectorLanding({
               <svg className="spark s4">
                 <use href="#star" />
               </svg>
-              <button className="label" onClick={() => preview(0)}>
+              <button
+                className="label"
+                onClick={(event) => openDialog(event, 0)}
+              >
                 <span>
                   <svg>
                     <use href="#hammer" />
@@ -412,9 +432,15 @@ export function CollectorLanding({
             id="replay"
             onClick={() => {
               const hero = document.querySelector(".collector .hero")!;
-              hero.classList.remove("dealing");
-              hero.getBoundingClientRect();
-              hero.classList.add("dealing");
+              for (const animation of hero.getAnimations({ subtree: true })) {
+                if (
+                  animation instanceof CSSAnimation &&
+                  animation.effect?.getTiming().iterations !== Infinity
+                ) {
+                  animation.currentTime = 0;
+                  animation.play();
+                }
+              }
             }}
             aria-label="Replay card reveal"
             title="Replay card reveal"
@@ -493,7 +519,7 @@ export function CollectorLanding({
                   <article
                     className="lot"
                     key={a.id}
-                    style={{ "--wait": (i % 4) * 90 + "ms" } as CSSProperties}
+                    style={{ "--wait": (i % 4) * 35 + "ms" } as CSSProperties}
                   >
                     <div
                       className="lotart"
@@ -515,13 +541,15 @@ export function CollectorLanding({
                       >
                         <span className="art">
                           {a.image ? (
-                            <Image
-                              width={210}
-                              height={294}
-                              unoptimized
-                              src={a.image}
-                              alt=""
-                            />
+                            <AuctionArt id={a.id}>
+                              <Image
+                                width={210}
+                                height={294}
+                                unoptimized
+                                src={a.image}
+                                alt=""
+                              />
+                            </AuctionArt>
                           ) : (
                             <svg className="fallback">
                               <use href="#mark" />
@@ -533,7 +561,8 @@ export function CollectorLanding({
                         className="watch"
                         aria-label={"Watch " + a.title}
                         aria-pressed={saved[a.id] ?? a.saved}
-                        disabled={busy}
+                        aria-busy={!!busy[a.id]}
+                        disabled={busy[a.id]}
                         onClick={() => save(a)}
                       >
                         <svg>
@@ -609,7 +638,7 @@ export function CollectorLanding({
       <dialog ref={dialog} id="directory" aria-labelledby="directory-name">
         <div className="row">
           <strong id="directory-name">
-            {card === null ? "Verified stores" : cards[card][1]}
+            {menu ? "Menu" : card === null ? "Verified stores" : cards[card][1]}
           </strong>
           <button
             aria-label="Close"
@@ -621,14 +650,34 @@ export function CollectorLanding({
             </svg>
           </button>
         </div>
-        {card === null ? (
+        {menu ? (
+          <nav aria-label="Main menu">
+            <a href="#auctions" onClick={() => dialog.current?.close()}>
+              Explore auctions
+            </a>
+            <button type="button" className="min-h-11" onClick={directory}>
+              Browse stores
+            </button>
+            <Link href="/account">My account</Link>
+            <Link href="/account?tab=watchlist">Watchlist</Link>
+            {seller ? (
+              <Link href="/dashboard">Dashboard</Link>
+            ) : (
+              <Link href="/account?tab=apply">Request vendor access</Link>
+            )}
+          </nav>
+        ) : card === null ? (
           <>
             {stores.length ? (
               stores.map((s) => badge(s))
             ) : (
               <p>New stores appear here once verified.</p>
             )}
-            <Link href="/account?tab=apply">Request vendor access</Link>
+            {seller ? (
+              <Link href="/dashboard">Dashboard</Link>
+            ) : (
+              <Link href="/account?tab=apply">Request vendor access</Link>
+            )}
             <Link href="/account">My account</Link>
           </>
         ) : (

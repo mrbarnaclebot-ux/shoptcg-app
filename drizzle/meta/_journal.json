@@ -288,6 +288,20 @@
       "when": 1797651814206,
       "tag": "0040_vendor_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797742724519,
+      "tag": "0041_auction_condition_photos",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797760835674,
+      "tag": "0042_online_order_inbox",
+      "breakpoints": true
     }
   ]
 }

@@ -122,10 +122,7 @@ async function Day({ searchParams }: Search) {
           <p className="num text-lg font-semibold">
             {kept.length} {kept.length === 1 ? "sale" : "sales"}, {usd(takings)}
           </p>
-          <p className="font-display num hidden text-[3rem] leading-none font-extrabold lg:block">
-            {usd(takings)}
-          </p>
-          <p className="num hidden text-sm text-muted-foreground lg:block">
+          <p className="num text-sm text-muted-foreground">
             {items} {items === 1 ? "item" : "items"} sold.
             {voided > 0 && ` ${voided} voided, left out of the total.`}
           </p>

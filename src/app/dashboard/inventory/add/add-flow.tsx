@@ -15,9 +15,7 @@ export function AddFlow({ pricing }: { pricing: StorePricing }) {
         onClick={() => setMode(mode === "search" ? "custom" : "search")}
         className="inline-flex min-h-11 items-center self-start font-semibold underline decoration-brand decoration-[1.5px] underline-offset-[5px]"
       >
-        {mode === "search"
-          ? "Not in the catalog, or not a card? Add it yourself"
-          : "Back to catalog search"}
+        {mode === "search" ? "Add a custom item" : "Back to catalog search"}
       </button>
     </div>
   );

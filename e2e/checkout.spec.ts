@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import {
   add,
@@ -7,9 +8,68 @@ import {
   openVendor,
   reviewList,
   sent,
+  sendList,
 } from "./buyer";
 import { saveSettings } from "./settings";
 
+test("online orders stay reserved until paid or released and appear in order history", async ({
+  page,
+  browser,
+}) => {
+  const slug = await openVendor(page);
+  await saveSettings(page, { mode: "Online store" });
+  const buyer = await newBuyer(browser, slug);
+  const code = await sendList(buyer, slug, ["Mew ex", "Umbreon VMAX"]);
+  await expect(buyer.getByTestId("hold-clock")).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dashboard");
+  await expect(
+    page.getByRole("button", { name: "Accept order" }),
+  ).toBeVisible();
+  if (process.env.ACCOUNT_SHOTS)
+    await page.screenshot({ path: ".data/orders-new.png", fullPage: true });
+  await page.setViewportSize({ width: 320, height: 740 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  const scan = await new AxeBuilder({ page }).analyze();
+  expect(
+    scan.violations
+      .filter((v) => v.impact === "critical" || v.impact === "serious")
+      .map((v) => [v.id, v.nodes.map((n) => n.target)]),
+  ).toEqual([]);
+  await page.getByRole("button", { name: "Accept order" }).click();
+  // The button changes to "Saving…" before the server commits. Wait for
+  // the actual order state, then verify the buyer receives the live update.
+  const ticket = page.getByRole("listitem").filter({ hasText: code });
+  await expect(
+    ticket.getByText("Awaiting payment", { exact: true }),
+  ).toBeVisible();
+  await expect(buyer.getByText(/The store accepted your order/)).toBeVisible();
+  await page.getByRole("link", { name: "Awaiting payment" }).click();
+  const unclaim = page.getByRole("button", { name: "Mark unclaimed" });
+  await unclaim.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Mew ex");
+  await expect(dialog).toContainText("Umbreon VMAX");
+  await dialog.getByRole("button", { name: "Keep order" }).click();
+  await expect(unclaim).toBeFocused();
+  await unclaim.click();
+  await dialog.getByRole("button", { name: "Release all items" }).click();
+  const recent = page.getByRole("region", { name: "Recent orders" });
+  await expect(recent).toContainText("unclaimed");
+  await recent.getByRole("searchbox").fill(code);
+  await recent.getByRole("button", { name: "Search orders" }).click();
+  await expect(recent).toContainText(code);
+  await recent.getByRole("link").filter({ hasText: code }).click();
+  await expect(page.getByText(/1 × Mew ex/)).toBeVisible();
+  await buyer.reload();
+  await expect(
+    buyer.getByRole("heading", { name: "Order unclaimed" }),
+  ).toBeVisible();
+  const another = await newBuyer(browser, slug);
+  await add(another, "Mew ex");
+});
 const BANK = "Commercial Bank, Nugegoda\nE2E Cards\n8001234567";
 
 test("an online buyer picks delivery and bank transfer, then sees where to pay", async ({
@@ -89,7 +149,7 @@ test("an online buyer picks delivery and bank transfer, then sees where to pay",
 
   // The seller sees where to send it and who to call, with transfer picked.
   await page.goto("/dashboard");
-  await page.getByRole("link", { name: "Review sale" }).first().click();
+  await page.getByRole("link", { name: "Mark paid" }).first().click();
   const how = page.getByRole("region", { name: "Delivery and payment" });
   await expect(how).toContainText("Delivery · Bank transfer");
   await expect(how).toContainText("12 Galle Rd, Colombo 3");

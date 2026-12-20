@@ -9,6 +9,7 @@ import {
   sql,
   exists,
   lte,
+  gt,
 } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
@@ -17,7 +18,6 @@ import {
   auctionBid as b,
   auctionAward as w,
   listing,
-  activeHold,
   store,
   user,
   sellerAccess as g,
@@ -25,7 +25,8 @@ import {
 } from "@/db/schema";
 import { stockReason } from "@/lib/ledger";
 import { listStock } from "@/lib/listings";
-import { safeImageUrl, ownPhotoUrl } from "@/lib/pricing/images";
+import type { ConditionPhotos } from "./auction-photos";
+import { ownPhotoUrl } from "@/lib/pricing/images";
 import { currencies, cap, minor, bidTerms, price } from "./bid-money";
 
 type Lot = typeof a.$inferSelect;
@@ -37,7 +38,11 @@ async function clock(db: Tx) {
     .from(sql`(select 1) as t`);
   return new Date(r.time);
 }
-const validSeller = and(eq(g.auctioneer, true), isNull(store.suspendedAt));
+const validSeller = and(
+  eq(g.vendor, true),
+  eq(g.auctioneer, true),
+  isNull(store.suspendedAt),
+);
 async function seller(tx: Tx, id: string, exclusive: boolean) {
   return (
     await tx
@@ -66,12 +71,7 @@ export const terms = z.object({
   minutes: z.coerce.number().int().min(1).max(10080),
   delay: z.coerce.number().int().min(0).max(10080),
 });
-export async function publish(
-  db: Db,
-  owner: string,
-  storeId: string,
-  raw: unknown,
-) {
+export function validateTerms(raw: unknown) {
   const parsed = terms.safeParse(raw);
   if (!parsed.success)
     return {
@@ -85,6 +85,27 @@ export async function publish(
   if (!opening || !increment)
     return {
       error: "Enter positive amounts with up to " + scale + " decimal places.",
+    };
+  return { currency, listingId, minutes, delay, scale, opening, increment };
+}
+export async function publish(
+  db: Db,
+  owner: string,
+  storeId: string,
+  raw: unknown,
+  photos: ConditionPhotos,
+) {
+  const checked = validateTerms(raw);
+  if ("error" in checked) return { error: checked.error! };
+  const { currency, listingId, minutes, delay, scale, opening, increment } =
+    checked;
+  if (
+    !ownPhotoUrl(photos?.front?.url) ||
+    !ownPhotoUrl(photos?.back?.url) ||
+    photos.front.url === photos.back.url
+  )
+    return {
+      error: "Upload separate photos of the actual item’s front and back.",
     };
   return db.transaction(async (tx) => {
     const s = await seller(tx, storeId, true);
@@ -102,13 +123,11 @@ export async function publish(
       .from(listing)
       .where(and(eq(listing.id, listingId), eq(listing.storeId, storeId)))
       .for("update");
-    const [item] = await listStock(tx, storeId, { id: listingId });
-    const held = await tx
-      .select()
-      .from(activeHold)
-      .where(eq(activeHold.listingId, listingId))
-      .limit(1);
-    if (!item || item.qty !== 1 || item.inEvent || held.length)
+    const [item] = await listStock(tx, storeId, {
+      id: listingId,
+      forAuction: true,
+    });
+    if (!item)
       return {
         error: "Choose one available item with no reservations or holds.",
       };
@@ -137,8 +156,10 @@ export async function publish(
         ]
           .filter(Boolean)
           .join(" · "),
-        image:
-          safeImageUrl(item.imageUrl) ?? ownPhotoUrl(item.imageUrl) ?? null,
+        image: photos.front.url,
+        backImage: photos.back.url,
+        frontFileId: photos.front.fileId,
+        backFileId: photos.back.fileId,
       })
       .returning({ id: a.id });
     return { id: lot.id };
@@ -309,18 +330,18 @@ export async function settle(db: Db, id: string, op?: Operation) {
       await stockReason(tx, "auction_handoff", award.reference);
       const changed = await tx
         .update(listing)
-        .set({ qty: 0 })
+        .set({ qty: sql`${listing.qty} - 1` })
         .where(
           and(
             eq(listing.id, lot.listingId),
             eq(listing.storeId, lot.storeId),
-            eq(listing.qty, 1),
+            gt(listing.qty, 0),
           ),
         )
         .returning({ id: listing.id });
       if (!changed.length) throw Error("Invalid auction stock");
     }
-    return true;
+    return op && resolution === "expired" ? ("expired" as const) : true;
   });
 }
 export async function sweepAuctions(db: Db) {
@@ -358,7 +379,10 @@ export function startAuctions(db: Db) {
   };
   g.auctionTimer = setTimeout(tick, 0);
 }
-export function phase(lot: Lot, now: number) {
+export function phase(
+  lot: Pick<Lot, "result" | "starts" | "ends">,
+  now: number,
+) {
   return (
     lot.result ??
     (now < lot.starts.getTime()
@@ -399,7 +423,26 @@ export async function lots(
   );
   const rows = await db
     .select({
-      lot: a,
+      lot: {
+        id: a.id,
+        storeId: a.storeId,
+        listingId: a.listingId,
+        title: a.title,
+        description: a.description,
+        image: a.image,
+        backImage: a.backImage,
+        currency: a.currency,
+        scale: a.scale,
+        opening: a.opening,
+        increment: a.increment,
+        starts: a.starts,
+        ends: a.ends,
+        originalEnd: a.originalEnd,
+        result: a.result,
+        closed: a.closed,
+        released: a.released,
+        createdAt: a.createdAt,
+      },
       slug: store.slug,
       name: store.name,
       seq: b.seq,

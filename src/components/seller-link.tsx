@@ -15,18 +15,12 @@ function subscribe(onChange: () => void) {
   };
 }
 
-/**
- * "Dashboard" for a signed-in seller, "Seller sign in" for everyone else.
- * Asked in the browser so the public pages stay static. The last answer is
- * kept in localStorage so a returning seller sees the right word at once;
- * the session check then confirms or corrects it.
- */
+/** Public pages link to the account. Vendor tools are shown there after a role check. */
 export function SellerLink({ className }: { className?: string }) {
   const signedIn = useSignedIn();
-  // Either way it opens /dashboard; signed out, the proxy sends it to /login.
   return (
-    <Link href="/dashboard" className={className}>
-      {signedIn ? "Dashboard" : "Seller sign in"}
+    <Link href={signedIn ? "/account" : "/login"} className={className}>
+      {signedIn ? "My account" : "Sign in"}
     </Link>
   );
 }

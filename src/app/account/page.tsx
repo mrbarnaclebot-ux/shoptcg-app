@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { waitingCount, linesFor } from "@/lib/request-reads";
+import { LocalTime } from "@/components/local-time";
 import { redirect } from "next/navigation";
 import { desc, eq, and, sql } from "drizzle-orm";
 import { getCurrentUser } from "@/lib/session";
@@ -17,18 +19,18 @@ import {
 } from "lucide-react";
 import { RefreshAt } from "@/components/refresh-at";
 import { AccountShell, sections, type Tab } from "./navigation";
-import { VendorIdFields } from "./vendor-id-fields";
+import { VendorApplication } from "./vendor-application";
 import { AuctionRow, EmptyActivity } from "./activity";
 import { getDb } from "@/db";
 import { request, sale, saleVoid, store } from "@/db/schema";
-import { lineButton, TicketButton } from "@/components/ticket-button";
+import { lineButton } from "@/components/ticket-button";
 
 import {
   ChangeEmail,
   DeleteAccount,
 } from "../dashboard/settings/account-forms";
 import { ChangePassword } from "../dashboard/settings/change-password";
-import { apply, withdraw, requestProof, linkOrder } from "./actions";
+import { withdraw, requestProof, linkOrder } from "./actions";
 
 export const metadata = { title: "My account", robots: { index: false } };
 type Props = PageProps<"/account">;
@@ -64,6 +66,8 @@ async function Collector({ searchParams }: Props) {
     latestApplication(db, u.id),
     db
       .select({
+        id: store.id,
+        sellingMode: store.sellingMode,
         name: store.name,
         slug: store.slug,
         avatarUrl: store.avatarUrl,
@@ -87,6 +91,8 @@ async function Collector({ searchParams }: Props) {
             id: request.id,
             code: request.code,
             status: request.status,
+            accepted: request.acceptedAt,
+            online: request.onlineOrder,
             date: request.createdAt,
             name: store.name,
             slug: store.slug,
@@ -113,6 +119,10 @@ async function Collector({ searchParams }: Props) {
           .limit(41)
           .offset(page * 40)
       : [];
+  const lines = await linesFor(
+    db,
+    orders.filter((o) => !o.items).map((o) => o.id),
+  );
   const more = rows.length > 40 || orders.length > 40;
   return (
     <AccountShell
@@ -120,7 +130,11 @@ async function Collector({ searchParams }: Props) {
       email={u.email}
       admin={isAdminEmail(u.email)}
       grant={grant}
-      shop={shop}
+      shop={
+        grant?.vendor && shop
+          ? { ...shop, waiting: await waitingCount(db, shop.id) }
+          : undefined
+      }
       pending={!!last && !last.decision}
     >
       {tab === "apply" ? (
@@ -140,16 +154,6 @@ async function Collector({ searchParams }: Props) {
                 </p>
               )}
             </div>
-          )}
-          {q.wait && (
-            <p role="alert">Wait 30 seconds before submitting again.</p>
-          )}
-          {q.invalid && (
-            <p role="alert" className="text-danger">
-              {q.invalid === "link"
-                ? "Enter a valid HTTPS Instagram profile link."
-                : "Choose two readable JPEG, PNG or WebP images, up to 2 MB each."}
-            </p>
           )}
           {last && last.decision !== "approved" && (
             <div className={panel}>
@@ -174,30 +178,7 @@ async function Collector({ searchParams }: Props) {
             </div>
           )}
           {canApply && !shop?.suspendedAt && (!last || last.decision) && (
-            <form
-              className={panel}
-              action={apply}
-              encType="multipart/form-data"
-            >
-              <h3 className="text-lg font-semibold">Request vendor access</h3>
-              <p className="text-sm text-muted-foreground">
-                One review covers store sales and auctions.
-              </p>
-              <label className="font-medium">
-                Instagram profile link
-                <input
-                  className={field}
-                  name="instagram"
-                  type="url"
-                  required
-                  maxLength={200}
-                  placeholder="https://www.instagram.com/yourname/"
-                  autoComplete="url"
-                />
-              </label>
-              <VendorIdFields field={field} />
-              <TicketButton type="submit">Submit for review</TicketButton>
-            </form>
+            <VendorApplication field={field} panel={panel} />
           )}
         </>
       ) : tab === "settings" ? (
@@ -290,6 +271,9 @@ async function Collector({ searchParams }: Props) {
               </details>
             </>
           )}
+          {orders.length > 0 && (
+            <h2 className="text-xl font-bold">My purchases</h2>
+          )}
           {orders.slice(0, 40).map((o) => (
             <section key={o.id} className={panel}>
               <Link
@@ -304,13 +288,32 @@ async function Collector({ searchParams }: Props) {
                 {o.original ?? o.name} · {o.receipt ?? o.code}
               </Link>
               <p>
-                {o.date.toISOString().slice(0, 10)} ·{" "}
-                {o.voided ? "Voided" : o.status}{" "}
-                {o.total && " · USD " + o.total}
+                <LocalTime value={o.date} dateOnly /> ·{" "}
+                {o.voided
+                  ? "Voided"
+                  : o.status === "confirmed"
+                    ? "Paid"
+                    : o.status === "pending" && o.online
+                      ? o.accepted
+                        ? "Awaiting payment"
+                        : "Awaiting store review"
+                      : o.status}{" "}
+                {o.total && (
+                  <span className="tabular-nums"> · USD {o.total}</span>
+                )}
               </p>
-              <p>{o.items}</p>
+              <p>
+                {o.items ??
+                  lines
+                    .get(o.id)
+                    ?.map((l) => l.qty + " × " + l.name)
+                    .join(", ")}
+              </p>
             </section>
           ))}
+          {tab === "orders" && rows.length > 0 && (
+            <h2 className="text-xl font-bold">Auction wins</h2>
+          )}
           {rows.slice(0, 40).map((r) => (
             <AuctionRow key={r.id} lot={r} />
           ))}

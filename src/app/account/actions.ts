@@ -22,17 +22,21 @@ import { access, decide, latestApplication } from "@/lib/access";
 import { getCurrentUser, requireUser } from "@/lib/session";
 import { movedSlug } from "@/lib/stores";
 
-export async function apply(form: FormData) {
+export async function apply(
+  _previous: { error?: string },
+  form: FormData,
+): Promise<{ error?: string }> {
   const u = await requireUser();
   const instagram = instagramLink(form.get("instagram"));
-  if (!instagram) redirect("/account?tab=apply&invalid=link");
+  if (!instagram)
+    return { error: "Enter a valid HTTPS Instagram profile link." };
   const db = getDb();
   const grant = await access(db, u.id);
   if (grant?.reviewed) redirect("/account?tab=apply");
   const last = await latestApplication(db, u.id);
   if (last && !last.decision) redirect("/account?tab=apply");
   if (last && Date.now() - last.createdAt.getTime() < 30000)
-    redirect("/account?tab=apply&wait=1");
+    return { error: "Wait 30 seconds before submitting again." };
   let front: string, back: string;
   try {
     const images = await Promise.all([
@@ -41,25 +45,34 @@ export async function apply(form: FormData) {
     ]);
     [front, back] = images.map(sealId);
   } catch {
-    redirect("/account?tab=apply&invalid=images");
+    return {
+      error: "Choose two readable JPEG, PNG or WebP images, up to 2 MB each.",
+    };
   }
-  await db.transaction(async (tx) => {
-    const [application] = await tx
-      .insert(sellerApplication)
-      .values({
-        userId: u.id,
-        role: "vendor",
-        name: instagram.split("/")[3],
-        region: "",
-        evidence: "Instagram verification",
-      })
-      .onConflictDoNothing()
-      .returning({ id: sellerApplication.id });
-    if (application)
-      await tx
-        .insert(vendorIdentity)
-        .values({ applicationId: application.id, instagram, front, back });
-  });
+  try {
+    await db.transaction(async (tx) => {
+      const [application] = await tx
+        .insert(sellerApplication)
+        .values({
+          userId: u.id,
+          role: "vendor",
+          name: instagram.split("/")[3],
+          region: "",
+          evidence: "Instagram verification",
+        })
+        .onConflictDoNothing()
+        .returning({ id: sellerApplication.id });
+      if (application)
+        await tx
+          .insert(vendorIdentity)
+          .values({ applicationId: application.id, instagram, front, back });
+    });
+  } catch {
+    return {
+      error:
+        "We couldn’t confirm the submission. Check your application status before trying again.",
+    };
+  }
   redirect("/account?tab=apply");
 }
 export async function withdraw(form: FormData) {

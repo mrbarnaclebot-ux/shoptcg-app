@@ -158,8 +158,8 @@ export default function HelpPage() {
           <p>
             Everything you need to run your store, online or at a show. Signed
             in? Go to your{" "}
-            <Link href="/dashboard" className={link}>
-              dashboard
+            <Link href="/account" className={link}>
+              account
             </Link>
             .
           </p>
@@ -190,17 +190,20 @@ export default function HelpPage() {
           <section className="my-6 grid gap-3">
             <h2 className="font-display text-4xl font-black">Auctions</h2>
             <p>
-              Open an auction and sign in to save it or bid. Review the currency
-              and exact amount before confirming. My account shows your bids,
-              saved auctions and orders. The seller receives the winner’s email
-              for up to 24 hours to arrange handoff.
+              Open an auction and select a photo to zoom in. Check both sides
+              for wear and damage. Sign in to save the auction or bid. Review
+              the currency and exact amount before confirming. My account shows
+              your bids, saved auctions and orders. The seller receives the
+              winner’s email for up to 24 hours to arrange handoff.
             </p>
             <p>
               Verified vendors can open their store in online mode, then choose
-              Manage auctions on the dashboard. Select a visible, single-copy
-              item with no holds. Publishing reserves it until cancellation, an
-              unsold close or handoff resolution. Cancel only before the first
-              bid.
+              Auction beside an item in Inventory or open Manage auctions.
+              Select a visible, available item with no holds. Upload your own
+              front and back photos of the exact copy. Make sure all four
+              corners and any damage are visible. Publishing reserves the entire
+              listing until cancellation, an unsold close or handoff resolution.
+              Handoff deducts one copy. Cancel only before the first bid.
             </p>
           </section>
           <Section id="start" wide shots={["tips"]}>
@@ -337,8 +340,10 @@ export default function HelpPage() {
               <li>
                 <strong>Online store:</strong> buyers order from your link. You
                 confirm, then get in touch to arrange payment and pickup or
-                delivery. Items are held for 24 hours. tcgmart doesn&apos;t take
-                payments or ship.
+                delivery. Online orders stay reserved until paid, cancelled or
+                released. Accept an order to show Awaiting payment, or mark it
+                paid directly. Mark unclaimed releases the entire unpaid order.
+                tcgmart doesn&apos;t take payments or ship.
               </li>
             </ul>
             <p>

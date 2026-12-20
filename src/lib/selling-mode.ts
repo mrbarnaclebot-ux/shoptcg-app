@@ -10,9 +10,9 @@ export type SellingMode = (typeof SELLING_MODES)[number];
  * How long a sent cart holds stock. A buyer walks to a table in minutes; an
  * online seller may not see the order for hours.
  */
-export const HOLD_MS: Record<SellingMode, number> = {
+export const HOLD_MS = {
   table: 15 * 60_000,
-  online: 24 * 60 * 60_000,
+  online: null,
 };
 
 /** "+15 min" on the sale screen, for a buyer who went to the ATM. */
@@ -59,9 +59,10 @@ export const MODE_COPY = {
     cartTotal: "Total",
     adjust: "The seller may adjust prices or add a discount when they confirm.",
     nameHelp: "So the seller knows who the order is from.",
-    holdNote: "Items are held for you for 24 hours.",
+    holdNote:
+      "Your items stay reserved until the order is paid, cancelled or released by the store.",
     sentNext:
-      "The seller will confirm your order and email you to arrange payment and pickup or delivery. Your items are held for you.",
+      "Your items are reserved. The store will review your order and arrange payment and pickup or delivery.",
     codeLabel: "Your order code",
     sentWord: "Order",
     declined: "Items are back in the store. You can send a new cart.",

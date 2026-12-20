@@ -31,6 +31,10 @@ test("exact minor units and limits", () => {
   for (const value of ["0", "-1", "1.001", "1e4", "10000000000", "$4", "1."])
     expect(minor(value, 2)).toBeNull();
 });
+const photos = {
+  front: { url: "data:image/webp;base64,AA==", fileId: "front-id" },
+  back: { url: "data:image/webp;base64,AQ==", fileId: "back-id" },
+};
 const input = (listingId: string) => ({
   listingId,
   currency: "LKR",
@@ -46,7 +50,7 @@ const attempt = (id: string, amount = "18000") => ({
   attempt: randomUUID(),
   terms: bidTerms,
 });
-async function seed(db: Db) {
+async function seed(db: Db, qty = 1) {
   const owner = randomUUID().slice(0, 10),
     storeId = await addStore(db, owner);
   await db
@@ -74,11 +78,11 @@ async function seed(db: Db) {
       name: "Mew",
       kind: "sealed",
       language: "en",
-      qty: 1,
+      qty,
       overridePrice: "10",
     })
     .returning();
-  const result = await publish(db, owner, storeId, input(item.id));
+  const result = await publish(db, owner, storeId, input(item.id), photos);
   if (!("id" in result)) throw Error(result.error);
   return { id: result.id, owner, buyers, storeId, item };
 }
@@ -171,9 +175,9 @@ test("reserved inventory is exclusive and released by a pre-bid cancellation", a
   const { item, id, storeId, owner } = await seed(db);
   expect(await listStock(db, storeId, { forSale: true })).toHaveLength(0);
   expect(await addToTableSale(db, storeId, item.id)).toBeNull();
-  expect(await publish(db, owner, storeId, input(item.id))).toHaveProperty(
-    "error",
-  );
+  expect(
+    await publish(db, owner, storeId, input(item.id), photos),
+  ).toHaveProperty("error");
   await expect(
     db.update(listing).set({ qty: 0 }).where(eq(listing.id, item.id)),
   ).rejects.toThrow();
@@ -182,6 +186,17 @@ test("reserved inventory is exclusive and released by a pre-bid cancellation", a
     true,
   );
   expect(await listStock(db, storeId, { forSale: true })).toHaveLength(1);
+  const [lot] = await lots(db, { id });
+  expect(lot.image).toBe(photos.front.url);
+  expect(lot.backImage).toBe(photos.back.url);
+  expect(lot).not.toHaveProperty("frontFileId");
+  expect(lot).not.toHaveProperty("backFileId");
+  expect(
+    await publish(db, owner, storeId, input(item.id), {
+      ...photos,
+      front: { url: "https://assets.tcgdex.net/stock.png", fileId: null },
+    }),
+  ).toHaveProperty("error");
 });
 test("bid rules, idempotency, privacy, award and single stock decrement", async () => {
   const {
@@ -247,6 +262,58 @@ test("bid rules, idempotency, privacy, award and single stock decrement", async 
   expect(
     await db.select().from(auctionAward).where(eq(auctionAward.auctionId, id)),
   ).toHaveLength(1);
+});
+test("a multi-copy listing is locked until handoff and only one copy leaves stock", async () => {
+  const { item, buyers, owner, id, storeId } = await seed(db, 3);
+  expect(await listStock(db, storeId, { forAuction: true })).toHaveLength(0);
+  expect(await listStock(db, storeId, { forSale: true })).toHaveLength(0);
+  expect(await bid(db, buyers[0], attempt(id))).toEqual({ accepted: 1 });
+  const past = new Date(Date.now() - 1000);
+  await db
+    .update(auction)
+    .set({
+      starts: new Date(Date.now() - 60000),
+      originalEnd: past,
+      ends: past,
+    })
+    .where(eq(auction.id, id));
+  expect(await settle(db, id)).toBe(true);
+  expect(await settle(db, id, { owner, action: "handed", reason: "" })).toBe(
+    true,
+  );
+  expect(await settle(db, id, { owner, action: "handed", reason: "" })).toBe(
+    false,
+  );
+  expect(await listStock(db, storeId, { forAuction: true })).toMatchObject([
+    { id: item.id, qty: 2 },
+  ]);
+  expect(
+    await publish(db, buyers[0], storeId, input(item.id), photos),
+  ).toHaveProperty("error");
+});
+test("a confirmation crossing the deadline reports expiration without deducting stock", async () => {
+  const { owner, storeId, id, buyers } = await seed(db);
+  await bid(db, buyers[0], attempt(id));
+  const past = new Date(Date.now() - 1000);
+  await db
+    .update(auction)
+    .set({
+      starts: new Date(Date.now() - 60000),
+      originalEnd: past,
+      ends: past,
+    })
+    .where(eq(auction.id, id));
+  await settle(db, id);
+  await db
+    .update(auctionAward)
+    .set({ deadline: past })
+    .where(eq(auctionAward.auctionId, id));
+  expect(await settle(db, id, { owner, action: "handed", reason: "" })).toBe(
+    "expired",
+  );
+  expect(await listStock(db, storeId, { forAuction: true })).toMatchObject([
+    { qty: 1 },
+  ]);
 });
 test("suspension voids pending lots permanently", async () => {
   const { storeId, id, buyers } = await seed(db);

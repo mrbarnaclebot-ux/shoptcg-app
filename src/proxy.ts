@@ -1,6 +1,7 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/db";
+import { access } from "@/lib/access";
 import { getAuth } from "@/lib/auth";
 import { BUYER_COOKIE } from "@/lib/buyer-session";
 import { canonicalRedirect } from "@/lib/canonical-host";
@@ -121,7 +122,12 @@ async function signedInToDashboard(req: NextRequest) {
   const session = await getAuth()
     .api.getSession({ headers: req.headers })
     .catch(() => null);
-  if (session) return NextResponse.redirect(new URL("/dashboard", req.url));
+  if (session?.user.emailVerified) {
+    const grant = await access(getDb(), session.user.id);
+    return NextResponse.redirect(
+      new URL(grant?.vendor ? "/dashboard" : "/account", req.url),
+    );
+  }
 }
 
 export const config = {

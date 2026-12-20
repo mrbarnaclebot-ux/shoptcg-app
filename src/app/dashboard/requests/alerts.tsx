@@ -49,14 +49,25 @@ async function unsubscribePush() {
 }
 
 /** "Chime for new lists" and "Test alert". Push is off, silently, without VAPID keys. */
-export function AlertsRow({ publicKey }: { publicKey: string | null }) {
+export function AlertsRow({
+  publicKey,
+  online,
+}: {
+  publicKey: string | null;
+  online?: boolean;
+}) {
   const on = useSyncExternalStore(onSoundChange, soundOn, () => false);
+  const [subscribed, setSubscribed] = useState(false);
+  const [testStatus, setTestStatus] = useState("");
   const [note, setNote] = useState<keyof typeof PUSH_NOTE | null>(null);
   const canPush = () =>
     publicKey && "serviceWorker" in navigator && "PushManager" in window;
   const resubscribe = (key: string) =>
     subscribePush(key)
-      .then(setNote)
+      .then((result) => {
+        setNote(result);
+        setSubscribed(!result);
+      })
       .catch((err) => {
         console.error("[push] subscribe failed", err);
         setNote("failed");
@@ -77,6 +88,8 @@ export function AlertsRow({ publicKey }: { publicKey: string | null }) {
     return () => removeEventListener("pointerdown", unlockAudio);
   }, [on]);
   const toggle = () => {
+    setSubscribed(false);
+    setTestStatus("");
     setSoundOn(!on);
     if (!on) chime();
     if (!canPush()) return;
@@ -96,18 +109,44 @@ export function AlertsRow({ publicKey }: { publicKey: string | null }) {
           onChange={toggle}
           className="size-6 accent-brand"
         />
-        Chime for new lists
+        {online ? "Chime for new orders" : "Chime for new lists"}
       </label>
       <button
         type="button"
         onClick={() => {
           chime();
-          sendTestPush().catch(() => {});
+          if (!on || !canPush() || Notification.permission !== "granted")
+            setTestStatus("Test sound played. Phone notifications are off.");
+          else {
+            setTestStatus("Testing phone notifications…");
+            sendTestPush().then(
+              () =>
+                setTestStatus(
+                  "Test requested. Check your phone for the notification.",
+                ),
+              () =>
+                setTestStatus(
+                  "Phone alert failed. Check your connection and try again.",
+                ),
+            );
+          }
         }}
         className="min-h-11 font-semibold underline decoration-brand decoration-[1.5px] underline-offset-[5px]"
       >
         Test alert
       </button>
+      {on && !note && (
+        <p className="basis-full text-sm text-muted-foreground" role="status">
+          {subscribed
+            ? "Phone notifications enabled"
+            : "Sound on this page · phone notifications inactive"}
+        </p>
+      )}
+      {testStatus && (
+        <p role="status" className="basis-full text-muted-foreground">
+          {testStatus}
+        </p>
+      )}
       {note && (
         <p role="status" className="basis-full text-muted-foreground">
           {PUSH_NOTE[note]}

@@ -5,23 +5,20 @@ import {
   ArrowUpRight,
   BadgeCheck,
   Boxes,
+  Inbox,
   ChevronRight,
   CircleUserRound,
   Clock3,
-  Compass,
   Gavel,
   Heart,
-  LayoutDashboard,
   Package,
   Settings2,
-  ShieldCheck,
   Store,
   type LucideIcon,
 } from "lucide-react";
-import { Wordmark } from "@/components/wordmark";
+import { WorkspaceHeader } from "@/components/workspace-header";
 import { VerifiedStore } from "@/components/verified-store";
 import type { access } from "@/lib/access";
-import { SignOut } from "../dashboard/settings/sign-out";
 
 export const sections = {
   bids: { label: "My bids", icon: Gavel },
@@ -37,6 +34,8 @@ type Props = {
   admin: boolean;
   grant: Awaited<ReturnType<typeof access>>;
   shop?: {
+    waiting: number;
+    sellingMode: string;
     name: string;
     slug: string;
     avatarUrl: string | null;
@@ -61,7 +60,7 @@ function Tool({
     <Link
       href={href}
       aria-current={current ? "page" : undefined}
-      className="group flex min-h-12 items-center gap-2.5 rounded-[9px] px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-white/5 hover:text-text aria-[current=page]:bg-brand/10 aria-[current=page]:text-brand-text"
+      className="group flex min-h-12 flex-col items-center justify-center gap-1 rounded-[9px] px-2 text-center text-sm lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 lg:text-left font-semibold text-muted-foreground transition-colors hover:bg-white/5 hover:text-text aria-[current=page]:bg-brand/10 aria-[current=page]:text-brand-text"
     >
       <Icon aria-hidden size={18} />
       {children}
@@ -91,10 +90,7 @@ function SellerMenu({
   return (
     <nav
       aria-label="Selling"
-      className={
-        "self-start rounded-[16px] border border-white/10 bg-surface p-2" +
-        (!grant && tab !== "apply" ? " max-lg:order-last" : "")
-      }
+      className="min-w-0 self-start rounded-[16px] border border-white/10 bg-surface p-2"
     >
       {shop ? (
         <Link
@@ -138,10 +134,11 @@ function SellerMenu({
           Selling
         </p>
       )}
-      <div className="mt-1 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] lg:grid-cols-1">
-        {grant && (
-          <Tool href="/dashboard" icon={LayoutDashboard}>
-            {shop ? "Dashboard" : "Set up store"}
+      <div className="mt-1 grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] lg:grid-cols-1">
+        {shop && (
+          <Tool href="/dashboard" icon={Inbox}>
+            {shop.sellingMode === "online" ? "Store orders" : "Requests"} (
+            {shop.waiting})
           </Tool>
         )}
         {shop && (
@@ -151,7 +148,7 @@ function SellerMenu({
         )}
         {shop && grant?.auctioneer && (
           <Tool href="/dashboard/auctions" icon={Gavel}>
-            My auctions
+            Manage auctions
           </Tool>
         )}
         <Tool
@@ -177,54 +174,25 @@ export function AccountShell({
 }: Props) {
   return (
     <>
-      <header className="border-b border-white/10">
-        <div className="mx-auto flex min-h-16 max-w-6xl items-center gap-2 px-4 sm:gap-7 sm:px-8">
-          <Wordmark />
-          <Link
-            href="/#auctions"
-            aria-label="Browse auctions"
-            className="ml-auto inline-flex min-h-11 items-center gap-2 text-sm font-semibold hover:text-brand-text"
-          >
-            <Compass aria-hidden size={17} className="hidden sm:block" />
-            <span className="hidden sm:inline">Browse auctions</span>
-            <span className="sm:hidden" aria-hidden>
-              Browse
-            </span>
-          </Link>
-          <SignOut
-            compact
-            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-text"
-          />
-        </div>
-      </header>
+      <WorkspaceHeader vendor={!!grant?.vendor} admin={admin} setup={!shop} />
       <main className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-8 [overflow-wrap:anywhere]">
-        <div className="flex flex-wrap items-center gap-3 py-6 sm:gap-5 sm:py-10">
+        <div className="flex flex-wrap items-center gap-3 py-4 sm:gap-5 sm:py-7">
           <div className="hidden size-16 shrink-0 place-content-center rounded-full border border-brand/25 bg-brand/10 text-brand-text sm:grid">
             <CircleUserRound aria-hidden size={34} strokeWidth={1.5} />
           </div>
-          <div className="min-w-0 flex-[1_1_10rem] sm:flex-none">
+          <div className="min-w-0 flex-1">
             <h1 className="font-display text-[clamp(2rem,8vw,2.5rem)] leading-none font-black sm:text-5xl">
               My account
             </h1>
             <p className="mt-1.5 text-sm text-muted-foreground">{email}</p>
           </div>
-          {admin && (
-            <Link
-              href="/admin"
-              className="ml-auto inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[10px] border border-white/15 px-3 text-sm font-semibold hover:bg-surface"
-            >
-              <ShieldCheck aria-hidden size={18} className="text-brand-text" />
-              Admin
-              <ArrowUpRight
-                aria-hidden
-                size={15}
-                className="hidden sm:inline"
-              />
-            </Link>
-          )}
         </div>
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8">
-          <SellerMenu shop={shop} grant={grant} tab={tab} pending={pending} />
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8">
+          <div
+            className={!shop && tab === "apply" ? "hidden lg:block" : "min-w-0"}
+          >
+            <SellerMenu shop={shop} grant={grant} tab={tab} pending={pending} />
+          </div>
           <div className="grid min-w-0 gap-5">
             <nav
               aria-label="Collector"
@@ -235,10 +203,10 @@ export function AccountShell({
                   key={key}
                   href={"/account?tab=" + key}
                   aria-current={key === tab ? "page" : undefined}
-                  className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-[9px] py-2 text-[clamp(0.7rem,3.3vw,0.875rem)] font-semibold text-muted-foreground transition-colors hover:bg-white/5 hover:text-text aria-[current=page]:bg-brand aria-[current=page]:text-bg sm:flex-row sm:gap-2"
+                  className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-[9px] py-2 text-[clamp(0.75rem,3.4vw,0.875rem)] font-semibold text-muted-foreground transition-colors hover:bg-white/5 hover:text-text aria-[current=page]:bg-brand aria-[current=page]:text-bg sm:flex-row sm:gap-2"
                 >
                   <Icon aria-hidden size={18} />
-                  {label}
+                  {key === "orders" && shop ? "Purchases" : label}
                 </Link>
               ))}
             </nav>

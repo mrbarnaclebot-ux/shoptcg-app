@@ -13,6 +13,7 @@ import {
   PAGE_ROWS,
 } from "@/lib/listings";
 import { tableSale } from "@/lib/requests";
+import { access } from "@/lib/access";
 import { requireStore } from "@/lib/session";
 import { awaitingPrice, vendorPrice } from "@/lib/vendor-price";
 import { Bulk } from "./bulk";
@@ -25,7 +26,7 @@ export default function InventoryPage({
   searchParams,
 }: PageProps<"/dashboard/inventory">) {
   return (
-    <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-6 px-4 pt-8 pb-16 md:px-6 lg:px-8">
+    <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-4 px-4 pt-4 md:gap-6 md:pt-8 pb-16 md:px-6 lg:px-8">
       <Suspense fallback={<Skeleton />}>
         <Inventory searchParams={searchParams} />
       </Suspense>
@@ -36,13 +37,14 @@ export default function InventoryPage({
 async function Inventory({
   searchParams,
 }: Pick<PageProps<"/dashboard/inventory">, "searchParams">) {
-  const { store } = await requireStore();
+  const { user, store } = await requireStore();
   const filter = filterSchema.parse(await searchParams);
-  const [rows, selling, all, total] = await Promise.all([
+  const [rows, selling, all, total, grant] = await Promise.all([
     listStock(getDb(), store.id, filter),
     tableSale(getDb(), store.id),
     countListings(getDb(), store.id),
     countStock(getDb(), store.id, filter),
+    access(getDb(), user.id),
   ]);
   const today = new Date().toISOString().slice(0, 10);
   const filtered = Boolean(filter.q || filter.kind || filter.language);
@@ -85,6 +87,7 @@ async function Inventory({
                 <StockRow
                   key={r.id}
                   row={r}
+                  canAuction={!!grant?.auctioneer && !store.suspendedAt}
                   price={vendorPrice(r.market, ...rule, r.overridePrice)}
                   awaiting={awaitingPrice(r)}
                   today={today}
@@ -103,12 +106,33 @@ async function Inventory({
   );
 }
 
+function CsvActions() {
+  return (
+    <>
+      {" "}
+      <ExportButton
+        href="/dashboard/inventory/export"
+        unit="item"
+        className="px-3.5"
+      >
+        Export
+      </ExportButton>
+      <Link
+        href="/dashboard/inventory/import"
+        className={`${lineButton} px-3.5`}
+      >
+        <FileSpreadsheet aria-hidden className="size-5" />
+        Import<span className="hidden sm:inline"> CSV</span>
+      </Link>
+    </>
+  );
+}
 function Header(props: { count: number | null; synced: string | null }) {
   const { count } = props;
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-4">
       <div className="flex flex-col gap-2">
-        <h1 className="font-display flex items-baseline gap-3 text-4xl font-black">
+        <h1 className="font-display flex flex-wrap items-baseline gap-x-3 text-3xl font-black sm:text-4xl">
           Inventory
           {count !== null && (
             <small className="num font-sans text-base font-semibold text-muted-foreground">
@@ -122,25 +146,23 @@ function Header(props: { count: number | null; synced: string | null }) {
             : "Market prices update nightly."}
         </p>
       </div>
-      <div className="flex flex-wrap gap-3">
+      <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:gap-3">
         <Link href="/dashboard/buy" className={`${lineButton} px-3.5`}>
           Buy
         </Link>
-        <ExportButton
-          href="/dashboard/inventory/export"
-          unit="item"
-          className="px-3.5"
-        >
-          Export
-        </ExportButton>
-        <Link
-          href="/dashboard/inventory/import"
-          className={`${lineButton} px-3.5`}
-        >
-          <FileSpreadsheet aria-hidden className="size-5" />
-          Import<span className="hidden sm:inline"> CSV</span>
-        </Link>
         <TicketButton href="/dashboard/inventory/add">Add</TicketButton>
+        <div className="hidden sm:flex gap-2">
+          <CsvActions />
+        </div>
+        <details className="relative sm:hidden">
+          <summary className="inline-flex min-h-12 cursor-pointer items-center gap-1.5 px-2 font-semibold underline">
+            <FileSpreadsheet aria-hidden size={18} />
+            CSV
+          </summary>
+          <div className="absolute right-0 z-20 grid gap-2 rounded-xl border border-border bg-surface p-3 shadow-lg">
+            <CsvActions />
+          </div>
+        </details>
       </div>
     </div>
   );

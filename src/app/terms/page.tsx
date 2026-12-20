@@ -15,7 +15,7 @@ export default function TermsPage() {
     <div className="flex flex-1 flex-col">
       <PublicHeader />
       {/* The terms are a printed handout: one sheet of paper on the hall. */}
-      <main className="paper mx-auto mb-16 w-full max-w-[72ch] flex-1 px-5 pt-10 pb-12 md:px-12">
+      <main className="paper mx-auto mb-16 w-full max-w-[68ch] leading-relaxed flex-1 px-5 pt-10 pb-12 md:px-12">
         <article className="flex flex-col gap-4 text-muted-foreground [&_h2]:mt-6 [&_h2]:border-t-[1.5px] [&_h2]:border-text [&_h2]:pt-3 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-foreground">
           <h1 className="font-display text-display font-black text-foreground">
             Terms
@@ -58,6 +58,11 @@ export default function TermsPage() {
           </ul>
           <h2>Auctions</h2>
           <p>
+            Vendors must upload their own public photos of the front and back of
+            the exact item offered, including any damage. Stock images are not
+            permitted. Inspect both photos before bidding.
+          </p>
+          <p>
             Confirm bids only if you intend to complete the handoff. Bid in the
             displayed currency. No self-bidding, manipulation or withdrawals. A
             bid in the final 30 seconds restores 30 seconds, up to five minutes
@@ -86,7 +91,8 @@ export default function TermsPage() {
             When you send a cart, the vendor sees your name, your email, what
             you asked for and, at an online store, how you chose to get it and
             pay, with any phone and delivery address you gave. The items are
-            held for 15 minutes (24 hours for an online store). If the request
+            held for 15 minutes at a table. Online orders stay reserved until
+            paid, cancelled or released by the seller. If the request
             doesn&apos;t end in a sale, your details are deleted after 30 days.
             Your phone and address are deleted after 30 days either way. To
             limit how many requests one place can send, we keep a one-way hash

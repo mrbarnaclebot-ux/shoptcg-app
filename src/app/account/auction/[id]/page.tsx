@@ -9,10 +9,14 @@ import { Room } from "./room";
 type Props = PageProps<"/account/auction/[id]">;
 export default function AuctionPage(props: Props) {
   return (
-    <main className="mx-auto w-full max-w-4xl px-5 py-9">
-      <div className="flex justify-between font-bold mb-8">
-        <Link href="/">← tcgmart.app</Link>
-        <Link href="/account">My account</Link>
+    <main className="mx-auto w-full max-w-4xl px-4 pt-3 pb-9 md:px-5 md:pt-6">
+      <div className="flex flex-wrap justify-between gap-2 font-bold mb-2 md:mb-6">
+        <Link className="inline-flex items-center min-h-11" href="/#auctions">
+          ← Auctions
+        </Link>
+        <Link className="inline-flex items-center min-h-11" href="/account">
+          My account
+        </Link>
       </div>
       <Suspense fallback={<p>Opening auction…</p>}>
         <Detail {...props} />

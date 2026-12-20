@@ -23,7 +23,7 @@
   & {
     --ink: #0c0c11;
     --paper: #f6f3ea;
-    --brand: #ff8126;
+    --brand: var(--sun);
     --y: 0;
     --sub: #bbbcc4;
     color-scheme: dark;
@@ -283,7 +283,7 @@
   .sun {
     width: 80%;
     aspect-ratio: 1;
-    top: 4%;
+    top: max(env(safe-area-inset-top), 1rem);
     left: 10%;
     border-radius: 50%;
     background: linear-gradient(160deg, #ffac3e, #f85a10 65%, #be2e0e);
@@ -565,6 +565,7 @@
     color: #55545a;
   }
   select {
+    min-height: 44px;
     background: transparent;
     color: var(--ink);
     padding: 10px 12px;
@@ -595,6 +596,10 @@
     width: 63%;
     transform: rotate(-6deg);
   }
+  .watch,
+  .timer {
+    z-index: 1;
+  }
   .watch {
     position: absolute;
     right: 12px;
@@ -624,10 +629,10 @@
     container-type: inline-size;
   }
   .lot .name {
-    font-size: clamp(13px, 9.15cqw, 23px);
+    font-size: clamp(14px, 9.15cqw, 23px);
     text-align: left;
     line-height: 1.15;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.015em;
     font-weight: 800;
     min-height: 34px;
     margin-top: 15px;
@@ -961,8 +966,8 @@
     .watch {
       right: 4px;
       top: 4px;
-      width: 38px;
-      min-height: 38px;
+      width: 44px;
+      min-height: 44px;
     }
     .watch svg {
       width: 19px;
@@ -974,7 +979,7 @@
       padding: 4px 6px;
     }
     .lot .name {
-      letter-spacing: -0.04em;
+      letter-spacing: -0.015em;
       margin-top: 6px;
     }
     .lot .row {
@@ -1243,29 +1248,10 @@
     .watch[aria-pressed="true"] svg {
       animation: collector-pop 0.36s var(--spring);
     }
-    .appeared .timer,
-    .appeared .watch,
-    .appeared .primary {
-      animation: collector-pop 0.42s calc(var(--wait) + 260ms) var(--spring)
-        backwards;
-    }
-    .appeared .watch {
-      animation-delay: calc(var(--wait) + 390ms);
-    }
-    .appeared .name,
-    .appeared .vendor,
-    .appeared .row,
     .appeared.sectionhead,
     .appeared h2,
     .appeared p {
       animation: collector-rise 0.52s var(--wait) var(--glide) backwards;
-    }
-    .appeared .name {
-      animation-delay: calc(var(--wait) + 130ms);
-    }
-    .appeared .row,
-    .appeared .vendor {
-      animation-delay: calc(var(--wait) + 200ms);
     }
     .appeared .lotart:after {
       content: "";
@@ -1338,7 +1324,12 @@
     background: #070710bd;
     backdrop-filter: blur(5px);
   }
+  #directory nav {
+    display: grid;
+    justify-items: start;
+  }
   #directory a {
+    min-height: 44px;
     display: flex;
     justify-content: flex-start;
     border-bottom: 1px solid #0002;

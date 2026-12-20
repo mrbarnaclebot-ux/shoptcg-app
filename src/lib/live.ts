@@ -8,6 +8,8 @@ import type { Db } from "@/db/open";
 // "floor" is a buyer arriving or changing an unsent list; it carries no request.
 export type LiveType =
   | "new"
+  | "accepted"
+  | "unclaimed"
   | "expired"
   | "declined"
   | "cancelled"

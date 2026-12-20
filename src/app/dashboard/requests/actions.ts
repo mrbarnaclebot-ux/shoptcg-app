@@ -4,9 +4,23 @@ import { after } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { pushNewRequest } from "@/lib/push";
-import { createRequest, declineRequest, HOLD_MS } from "@/lib/requests";
+import {
+  acceptOrder,
+  unclaimOrder,
+  createRequest,
+  declineRequest,
+  HOLD_MS,
+} from "@/lib/requests";
 import { requireStore } from "@/lib/session";
 import { getPublicStore, listPublicStock } from "@/lib/storefront";
+
+export async function updateOrder(id: string, action: "accept" | "unclaim") {
+  const { store } = await requireStore();
+  if (!z.uuid().safeParse(id).success) return false;
+  if (action === "accept") return acceptOrder(getDb(), store.id, id);
+  if (action === "unclaim") return unclaimOrder(getDb(), store.id, id);
+  return false;
+}
 
 /** False when the request is not this store's or already settled. */
 export async function declineAction(id: string) {

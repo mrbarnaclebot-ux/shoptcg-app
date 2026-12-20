@@ -143,6 +143,7 @@ export function CancelRequest({ id }: { id: string }) {
   const router = useRouter();
   const [asking, setAsking] = useState(false);
   const [pending, start] = useTransition();
+  const [unknown, setUnknown] = useState(false);
   if (!asking)
     return (
       <TicketButton variant="secondary" onClick={() => setAsking(true)}>
@@ -151,13 +152,21 @@ export function CancelRequest({ id }: { id: string }) {
     );
   const cancel = () =>
     start(async () => {
-      const done = await cancelMyRequest(id).catch(() => false);
+      const done = await cancelMyRequest(id).catch(() => null);
+      setUnknown(done === null);
+      if (done === null) return;
       if (!done) setAsking(false);
       router.refresh();
     });
   return (
     <div className="flex flex-col gap-3">
       <p className="font-semibold">Cancel and release your items?</p>
+      {unknown && (
+        <p role="alert">
+          Couldn’t confirm cancellation. Refresh to check the request before
+          trying again.
+        </p>
+      )}
       <div className="flex flex-wrap gap-3">
         <TicketButton variant="secondary" disabled={pending} onClick={cancel}>
           Yes, cancel

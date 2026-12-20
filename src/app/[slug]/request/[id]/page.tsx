@@ -38,6 +38,10 @@ export const metadata: Metadata = {
 };
 
 const COPY = {
+  unclaimed: {
+    title: "Order unclaimed",
+    sub: "The store released the reserved items without recording payment. Contact the seller if you already paid.",
+  },
   declined: {
     title: "The seller couldn't do this one.",
     sub: "", // By selling mode: modeCopy().declined.
@@ -99,20 +103,26 @@ export default async function RequestPage({
           <Ticket
             as="div"
             stub={
-              <>
-                {/* Where to walk to, from the first minute, not the last three. */}
-                {copy.showTable && r.tableLabel && (
-                  <StubValue k="Table" v={r.tableLabel} testId="stub-table" />
-                )}
-                <HoldClock at={r.expiresAt.getTime()} soon={soon} />
-              </>
+              r.expiresAt ? (
+                <>
+                  {/* Where to walk to, from the first minute, not the last three. */}
+                  {copy.showTable && r.tableLabel && (
+                    <StubValue k="Table" v={r.tableLabel} testId="stub-table" />
+                  )}
+                  <HoldClock at={r.expiresAt.getTime()} soon={soon} />
+                </>
+              ) : undefined
             }
           >
             {/* break-words, not anywhere: a long name wraps between words. */}
             <h1 className="font-display text-[clamp(1.75rem,8vw,2.5rem)] leading-[0.9] font-black text-balance break-words">
               Sent to {store.name}
             </h1>
-            <p className="mt-2 mb-4 text-muted-foreground">{copy.sentNext}</p>
+            <p role="status" className="mt-2 mb-4 text-muted-foreground">
+              {r.acceptedAt
+                ? "Awaiting payment. The store accepted your order. Your items remain reserved."
+                : copy.sentNext}
+            </p>
             <p className="text-sm font-semibold">{copy.codeLabel}</p>
             <p
               data-testid="request-code"
@@ -124,7 +134,9 @@ export default async function RequestPage({
             {r.sellingMode === "online" && (
               <CopyButton text={r.code} label="Copy code" />
             )}
-            <HoldWarning at={r.expiresAt.getTime()} soon={soon} />
+            {r.expiresAt && (
+              <HoldWarning at={r.expiresAt.getTime()} soon={soon} />
+            )}
             {gone && (
               <p className="mt-4 font-semibold text-brand-text">{gone}</p>
             )}
