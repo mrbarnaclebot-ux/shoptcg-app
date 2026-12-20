@@ -63,7 +63,7 @@ async function Inventory({
           href={`/dashboard/requests/${selling.id}`}
           className="num sticky top-2 z-10 flex min-h-12 items-center justify-between gap-3 bg-text px-4 font-semibold text-bg"
         >
-          <span>
+          <span aria-live="polite" aria-atomic="true">
             Table sale: {selling.items} {selling.items === 1 ? "item" : "items"}
             , {usd(selling.total)}
           </span>

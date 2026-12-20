@@ -1,5 +1,10 @@
 # Handoff
 
+**Navigation and inventory follow-up · 2026-12-20 · no database changes.** Production #86 was verified at `90b107e`. This follow-up shares the workspace header with Admin and sends its logo home. Mobile account shortcuts collapse under Store tools. Inventory now gives quantity and Sell room together and collapses secondary filters on phones. Astra 6.3 reviewed desktop and mobile captures. Playwright checks alignment from 320 to 1440 pixels.
+
+- The 18 optional capture journeys ran with disposable data and separate output paths. Updated stale selectors for customer removal and Cash. TCGdex passed the optional live search and pricing check. The paid pricing test requires PPT_API_KEY.
+- Browser tests upload synthetic auction photos using local storage. A simulated back upload failure checks cleanup of the first public file. A live Pinata round trip still requires test credentials. Avoid using private identity photos for these checks.
+
 **Online order inbox and connected workspaces · 2026-12-20 · [PR #85](https://github.com/mrbarnaclebot-ux/shoptcg-app/pull/85) · migrations 0041–0042.** Release both changes together through main and production after CI. Verify staging and production release IDs, help copy and the UziTCG badge. See the [design and flow review](design/WORKSPACE-REVIEW-2026-12-20.md).
 
 - Apply migrations before the new application starts. 0042 keeps active 24-hour online orders reserved indefinitely and retains historical outcomes. Expired orders stay closed. Table holds, previews, walk-ups, claim events and auction handoffs retain deadlines. The mode at checkout governs each order. Earlier application versions expect a non-null deadline, so fix forward after migration.

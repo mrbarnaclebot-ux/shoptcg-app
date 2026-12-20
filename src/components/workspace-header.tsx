@@ -12,11 +12,13 @@ export function WorkspaceHeader({
   vendor,
   admin,
   dashboard = false,
+  adminPage = false,
   setup = false,
 }: {
   vendor: boolean;
   admin: boolean;
   dashboard?: boolean;
+  adminPage?: boolean;
   setup?: boolean;
 }) {
   const action =
@@ -25,8 +27,8 @@ export function WorkspaceHeader({
     "inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-text aria-[current=location]:bg-brand aria-[current=location]:text-on-brand sm:px-4";
   return (
     <header className="border-b border-border pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 sm:px-6 lg:px-8">
-        <Wordmark href={dashboard ? "/dashboard" : "/"} />
+      <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-x-1 gap-y-1 px-3 sm:gap-x-3 py-2 sm:px-6 lg:px-8">
+        <Wordmark href="/" />
         <div className="flex items-center gap-1">
           <Link
             href="/#auctions"
@@ -41,6 +43,7 @@ export function WorkspaceHeader({
             <Link
               href="/admin"
               className={action}
+              aria-current={adminPage ? "page" : undefined}
               aria-label="Admin"
               title="Admin"
             >
@@ -50,27 +53,33 @@ export function WorkspaceHeader({
           )}
           <SignOut compact className={action + " text-muted-foreground"} />
         </div>
-        {vendor && (
+        {(vendor || adminPage) && (
           <nav
             aria-label="Workspace"
-            className="grid w-full grid-cols-2 rounded-xl border border-white/10 bg-surface p-1 md:w-auto"
+            className={
+              vendor
+                ? "grid w-full grid-cols-2 rounded-xl border border-white/10 bg-surface p-1 md:w-auto"
+                : "flex"
+            }
           >
             <Link
               href="/account"
               className={tab}
-              aria-current={!dashboard ? "location" : undefined}
+              aria-current={!dashboard && !adminPage ? "location" : undefined}
             >
               <CircleUserRound size={18} aria-hidden />
               My account
             </Link>
-            <Link
-              href="/dashboard"
-              className={tab}
-              aria-current={dashboard ? "location" : undefined}
-            >
-              <LayoutDashboard size={18} aria-hidden />
-              {setup ? "Set up store" : "Dashboard"}
-            </Link>
+            {vendor && (
+              <Link
+                href="/dashboard"
+                className={tab}
+                aria-current={dashboard ? "location" : undefined}
+              >
+                <LayoutDashboard size={18} aria-hidden />
+                {setup ? "Set up store" : "Dashboard"}
+              </Link>
+            )}
           </nav>
         )}
       </div>

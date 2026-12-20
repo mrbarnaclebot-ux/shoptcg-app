@@ -1,5 +1,5 @@
 import { headingIcon } from "@/components/bento";
-import { Activity, CircleUserRound, Search, Users } from "lucide-react";
+import { Activity, Search, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -17,7 +17,13 @@ import { listAccounts, SHOWN } from "@/lib/invites";
 import { applications } from "@/lib/access";
 import { review } from "./actions";
 import { checkEnv } from "@/lib/env-check";
-import { requireAdmin, sellerTimeZone } from "@/lib/session";
+import { WorkspaceHeader } from "@/components/workspace-header";
+import {
+  currentVendor,
+  storeOrNull,
+  requireAdmin,
+  sellerTimeZone,
+} from "@/lib/session";
 import { lastPriceDate } from "@/lib/sync-prices";
 import { VendorControls } from "./vendor-controls";
 
@@ -32,31 +38,39 @@ type Search = Pick<PageProps<"/admin">, "searchParams">;
 
 export default function AdminPage({ searchParams }: Search) {
   return (
-    // Desktop: applications and system on the left, the long accounts list beside.
-    <main
-      className={`mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-4 pt-8 pb-16 lg:max-w-[1280px] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:px-8 ${bentoPage}`}
-    >
-      <div className="flex items-center justify-between lg:col-span-2">
-        <Link
-          href="/account"
-          className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold hover:text-brand-text"
-        >
-          <CircleUserRound aria-hidden size={18} />
-          My account
-        </Link>
-      </div>
-      <h1 className="font-display text-4xl font-black lg:col-span-2 lg:mb-8">
-        Admin
-      </h1>
-      <Suspense fallback={<TicketLoading>Checking who you are</TicketLoading>}>
-        <Admin searchParams={searchParams} />
-      </Suspense>
-    </main>
+    <Suspense fallback={<TicketLoading>Checking who you are</TicketLoading>}>
+      <Admin searchParams={searchParams} />
+    </Suspense>
   );
 }
 
 async function Admin({ searchParams }: Search) {
   const admin = await requireAdmin();
+  const vendor = !!(await currentVendor());
+  return (
+    <>
+      <WorkspaceHeader
+        vendor={vendor}
+        admin
+        adminPage
+        setup={vendor && !(await storeOrNull())}
+      />
+      <main
+        className={`mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-4 pt-8 pb-16 lg:max-w-[1280px] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:px-8 ${bentoPage}`}
+      >
+        <h1 className="font-display text-4xl font-black lg:col-span-2 lg:mb-8">
+          Admin
+        </h1>
+        <AdminContent searchParams={searchParams} adminId={admin.id} />
+      </main>
+    </>
+  );
+}
+
+async function AdminContent({
+  searchParams,
+  adminId,
+}: Search & { adminId: string }) {
   const { q: raw } = await searchParams;
   const q = typeof raw === "string" ? raw.trim().slice(0, 100) : "";
   const db = getDb();
@@ -96,7 +110,7 @@ async function Admin({ searchParams }: Search) {
                 {email} · {a.region} · {day.format(a.createdAt)}
               </p>
               {store && <p>Current store /{store}</p>}
-              {a.userId === admin.id ? (
+              {a.userId === adminId ? (
                 <p className="text-sm text-muted-foreground">
                   Another admin must review your request.
                 </p>
@@ -145,7 +159,7 @@ async function Admin({ searchParams }: Search) {
                     name="decision"
                     value={d}
                     disabled={
-                      a.userId === admin.id || (d === "approved" && !instagram)
+                      a.userId === adminId || (d === "approved" && !instagram)
                     }
                     className={lineButton}
                   >

@@ -32,6 +32,7 @@ const COPY: Record<StoreState, { title: string; sub: string }> = {
  * stopping say first who is still waiting. New stores start paused.
  */
 export function StoreControl(props: {
+  online: boolean;
   live: StoreState;
   resumesInMin: number | null;
   autoPaused: boolean;
@@ -58,7 +59,10 @@ export function StoreControl(props: {
     });
   };
   const open = shown === "open";
-  let sub = COPY[shown].sub;
+  let sub =
+    props.online && shown === "open"
+      ? "Buyers can place orders."
+      : COPY[shown].sub;
   if (shown === "paused" && !pending) {
     if (props.resumesInMin !== null)
       sub = `Opens again in ${props.resumesInMin} min.`;
