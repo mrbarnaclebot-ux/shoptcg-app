@@ -58,6 +58,7 @@ test("a verified store owner can switch between collector, seller and admin tool
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(320);
   }
+  await page.getByText(/Orbit TCG · Store tools/).click();
   await tools.getByRole("link", { name: "Vendor access" }).click();
   await expect(page.getByText("Verified vendor")).toBeVisible();
   await expect(
@@ -67,5 +68,8 @@ test("a verified store owner can switch between collector, seller and admin tool
     tools.getByRole("link", { name: "Manage auctions" }),
   ).toBeVisible();
   await tools.getByRole("link", { name: /Orbit TCG/ }).click();
-  await expect(page.getByText("Verified store", { exact: true })).toBeVisible();
+  await expect(page).toHaveURL("/" + slug);
+  await expect(
+    page.getByRole("main").getByText("Verified store", { exact: true }),
+  ).toBeVisible();
 });

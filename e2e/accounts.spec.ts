@@ -10,7 +10,6 @@ import {
   noticeSent,
   PASSWORD,
   passwordSignIn,
-  signIn,
 } from "./auth";
 import { confirmAndView, openVendor, pay, reviewSale } from "./buyer";
 import { hasDb, userExists } from "./db";
@@ -182,8 +181,14 @@ test("a customer needs an independent seller review before opening a store", asy
   await page.getByRole("button", { name: "Submit for review" }).click();
   await expect(page.getByText(/Pending review/)).toBeVisible();
   const reviewer = await browser.newPage();
-  await signIn(reviewer, admin(5));
-  await reviewer.goto("/admin");
+  await collector(reviewer, admin(5));
+  await reviewer.getByRole("link", { name: "Admin", exact: true }).click();
+  await expect(
+    reviewer.getByRole("heading", { name: "Admin", exact: true }),
+  ).toBeVisible();
+  await expect(
+    reviewer.getByRole("link", { name: "Dashboard", exact: true }),
+  ).toHaveCount(0);
   const row = reviewer.locator("form").filter({ hasText: email });
   const idUrl = await row
     .getByRole("link", { name: /View ID front/ })

@@ -74,7 +74,9 @@ for (const width of [390, 768, 1280]) {
       await page.screenshot({ path: `${OUT}/report-fold-${width}.png` });
       const cash = page.getByRole("row").nth(1);
       const box = await cash.boundingBox();
-      const bar = await page.locator("nav[aria-label]").last().boundingBox();
+      const bar = await page
+        .getByRole("navigation", { name: "Dashboard" })
+        .boundingBox();
       console.log("[fold] cash", box, "bar", bar);
       await page.setViewportSize({ width, height: 900 });
     }
@@ -87,7 +89,9 @@ for (const width of [390, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
 
     await page.goto("/dashboard/customers");
-    await page.getByRole("button", { name: "Remove Theo King" }).click();
+    await page
+      .getByRole("button", { name: "Remove customer Theo King" })
+      .click();
     await shot(page, "customers", width);
   });
 }

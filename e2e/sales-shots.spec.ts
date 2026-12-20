@@ -35,7 +35,7 @@ for (const width of [390, 768, 1280]) {
     await page.getByLabel("Price each for Charizard ex").fill("240");
     await page.getByText("%", { exact: true }).click();
     await page.getByLabel("Percent off").fill("10");
-    await page.getByText("Cash").click();
+    await page.getByText("Cash", { exact: true }).click();
     await shot(page, "confirm", width);
     // What the seller sees at the end of the form: the sticky Confirm over the total?
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
