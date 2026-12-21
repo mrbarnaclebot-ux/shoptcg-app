@@ -15,7 +15,8 @@ const file = async (name: string, buffer: Buffer | Promise<Buffer>) => ({
   buffer: await buffer,
 });
 
-const banner = (page: Page) => page.locator('img[width="1500"]');
+const banner = (page: Page) =>
+  page.locator('img[width="1500"]:not([aria-hidden="true"])');
 const avatar = (page: Page) => page.locator('img[width="400"]');
 const loaded = (img: ReturnType<typeof banner>) =>
   img.evaluate((el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight]);
