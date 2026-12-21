@@ -5,7 +5,7 @@ import { RefreshAt } from "@/components/refresh-at";
 import { lineButton } from "@/components/ticket-button";
 import { getDb } from "@/db";
 import { lots } from "@/lib/auctions";
-import { price } from "@/lib/bid-money";
+import { AuctionCards } from "@/components/auction-cards";
 import { storeEvent } from "@/lib/claim-events";
 import { PAGE_ROWS } from "@/lib/listings";
 import { modeCopy } from "@/lib/selling-mode";
@@ -273,15 +273,7 @@ async function StoreAuctions({ id }: { id: string }) {
   return auctions.length ? (
     <section className="my-6 grid gap-3">
       <h2 className="text-3xl font-display font-black">Auctions</h2>
-      {auctions.map((a) => (
-        <Link
-          key={a.id}
-          className="border-y py-3 font-bold underline"
-          href={"/account/auction/" + a.id}
-        >
-          {a.title} · {a.phase} · {price(a, a.amount ?? a.opening)}
-        </Link>
-      ))}
+      <AuctionCards lots={auctions} />
     </section>
   ) : null;
 }

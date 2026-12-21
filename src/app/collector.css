@@ -8,18 +8,6 @@
       display: none;
     }
   }
-  .fallback {
-    width: 100%;
-    height: 100%;
-  }
-  .lot .name,
-  .lot .price {
-    overflow-wrap: anywhere;
-  }
-  .lot .row {
-    flex-wrap: wrap;
-  }
-
   & {
     --ink: #0c0c11;
     --paper: #f6f3ea;
@@ -207,8 +195,7 @@
     padding: 58px 0 68px 1.7%;
   }
   h1,
-  h2,
-  .price {
+  h2 {
     font-family: var(--font-poster), "Arial Narrow", sans-serif;
     text-transform: uppercase;
     font-weight: 900;
@@ -574,100 +561,6 @@
     font-weight: 700;
     margin-left: 6px;
   }
-  #lots {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 24px;
-    margin-top: 40px;
-  }
-  .lotart {
-    position: relative;
-    background: var(--tint);
-    border-radius: 10px;
-    overflow: hidden;
-  }
-  .lotart > .show {
-    width: 100%;
-    padding: 13% 0;
-    display: flex;
-    background: radial-gradient(circle at center, #ffffff69, transparent 74%);
-  }
-  .lotart .art {
-    width: 63%;
-    transform: rotate(-6deg);
-  }
-  .watch,
-  .timer {
-    z-index: 1;
-  }
-  .watch {
-    position: absolute;
-    right: 12px;
-    top: 12px;
-    background: var(--paper);
-    border-radius: 50%;
-    width: 44px;
-    color: var(--ink);
-  }
-  .watch[aria-pressed="true"] svg {
-    fill: var(--brand);
-  }
-  .timer {
-    position: absolute;
-    bottom: 12px;
-    left: 12px;
-    background: var(--ink);
-    border-radius: 4px;
-    padding: 6px 10px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    color: white;
-    font-size: 14px;
-    pointer-events: none;
-  }
-  .lot {
-    container-type: inline-size;
-  }
-  .lot .name {
-    font-size: clamp(14px, 9.15cqw, 23px);
-    text-align: left;
-    line-height: 1.15;
-    letter-spacing: -0.015em;
-    font-weight: 800;
-    min-height: 34px;
-    margin-top: 15px;
-  }
-  .vendor {
-    display: flex;
-    justify-content: flex-start;
-    color: #535359;
-    min-height: 28px;
-    font-size: 14px;
-    gap: 6px;
-  }
-  .vendor svg {
-    width: 16px;
-    height: 16px;
-    color: #44434d;
-    --check: white;
-  }
-  .row {
-    gap: 10px;
-  }
-  .lot .row {
-    border-top: 1px solid #1515183d;
-    margin-top: 12px;
-    padding-top: 12px;
-  }
-  .price {
-    font-size: 31px;
-    line-height: 1.1;
-    font-variant-numeric: tabular-nums;
-  }
-  .small {
-    font-size: 14px;
-    color: #64636c;
-  }
   .sell {
     overflow: hidden;
     position: relative;
@@ -721,14 +614,6 @@
     .mask:hover .marquee {
       animation-play-state: paused;
     }
-    .lotart:has(.show:hover) .timer {
-      background: var(--brand);
-      color: var(--ink);
-    }
-    .name:hover,
-    .vendor:hover {
-      text-decoration: underline;
-    }
   }
   @media (max-width: 1100px) {
     .nav {
@@ -778,13 +663,6 @@
       gap: 32px;
       padding-right: 32px;
     }
-    #lots {
-      gap: 15px;
-    }
-
-    .price {
-      font-size: 25px;
-    }
     .live {
       padding: 60px 0;
     }
@@ -819,10 +697,6 @@
     }
     .actions {
       gap: 18px;
-    }
-    #lots {
-      grid-template-columns: 1fr 1fr;
-      gap: 28px 20px;
     }
     .sell p {
       font-size: 16px;
@@ -956,48 +830,6 @@
       font-size: 13px;
       padding: 8px 6px;
     }
-    #lots {
-      margin-top: 23px;
-      gap: 27px 12px;
-    }
-    .lotart > .show {
-      padding: 23% 0;
-    }
-    .watch {
-      right: 4px;
-      top: 4px;
-      width: 44px;
-      min-height: 44px;
-    }
-    .watch svg {
-      width: 19px;
-    }
-    .timer {
-      bottom: 7px;
-      left: 7px;
-      font-size: 12px;
-      padding: 4px 6px;
-    }
-    .lot .name {
-      letter-spacing: -0.015em;
-      margin-top: 6px;
-    }
-    .lot .row {
-      margin-top: 7px;
-      padding-top: 7px;
-      flex-wrap: wrap;
-      gap: 4px;
-    }
-    .price {
-      font-size: 23px;
-    }
-    .small,
-    .vendor {
-      font-size: 12px;
-    }
-    .vendor {
-      min-height: 23px;
-    }
     .sellIn {
       display: flex;
       flex-direction: column;
@@ -1047,12 +879,6 @@
     }
     .pitch p {
       font-size: 14px;
-    }
-    .vendor {
-      font-size: 11px;
-    }
-    .price {
-      font-size: 21px;
     }
     .tabs {
       font-size: 12px;
@@ -1253,15 +1079,6 @@
     .appeared p {
       animation: collector-rise 0.52s var(--wait) var(--glide) backwards;
     }
-    .appeared .lotart:after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: var(--tint);
-      transform-origin: right;
-      animation: collector-peel 0.52s var(--wait) var(--glide) both;
-    }
     .appeared.photo {
       animation: collector-rise 0.72s var(--glide);
     }
@@ -1287,14 +1104,6 @@
   }
   .mask.stationary .marquee {
     animation: none;
-  }
-  .lot .show img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-  }
-  .lot .show .art {
-    box-shadow: none;
   }
   .label b {
     font-size: clamp(16px, 2vw, 28px);
@@ -1442,11 +1251,6 @@
   }
   to {
     background-position: 0% 0;
-  }
-}
-@keyframes collector-peel {
-  to {
-    transform: skew(-15deg) scaleX(0);
   }
 }
 @keyframes collector-deal {
