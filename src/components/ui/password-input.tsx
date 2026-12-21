@@ -17,7 +17,7 @@ export function PasswordInput(props: Omit<ComponentProps<"input">, "type">) {
         type="button"
         aria-controls={props.id}
         onClick={() => setShown(!shown)}
-        className="absolute inset-y-0 right-0 flex min-w-16 items-center justify-center px-3 text-sm font-semibold underline decoration-brand decoration-[1.5px] underline-offset-4"
+        className="show-password absolute inset-y-0 right-0 flex min-w-16 items-center justify-center px-3 text-sm font-semibold underline decoration-brand decoration-[1.5px] underline-offset-4"
       >
         {shown ? "Hide" : "Show"}
         <span className="sr-only"> password</span>

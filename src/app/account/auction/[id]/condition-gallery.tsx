@@ -1,4 +1,5 @@
 "use client";
+import { AuctionPhoto } from "@/components/auction-photo";
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { ZoomIn, ZoomOut, X } from "lucide-react";
@@ -16,6 +17,7 @@ export function ConditionGallery({
   back: string | null;
 }) {
   const viewer = useRef<HTMLDialogElement>(null);
+  const [inspect, setInspect] = useState(false);
   const [rear, setRear] = useState(false);
   const [zoom, setZoom] = useState(false);
   const [attempt, retry] = useState(0);
@@ -75,18 +77,17 @@ export function ConditionGallery({
         className="relative grid w-full cursor-zoom-in place-items-center rounded-lg bg-radial from-[#49312b] to-bg p-2"
         onClick={() => {
           setZoom(false);
+          setInspect(true);
           viewer.current?.showModal();
         }}
       >
         <AuctionArt id={id}>
-          <Image
+          <AuctionPhoto
             key={side + attempt}
             alt={alt}
             {...imageProps}
-            width={400}
-            height={560}
-            unoptimized
-            loading="eager"
+            featured={!rear}
+            sizes="(max-width: 767px) 65vw, 430px"
             className="h-[clamp(14rem,30svh,21rem)] w-full object-contain md:h-[clamp(22rem,56svh,36rem)]"
           />
         </AuctionArt>
@@ -104,6 +105,7 @@ export function ConditionGallery({
       )}
       <dialog
         ref={viewer}
+        onClose={() => setInspect(false)}
         aria-label={"Inspect " + title}
         className="m-auto max-h-[94dvh] w-[94vw] max-w-4xl rounded-xl bg-surface p-3 text-text backdrop:bg-black/80"
       >
@@ -134,18 +136,20 @@ export function ConditionGallery({
           aria-label={alt}
           key={side + zoom + attempt}
         >
-          <Image
-            unoptimized
-            alt={alt}
-            {...imageProps}
-            width={1800}
-            height={2520}
-            className={
-              zoom
-                ? "h-auto w-[max(160%,60rem)] max-w-none"
-                : "mx-auto max-h-[72dvh] w-auto object-contain"
-            }
-          />
+          {inspect && (
+            <Image
+              unoptimized
+              alt={alt}
+              {...imageProps}
+              width={1800}
+              height={2520}
+              className={
+                zoom
+                  ? "h-auto w-[max(160%,60rem)] max-w-none"
+                  : "mx-auto max-h-[72dvh] w-auto object-contain"
+              }
+            />
+          )}
         </div>
         {recovery}
       </dialog>
