@@ -115,6 +115,15 @@ export function CollectorLanding({
   }, [notice]);
 
   useEffect(() => {
+    // A native skip can land before the streamed market replaces its shell.
+    // Honour that fragment once, unless the visitor already moved elsewhere.
+    if (
+      location.hash === "#main" &&
+      (document.activeElement === document.body ||
+        document.activeElement?.matches(".skip-link"))
+    ) {
+      document.querySelector<HTMLElement>(".collector main")?.focus();
+    }
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const motion = matchMedia(
       "(min-width: 901px) and (prefers-reduced-motion: no-preference)",

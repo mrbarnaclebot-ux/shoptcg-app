@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { openVendor } from "./buyer";
+test("an early skip reaches the streamed homepage", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#main", { waitUntil: "commit" });
+  await expect(page.getByRole("main")).toBeFocused();
+});
+
 for (const width of [390, 1440]) {
   test(
     "public navigation, artwork and metadata at " + width,
@@ -26,6 +32,9 @@ for (const width of [390, 1440]) {
           await expect(
             visitor.locator('link[rel="canonical"]'),
           ).toHaveJSProperty("href", new URL(path, visitor.url()).href);
+          // Start keyboard navigation once the route is present, including
+          // when the server streams the market after its loading shell.
+          await expect(visitor.getByRole("main")).toBeVisible();
           await visitor.keyboard.press("Tab");
           const skip = visitor.getByRole("link", {
             name: "Skip to main content",

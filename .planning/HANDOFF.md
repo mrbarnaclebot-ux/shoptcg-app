@@ -1,5 +1,7 @@
 # Handoff
 
+**Streaming keyboard navigation.** Home honours an early native #main fragment after the market streams in unless focus has moved elsewhere. Focus the visible main landmark directly once available to avoid extra history entries.
+
 **Verification widget focus follow-up.** Staging testing on 390 and 1440 px showed three embedded verification stops without CSS focus-within. Track focus on the host after frame entry and restore the normal style on exit. No changes to the verification process.
 
 **Public site performance, navigation and metadata · no schema changes.** Previous release #92 verified at 6101ae8. Responsive optimized card images replace the full-size backgrounds. The mobile fan appears immediately, with an optional replay. Parallax is desktop only. A skip link, visible focus and feedback, reserved auction layout, item preview, direct sign-in destinations, canonicals and WebSite JSON-LD address the public review. e2e/public-design.spec.ts checks both widths and keyboard navigation. Local Jury evidence is ignored by Git, with the baseline in .jury/tcgmart.app/scorecard-1.md and the next review in scorecard.md. Keep these independent of CI and use public pages only.
