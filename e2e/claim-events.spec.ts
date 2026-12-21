@@ -74,6 +74,8 @@ test("two buyers race for the last unit, the vendor marks it paid, and leftovers
   await a.getByRole("button", { name: "Join the event" }).click();
   await expect(a.locator("#phone-error")).toHaveText(/country code/);
   const emailA = await joinEvent(a, "Maya Robinson", "+94 77 123 4567");
+  // Joining refreshes the room. Its metadata streams separately from the form.
+  await expect(a).toHaveTitle(/^Friday drop /);
   await noSeriousA11y(a);
 
   const b = await newBuyer(browser, slug);
