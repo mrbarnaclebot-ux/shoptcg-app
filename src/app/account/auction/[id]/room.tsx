@@ -5,7 +5,14 @@ import { ConditionGallery } from "./condition-gallery";
 import { Heart, BadgeCheck, Clock3 } from "lucide-react";
 import { useCallback, useEffect, useState, useTransition, useRef } from "react";
 import type { PublicLot } from "@/lib/auctions";
-import { cap, price, decimal, minor, bidTerms } from "@/lib/bid-money";
+import {
+  cap,
+  price,
+  decimal,
+  minor,
+  bidderName,
+  bidTerms,
+} from "@/lib/bid-money";
 import { follow, place, offerReply } from "../../actions";
 import { lineButton, TicketButton } from "@/components/ticket-button";
 export function Room({
@@ -25,8 +32,11 @@ export function Room({
   const [decision, decide] = useState<boolean | null>(null);
   const [watchBusy, setWatchBusy] = useState(false);
   const saved = savedOverride ?? lot.saved;
+  const [typedName, setTypedName] = useState("");
+  const nameInput = useRef<HTMLInputElement>(null);
   const [confirm, review] = useState<{
     attempt: string;
+    displayName: string;
     amount: number;
   } | null>(null);
   const confirmFocus = useRef<HTMLElement>(null),
@@ -152,6 +162,7 @@ export function Room({
           currency: lot.currency,
           amount: decimal(confirm.amount, lot.scale),
           terms: bidTerms,
+          displayName: confirm.displayName,
         });
         message(result.error ?? "Bid accepted · " + price(lot, confirm.amount));
         review(null);
@@ -237,6 +248,12 @@ export function Room({
             >
               {price(lot, lot.amount ?? lot.opening)}
             </strong>
+            {live && lot.highBidderName && (
+              <p className="text-sm">
+                Leading bidder ·{" "}
+                <bdi className="font-semibold">{lot.highBidderName}</bdi>
+              </p>
+            )}
             <p className="text-sm">
               Minimum increase {price(lot, lot.increment)}
             </p>
@@ -359,6 +376,11 @@ export function Room({
                   <strong ref={confirmFocus} tabIndex={-1}>
                     Confirm your bid
                   </strong>
+                  <p>
+                    Everyone viewing this auction, including the seller, will
+                    see <bdi className="font-bold">{confirm.displayName}</bdi>{" "}
+                    with this bid.
+                  </p>
                   {confirm.amount < lot.next && (
                     <div role="alert" className="grid gap-2">
                       <p>
@@ -370,6 +392,7 @@ export function Room({
                         className={lineButton}
                         onClick={() =>
                           review({
+                            ...confirm,
                             amount: lot.next!,
                             attempt: crypto.randomUUID(),
                           })
@@ -412,8 +435,22 @@ export function Room({
                       );
                       return;
                     }
+                    const displayName = bidderName(
+                      lot.myBidderName ?? typedName,
+                    );
+                    if (!displayName) {
+                      message(
+                        "Choose a different name. Start with a letter and use 2–32 characters, with up to five digits. Leave out contact details.",
+                      );
+                      nameInput.current?.focus();
+                      return;
+                    }
                     message("");
-                    review({ attempt: crypto.randomUUID(), amount: n });
+                    review({
+                      attempt: crypto.randomUUID(),
+                      amount: n,
+                      displayName,
+                    });
                   }}
                 >
                   <label>
@@ -448,6 +485,35 @@ export function Room({
                       );
                     })}
                   </div>
+                  {lot.myBidderName ? (
+                    <p className="text-sm">
+                      Bidding publicly as{" "}
+                      <bdi className="font-bold">{lot.myBidderName}</bdi>
+                    </p>
+                  ) : (
+                    <div>
+                      <label htmlFor="bidder-name">Public bidder name</label>
+                      <input
+                        id="bidder-name"
+                        ref={nameInput}
+                        className="w-full border rounded-lg mt-2 p-3"
+                        required
+                        maxLength={32}
+                        autoComplete="off"
+                        aria-describedby="bidder-name-hint"
+                        value={typedName}
+                        onChange={(e) => setTypedName(e.target.value)}
+                      />
+                      <p
+                        id="bidder-name-hint"
+                        className="mt-1.5 text-sm text-muted-foreground"
+                      >
+                        Choose a name or nickname without contact details.
+                        Everyone can see it with your new bids. It stays the
+                        same for this auction.
+                      </p>
+                    </div>
+                  )}
                   <TicketButton type="submit" disabled={busy || disconnected}>
                     Review bid
                   </TicketButton>
@@ -462,6 +528,11 @@ export function Room({
             className="grid gap-2 border-t border-border pt-4"
           >
             <h2 className="font-bold">Recent bids</h2>
+            <p className="text-sm text-muted-foreground">
+              Bidders choose their own names.
+              {lot.history.some((h) => h.alias != null) &&
+                " Earlier anonymous bids keep their numbers."}
+            </p>
             <ol className="divide-y divide-border">
               {lot.history.map((h) => (
                 <li
@@ -469,11 +540,18 @@ export function Room({
                   className="flex flex-wrap justify-between items-baseline gap-1 py-2 tabular-nums"
                 >
                   <span>
-                    {h.mine
-                      ? "You"
-                      : h.alias
-                        ? "Bidder " + h.alias
-                        : "Former bidder"}
+                    {h.displayName ? (
+                      <>
+                        <bdi>{h.displayName}</bdi>
+                        {h.mine && " (You)"}
+                      </>
+                    ) : h.mine ? (
+                      "You"
+                    ) : h.alias ? (
+                      "Bidder " + h.alias
+                    ) : (
+                      "Former bidder"
+                    )}
                   </span>
                   <strong>{price(lot, h.amount)}</strong>
                   <span className="w-full text-xs text-muted-foreground">

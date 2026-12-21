@@ -174,6 +174,14 @@ async function Manager({ searchParams }: Props) {
                 </>
               )}
             </p>
+            {a.phase === "live" && a.highBidderName && (
+              <p className="text-sm">
+                Leading bidder ·{" "}
+                <bdi className="font-semibold [overflow-wrap:anywhere]">
+                  {a.highBidderName}
+                </bdi>
+              </p>
+            )}
             {a.pendingOffer && a.deadline && (
               <p>Offer expires {date(a.deadline)}</p>
             )}

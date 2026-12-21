@@ -545,6 +545,24 @@ export const auctionBid = pgTable(
     check("bid_amount", sql`${t.amount} between 1 and 999999999999`),
   ],
 );
+// A name is chosen at bid confirmation, never inferred from sign-in details.
+// Deleting the account removes the name but retains the unlinked bid ledger.
+export const auctionBidderName = pgTable(
+  "auction_bidder_name",
+  {
+    auctionId: lotKey(),
+    bidder: text("bidder")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    displayName: text("display_name").notNull(),
+    nameKey: text("name_key").notNull(),
+    firstSeq: integer("first_seq").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.auctionId, t.bidder] }),
+    unique("auction_name_unique").on(t.auctionId, t.nameKey),
+  ],
+);
 export const auctionAward = pgTable(
   "auction_award",
   {

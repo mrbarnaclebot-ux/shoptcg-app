@@ -15,7 +15,8 @@ import { admin } from "../playwright.config";
 import { closeAuction, hasDb, simulateSharedNetwork } from "./db";
 import { collector } from "./auth";
 import { saveSettings } from "./settings";
-test("local currency, signed-in watch, confirmation and private bids", async ({
+test("local currency, signed-in watch, confirmation and public bidder names", async ({
+  request,
   page,
   browser,
 }) => {
@@ -123,8 +124,14 @@ test("local currency, signed-in watch, confirmation and private bids", async ({
   await checkAuctionAccessibility(buyer);
   await expect(bidInput).toHaveValue("");
   await bidInput.fill("18000");
+  const bidderName = buyer.getByLabel("Public bidder name");
+  await expect(bidderName).toHaveValue("");
+  await bidderName.fill("Mira");
   await buyer.getByRole("button", { name: "Review bid" }).click();
   await expect(buyer.getByText("Confirm your bid")).toBeFocused();
+  await expect(buyer.getByText(/Everyone viewing this auction/)).toContainText(
+    "Mira",
+  );
   await buyer.getByRole("button", { name: "Go back" }).click();
   await expect(bidInput).toBeFocused();
   await buyer.getByRole("button", { name: "Review bid" }).click();
@@ -136,6 +143,7 @@ test("local currency, signed-in watch, confirmation and private bids", async ({
   await collector(rival, rivalEmail);
   await rival.goto(roomUrl);
   await expect(rival.getByText("Live updates", { exact: true })).toBeVisible();
+  await rival.getByLabel("Public bidder name").fill("Kai");
   await rival.getByRole("button", { name: "Review bid" }).click();
   const verify = process.env.AUCTION_LOAD
     ? await (await import("./auction-load")).subscribeViewers(roomUrl)
@@ -152,7 +160,7 @@ test("local currency, signed-in watch, confirmation and private bids", async ({
     buyer.getByRole("status").filter({ hasText: /You’re leading/ }),
   ).toBeVisible();
   await buyer.getByRole("link", { name: "My bids" }).click();
-  await expect(buyer.getByText(/Leading/)).toBeVisible();
+  await expect(buyer.getByText("Leading", { exact: true })).toBeVisible();
   await buyer.getByRole("link", { name: "Watchlist" }).click();
   await expect(buyer.getByRole("link", { name: /Mew ex/ })).toBeVisible();
   await page.goto("/account?tab=bids");
@@ -165,6 +173,29 @@ test("local currency, signed-in watch, confirmation and private bids", async ({
     buyer.getByText("You’ve been outbid", { exact: true }),
   ).toBeVisible();
   await expect(page.getByText(/2 bids/)).toBeVisible();
+  await expect(
+    page
+      .locator("section")
+      .filter({ hasText: "2 bids" })
+      .getByText(/Leading bidder/),
+  ).toContainText("Kai");
+  await expect(buyer.getByText(/Bidding publicly as/)).toContainText("Mira");
+  await expect(bidderName).toHaveCount(0);
+  const publicResponse = await request.get(
+    roomUrl.replace("/account/auction/", "/api/auction/"),
+  );
+  expect(publicResponse.ok()).toBe(true);
+  const data = await publicResponse.json();
+  expect(data).toMatchObject({
+    signed: false,
+    myBidderName: null,
+    highBidderName: "Kai",
+    history: [
+      { displayName: "Kai", alias: null, mine: false },
+      { displayName: "Mira", alias: null, mine: false },
+    ],
+  });
+  expect(JSON.stringify(data)).not.toContain("@");
   if (process.env.ACCOUNT_SHOTS) {
     await page.screenshot({ path: ".data/live-vendor.png" });
     await buyer.screenshot({ path: ".data/live-buyer.png", fullPage: true });

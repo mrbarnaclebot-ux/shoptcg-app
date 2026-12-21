@@ -88,10 +88,16 @@ export default function TermsPage() {
             stock.
           </p>
           <p>
-            Recent bids show auction-specific aliases. We use a hashed network
-            address to check for related bids for up to 30 days. Admins can
-            review repeated missed handoffs or unusual activity and pause
-            bidding for seven days.
+            Choose and confirm a public bidder name for each auction. The seller
+            and everyone viewing the auction can see it with your new bids. It
+            stays fixed for that auction. Names are self-selected and
+            unverified. Earlier anonymous bids stay anonymous. Deleting your
+            account removes your bidder names.
+          </p>
+          <p>
+            We use a hashed network address to check for related bids for up to
+            30 days. Admins can review repeated missed handoffs or unusual
+            activity and pause bidding for seven days.
           </p>
           <p>
             Resolve active commitments before deleting an account. Deletion
