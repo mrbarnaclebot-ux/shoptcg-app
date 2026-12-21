@@ -88,10 +88,14 @@ export default function TermsPage() {
             stock.
           </p>
           <p>
-            Choose and confirm a public bidder name for each auction. The seller
-            and everyone viewing the auction can see it with your new bids. It
-            stays fixed for that auction. Names are self-selected and
-            unverified. Earlier anonymous bids stay anonymous. Deleting your
+            Complete your collector profile before bidding. Your permanent
+            @username is your public bidder name across auctions. Everyone
+            viewing the auction can see it with your new bids. Usernames are
+            self-selected and do not verify identity. Your profile photo and
+            display name stay in your account. If you placed bids before setting
+            up your profile, you must confirm that your public username will
+            replace your earlier bidder numbers or auction names. Until you
+            confirm, those bids keep their original labels. Deleting your
             account removes your bidder names.
           </p>
           <p>

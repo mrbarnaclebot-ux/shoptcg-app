@@ -2,7 +2,8 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { sql } from "drizzle-orm";
+import { user } from "@/db/schema";
+import { eq, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { getAuth } from "@/lib/auth";
 import { destination } from "@/lib/access";
@@ -45,6 +46,8 @@ export async function codeAction(
       : allowMagicLink(tx, email, ip);
   });
   if (!allowed) return { error: "Too many attempts. Please try later." };
+  const next = destination(form.get("next"));
+  let newAccount = false;
   try {
     if (!verify) {
       await getAuth().api.sendVerificationOTP({
@@ -54,6 +57,11 @@ export async function codeAction(
       return { email };
     }
     if (!/^\d{6}$/.test(otp)) return { email, error: "Enter six digits." };
+    const [existing] = await getDb()
+      .select({ id: user.id })
+      .from(user)
+      .where(eq(user.email, email));
+    newAccount = !existing;
     await getAuth().api.signInEmailOTP({ body: { email, otp }, headers: h });
   } catch {
     return verify
@@ -63,5 +71,7 @@ export async function codeAction(
         }
       : { error: "Could not send your code. Try again later." };
   }
-  redirect(destination(form.get("next")));
+  redirect(
+    newAccount ? "/account/profile?next=" + encodeURIComponent(next) : next,
+  );
 }

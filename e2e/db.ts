@@ -31,6 +31,18 @@ export async function addPastSale(slug: string, total: string, daysAgo = 7) {
   }
 }
 
+export async function createEarlierBid(id: string, email: string) {
+  const sql = localDb();
+  try {
+    const [bid] =
+      await sql`insert into auction_bid (auction_id,seq,bidder,amount,attempt,terms)
+ select ${id},1,id,1800000,${randomUUID()},'2026-12-21' from "user" where email=${email} returning seq`;
+    if (!bid) throw new Error("Missing collector fixture");
+  } finally {
+    await sql.end();
+  }
+}
+
 export async function simulateSharedNetwork(id: string) {
   const sql = localDb();
   try {

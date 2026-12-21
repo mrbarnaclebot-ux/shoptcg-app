@@ -545,7 +545,28 @@ export const auctionBid = pgTable(
     check("bid_amount", sql`${t.amount} between 1 and 999999999999`),
   ],
 );
-// A name is chosen at bid confirmation, never inferred from sign-in details.
+export const collectorProfile = pgTable(
+  "collector_profile",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => user.id, { onDelete: "cascade" }),
+    username: text("username").notNull().unique(),
+    displayName: text("display_name").notNull(),
+    photo: text("photo"),
+    // Snapshot of the username explicitly confirmed for pre-profile bids.
+    legacyLabel: text("legacy_label"),
+  },
+  (t) => [
+    check("collector_handle", sql`${t.username} ~ '^[a-z][a-z0-9_]{2,23}$'`),
+    check(
+      "collector_display_name",
+      sql`length(trim(${t.displayName})) between 2 and 32`,
+    ),
+  ],
+);
+
+// Preserve previously confirmed per-auction names on those bids.
 // Deleting the account removes the name but retains the unlinked bid ledger.
 export const auctionBidderName = pgTable(
   "auction_bidder_name",

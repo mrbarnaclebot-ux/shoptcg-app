@@ -43,7 +43,9 @@ export function price(
     (fraction ? "." + fraction : "")
   );
 }
-export const bidTerms = "2026-12-21-public-name-v1";
+export const anonymousTerms = "2026-12-21";
+export const perAuctionTerms = "2026-12-21-public-name-v1";
+export const bidTerms = "2026-12-21-profile-v1";
 
 // Accept names and collector handles, never an email or a contact number.
 export function bidderName(input: string) {

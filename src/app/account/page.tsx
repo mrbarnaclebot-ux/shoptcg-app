@@ -22,6 +22,8 @@ import { RefreshAt } from "@/components/refresh-at";
 import { AccountShell, sections, type Tab } from "./navigation";
 import { VendorApplication } from "./vendor-application";
 import { AuctionRow, EmptyActivity } from "./activity";
+import { getProfile, legacyOption } from "@/lib/collector-profile";
+import { ProfileForm } from "./profile/profile-form";
 import { getDb } from "@/db";
 import { request, sale, saleVoid, store } from "@/db/schema";
 import { lineButton } from "@/components/ticket-button";
@@ -70,7 +72,8 @@ async function Collector({ searchParams }: Props) {
   const u = await getCurrentUser();
   if (!u) redirect("/join?next=" + encodeURIComponent("/account?tab=" + tab));
   const db = getDb();
-  const [grant, last, [shop]] = await Promise.all([
+  const [profile, grant, last, [shop]] = await Promise.all([
+    getProfile(db, u.id),
     access(db, u.id),
     latestApplication(db, u.id),
     db
@@ -136,6 +139,7 @@ async function Collector({ searchParams }: Props) {
   return (
     <AccountShell
       tab={tab}
+      profile={profile}
       email={u.email}
       admin={isAdminEmail(u.email)}
       grant={grant}
@@ -146,6 +150,14 @@ async function Collector({ searchParams }: Props) {
       }
       pending={!!last && !last.decision}
     >
+      {tab === "bids" && !profile && (
+        <Link
+          href="/account/profile?next=%2Faccount%3Ftab%3Dbids"
+          className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-brand/10 px-4 py-3 font-semibold text-brand-text"
+        >
+          Complete your profile to bid <ArrowRight aria-hidden size={18} />
+        </Link>
+      )}
       {(tab === "bids" || tab === "watchlist") && <AuctionInbox uid={u.id} />}
       {tab === "apply" ? (
         <>
@@ -194,6 +206,11 @@ async function Collector({ searchParams }: Props) {
       ) : tab === "settings" ? (
         <>
           <h2 className="font-display text-3xl font-black">Account settings</h2>
+          <ProfileForm
+            key={profile?.username ?? "new"}
+            profile={profile}
+            legacy={profile ? null : await legacyOption(db, u)}
+          />
           <AlertSettings uid={u.id} />
           {(await hasPassword(db, u.id)) ? (
             <>

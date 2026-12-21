@@ -1,5 +1,5 @@
 import { conditionPhotos, checkAuctionAccessibility } from "./condition-photos";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { OUTBOX } from "../playwright.config";
 import {
@@ -12,15 +12,15 @@ import {
   openVendor,
 } from "./buyer";
 import { admin } from "../playwright.config";
-import { closeAuction, hasDb, simulateSharedNetwork } from "./db";
-import { collector } from "./auth";
+import {
+  closeAuction,
+  createEarlierBid,
+  hasDb,
+  simulateSharedNetwork,
+} from "./db";
+import { collector, verifyCollector, uniqueHandle } from "./auth";
 import { saveSettings } from "./settings";
-test("local currency, signed-in watch, confirmation and public bidder names", async ({
-  request,
-  page,
-  browser,
-}) => {
-  test.setTimeout(process.env.AUCTION_LOAD ? 180000 : 90000);
+async function createAuction(page: Page) {
   const storeSlug = await openVendor(page);
   await saveSettings(page, { mode: "Online store" });
   await page.goto("/dashboard/auctions");
@@ -58,6 +58,75 @@ test("local currency, signed-in watch, confirmation and public bidder names", as
     .first()
     .click();
   await expect(page.getByText("Manage auction")).toBeVisible();
+  return storeSlug;
+}
+test("a returning bidder reviews earlier bids before linking their username", async ({
+  page,
+  browser,
+  request,
+}) => {
+  test.skip(!hasDb, "needs local bid fixtures");
+  test.setTimeout(90000);
+  await createAuction(page);
+  const url = page.url(),
+    api = url.replace("/account/auction/", "/api/auction/");
+  const buyer = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+  });
+  const prefix = uniqueHandle(),
+    email = prefix + "@example.test";
+  await verifyCollector(buyer, email);
+  await createEarlierBid(url.split("/").pop()!, email);
+  const history = async () => (await (await request.get(api)).json()).history;
+  expect(await history()).toMatchObject([
+    { seq: 1, alias: 1, displayName: null },
+  ]);
+  await buyer.goto(url);
+  await buyer.getByRole("link", { name: "Complete profile to bid" }).click();
+  await buyer.getByLabel("Display name").fill("Ella");
+  await buyer.getByRole("button", { name: /Use my email prefix/ }).click();
+  await expect(buyer.getByLabel("Public username")).toHaveValue(prefix);
+  const confirm = buyer.getByRole("checkbox", { name: /earlier bid/ });
+  await expect(confirm).not.toBeChecked();
+  await confirm.check();
+  const username = uniqueHandle();
+  await buyer.getByLabel("Public username").fill(username);
+  await expect(confirm).not.toBeChecked();
+  await buyer
+    .getByRole("button", { name: "Save and return to auction" })
+    .click();
+  await expect(confirm).toBeFocused();
+  expect(await history()).toMatchObject([
+    { seq: 1, alias: 1, displayName: null },
+  ]);
+  await confirm.check();
+  if (process.env.ACCOUNT_SHOTS)
+    await buyer.screenshot({
+      path: ".data/profile-history.png",
+      fullPage: true,
+    });
+  await buyer
+    .getByRole("button", { name: "Save and return to auction" })
+    .click();
+  await expect(buyer).toHaveURL(url);
+  const after = await history();
+  expect(after).toMatchObject([
+    { seq: 1, alias: null, displayName: "@" + username, amount: 1800000 },
+  ]);
+  expect(JSON.stringify(after)).not.toContain(prefix);
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Recent bids" })).toContainText(
+    "@" + username,
+  );
+  await buyer.close();
+});
+test("local currency, signed-in watch, confirmation and public bidder names", async ({
+  request,
+  page,
+  browser,
+}) => {
+  test.setTimeout(process.env.AUCTION_LOAD ? 180000 : 90000);
+  const storeSlug = await createAuction(page);
   const buyerContext = await browser.newContext({
     viewport: { width: 390, height: 844 },
   });
@@ -113,11 +182,30 @@ test("local currency, signed-in watch, confirmation and public bidder names", as
   await expect(
     buyer.getByRole("button", { name: /Enlarge Back/ }),
   ).toBeFocused();
-  await collector(buyer, "bidder-" + Date.now() + "@example.test");
+  const mira = uniqueHandle("mira"),
+    kai = uniqueHandle("kai");
+  await verifyCollector(buyer, "bidder-" + Date.now() + "@example.test");
+  await expect(
+    buyer.getByRole("heading", { name: "Complete your profile" }),
+  ).toBeVisible();
+  // Leave setup unfinished, as an existing account without a profile would be.
   await buyer.goto(page.url());
   await buyer.getByRole("button", { name: /Watch auction/ }).click();
   await expect(buyer.getByText(/Saved to watchlist/)).toBeVisible();
   const bidInput = buyer.getByLabel("Your bid in LKR");
+  await expect(bidInput).toHaveCount(0);
+  await buyer.getByRole("link", { name: "Complete profile to bid" }).click();
+  await buyer.getByLabel("Display name").fill("Mira Chen");
+  await buyer.getByLabel("Public username").fill(mira);
+  if (process.env.ACCOUNT_SHOTS)
+    await buyer.screenshot({ path: ".data/mobile-setup.png", fullPage: true });
+  await buyer
+    .getByRole("button", { name: "Save and return to auction" })
+    .click();
+  await expect(buyer).toHaveURL(page.url());
+  await expect(buyer.getByText(/Bidding publicly as/)).toContainText(
+    "@" + mira,
+  );
   if (process.env.ACCOUNT_SHOTS)
     await buyer.screenshot({ path: ".data/bid.png", fullPage: true });
   await bidInput.fill("");
@@ -125,12 +213,11 @@ test("local currency, signed-in watch, confirmation and public bidder names", as
   await expect(bidInput).toHaveValue("");
   await bidInput.fill("18000");
   const bidderName = buyer.getByLabel("Public bidder name");
-  await expect(bidderName).toHaveValue("");
-  await bidderName.fill("Mira");
+  await expect(bidderName).toHaveCount(0);
   await buyer.getByRole("button", { name: "Review bid" }).click();
   await expect(buyer.getByText("Confirm your bid")).toBeFocused();
   await expect(buyer.getByText(/Everyone viewing this auction/)).toContainText(
-    "Mira",
+    "@" + mira,
   );
   await buyer.getByRole("button", { name: "Go back" }).click();
   await expect(bidInput).toBeFocused();
@@ -140,10 +227,10 @@ test("local currency, signed-in watch, confirmation and public bidder names", as
     viewport: { width: 1440, height: 900 },
   });
   const rivalEmail = "rival-" + Date.now() + "@example.test";
-  await collector(rival, rivalEmail);
+  await collector(rival, rivalEmail, kai);
   await rival.goto(roomUrl);
   await expect(rival.getByText("Live updates", { exact: true })).toBeVisible();
-  await rival.getByLabel("Public bidder name").fill("Kai");
+  await expect(rival.getByText(/Bidding publicly as/)).toContainText("@" + kai);
   await rival.getByRole("button", { name: "Review bid" }).click();
   const verify = process.env.AUCTION_LOAD
     ? await (await import("./auction-load")).subscribeViewers(roomUrl)
@@ -178,8 +265,10 @@ test("local currency, signed-in watch, confirmation and public bidder names", as
       .locator("section")
       .filter({ hasText: "2 bids" })
       .getByText(/Leading bidder/),
-  ).toContainText("Kai");
-  await expect(buyer.getByText(/Bidding publicly as/)).toContainText("Mira");
+  ).toContainText("@" + kai);
+  await expect(buyer.getByText(/Bidding publicly as/)).toContainText(
+    "@" + mira,
+  );
   await expect(bidderName).toHaveCount(0);
   const publicResponse = await request.get(
     roomUrl.replace("/account/auction/", "/api/auction/"),
@@ -189,13 +278,14 @@ test("local currency, signed-in watch, confirmation and public bidder names", as
   expect(data).toMatchObject({
     signed: false,
     myBidderName: null,
-    highBidderName: "Kai",
+    highBidderName: "@" + kai,
     history: [
-      { displayName: "Kai", alias: null, mine: false },
-      { displayName: "Mira", alias: null, mine: false },
+      { displayName: "@" + kai, alias: null, mine: false },
+      { displayName: "@" + mira, alias: null, mine: false },
     ],
   });
-  expect(JSON.stringify(data)).not.toContain("@");
+  expect(JSON.stringify(data)).not.toContain("@example.test");
+  expect(JSON.stringify(data)).not.toContain("Mira Chen");
   if (process.env.ACCOUNT_SHOTS) {
     await page.screenshot({ path: ".data/live-vendor.png" });
     await buyer.screenshot({ path: ".data/live-buyer.png", fullPage: true });
