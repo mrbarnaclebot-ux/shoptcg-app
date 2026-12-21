@@ -31,7 +31,7 @@ function Chip(props: { href: string; on: boolean; children: string }) {
       scroll={false}
       aria-current={props.on ? "true" : undefined}
       className={cn(
-        "relative grid h-11 shrink-0 place-items-center px-3.5 text-[0.90625rem]",
+        "store-chip relative grid h-11 shrink-0 place-items-center px-3.5 text-[0.90625rem]",
         props.on
           ? "bg-text font-semibold text-bg"
           : "font-medium text-muted-foreground shadow-[inset_0_0_0_1px_var(--border-strong)]",

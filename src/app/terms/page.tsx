@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { PublicFooter, PublicHeader } from "@/components/public-chrome";
 import { TERMS_VERSION } from "@/lib/requests";
 
-export const metadata: Metadata = { title: "Terms" };
+export const metadata: Metadata = {
+  title: "Terms",
+  alternates: { canonical: "/terms" },
+};
 
 // Each request stores the version its buyer agreed to, so the date can't drift.
 const updated = new Intl.DateTimeFormat("en-GB", {
@@ -15,7 +18,11 @@ export default function TermsPage() {
     <div className="flex flex-1 flex-col">
       <PublicHeader />
       {/* The terms are a printed handout: one sheet of paper on the hall. */}
-      <main className="paper mx-auto mb-16 w-full max-w-[68ch] leading-relaxed flex-1 px-5 pt-10 pb-12 md:px-12">
+      <main
+        id="main"
+        tabIndex={-1}
+        className="paper mx-auto mb-16 w-full max-w-[68ch] leading-relaxed flex-1 px-5 pt-10 pb-12 md:px-12"
+      >
         <article className="flex flex-col gap-4 text-muted-foreground [&_h2]:mt-6 [&_h2]:border-t-[1.5px] [&_h2]:border-text [&_h2]:pt-3 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-foreground">
           <h1 className="font-display text-display font-black text-foreground">
             Terms

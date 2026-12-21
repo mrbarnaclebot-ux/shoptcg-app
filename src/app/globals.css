@@ -4,6 +4,93 @@
 @import "../styles/tokens.css";
 @import "../styles/showfloor.css";
 
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: 1rem;
+  background: var(--sun);
+  color: var(--night);
+  padding: 0.85rem 1rem;
+  font-weight: 750;
+  border-radius: 0.4rem;
+  transform: translateY(calc(-200% - env(safe-area-inset-top)));
+}
+.skip-link:focus-visible,
+.skip-link:focus {
+  transform: none;
+  outline: 3px solid white;
+}
+main[tabindex="-1"]:focus-visible {
+  outline: 2px solid var(--brand-text);
+  outline-offset: -3px;
+}
+.lot-open:is(:hover, :focus-visible) .lot-title,
+.lot-seller:is(:hover, :focus-visible),
+.collector .rail a:is(:hover, :focus-visible) {
+  text-decoration: underline 2px var(--brand-text);
+  text-underline-offset: 0.2em;
+}
+.bid-room a:not(.btn-ticket),
+footer a,
+.collector nav :is(a, button),
+.collector .brand,
+header a:not(.btn-ticket) {
+  text-underline-offset: 0.3em;
+}
+:is(.bid-room, footer, header) a:not(.btn-ticket):is(:hover, :focus-visible),
+.collector nav button:is(:hover, :focus-visible) {
+  text-decoration: underline 2px var(--sun);
+  text-underline-offset: 0.3em;
+}
+.bid-room [aria-pressed]:is(:hover, :focus-visible),
+.store-chip:is(:hover, :focus-visible),
+.add-btn:enabled:is(:hover, :focus-visible) {
+  background: var(--sun);
+  color: #101014;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.bid-room a.btn-ticket:is(:hover, :focus-visible),
+.btn-ticket:enabled:is(:hover, :focus-visible) {
+  background: #ffac59;
+  color: #101014;
+}
+.bid-room a:not(.btn-ticket)[href="/terms"] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button.cursor-zoom-in img,
+  .store-chip,
+  .btn-ticket,
+  .lot-open img,
+  .collector .stage .art,
+  .collector .plain svg,
+  .add-btn svg {
+    transition:
+      translate 0.2s ease,
+      scale 0.2s ease,
+      background-color 0.16s ease;
+  }
+  :is(button.cursor-zoom-in, .lot-open):is(:hover, :focus-visible) img {
+    translate: 0 -3px;
+    scale: 1.015;
+  }
+  :is(.collector .plain, .add-btn):is(:hover, :focus-visible) svg {
+    scale: 1.16;
+  }
+  .store-chip:active,
+  .btn-ticket:active {
+    scale: 0.98;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .collector .stage .art:hover {
+    translate: none;
+  }
+}
+
 /*
   Size-adjusted fallbacks for Big Shoulders (Display cut, black) so the swap
   barely moves the poster headlines. Metrics from the font files: Arial

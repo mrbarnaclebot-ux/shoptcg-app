@@ -43,6 +43,7 @@ next-env.d.ts
 
 # local PGlite database
 /.data/
+.jury/
 
 # playwright
 /test-results/

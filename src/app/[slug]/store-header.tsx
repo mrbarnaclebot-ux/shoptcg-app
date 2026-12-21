@@ -51,6 +51,8 @@ export function StoreHeader(props: {
           <img
             src={store.bannerUrl}
             alt=""
+            width={1500}
+            height={500}
             aria-hidden
             className="absolute inset-0 hidden size-full scale-125 object-cover opacity-70 blur-3xl lg:block"
           />
@@ -137,7 +139,7 @@ function StoreTitle(props: {
             <Link
               href={`/${store.slug}?sort=new`}
               scroll={false}
-              className="font-semibold text-brand-text underline decoration-brand/50 underline-offset-4 hover:decoration-brand"
+              className="inline-flex items-center min-h-11 font-semibold text-brand-text underline decoration-brand/50 underline-offset-4 hover:decoration-brand"
             >
               <span className="num">{props.fresh}</span> new this week
             </Link>
@@ -225,7 +227,7 @@ export function SellerLine({ store }: { store: PublicStore }) {
 export function StoreFooter(props: { store: PublicStore; className?: string }) {
   const { store } = props;
   const link =
-    "underline decoration-border-strong underline-offset-4 hover:text-text hover:decoration-current";
+    "inline-flex items-center min-h-11 underline decoration-border-strong underline-offset-4 hover:text-text hover:decoration-current";
   return (
     <footer
       className={cn("mt-16 border-t border-border pt-8", props.className)}
@@ -268,7 +270,10 @@ export function StoreFooter(props: { store: PublicStore; className?: string }) {
       <p className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-xs text-muted-foreground">
         <span>
           A store on{" "}
-          <Link href="/" className="font-display font-extrabold text-text">
+          <Link
+            href="/"
+            className="inline-flex items-center min-h-11 font-display font-extrabold text-text"
+          >
             tcgmart<span className="text-brand">.</span>app
           </Link>
         </span>

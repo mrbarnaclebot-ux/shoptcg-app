@@ -81,7 +81,7 @@ export function CodeForm({
               />
               <div
                 ref={widget}
-                className="cf-turnstile min-h-[65px]"
+                className="cf-turnstile min-h-[65px] focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-brand"
                 data-sitekey={siteKey}
                 data-size="flexible"
               />

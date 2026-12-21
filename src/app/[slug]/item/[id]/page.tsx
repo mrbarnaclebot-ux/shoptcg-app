@@ -63,8 +63,9 @@ export async function generateMetadata({
     u?.startsWith("https://"),
   );
   return {
+    alternates: { canonical: `/${slug}/item/${id}` },
     title,
-    description,
+    description: `${item.name} at ${store.name}. ${description}`,
     openGraph: {
       title,
       description,
@@ -93,7 +94,11 @@ export default async function ItemPage({
     />
   );
   return (
-    <main className="mx-auto grid w-full max-w-[1200px] flex-1 content-start gap-x-12 px-4 pt-4 pb-[calc(8rem+env(safe-area-inset-bottom))] md:px-6 lg:grid-cols-[minmax(0,420px)_1fr] lg:px-8 lg:pt-8">
+    <main
+      id="main"
+      tabIndex={-1}
+      className="mx-auto grid w-full max-w-[1200px] flex-1 content-start gap-x-12 px-4 pt-4 pb-[calc(8rem+env(safe-area-inset-bottom))] md:px-6 lg:grid-cols-[minmax(0,420px)_1fr] lg:px-8 lg:pt-8"
+    >
       {/* Re-reads when a timer flips the state; closed pages also poll. */}
       <RefreshAt
         inMs={store.changesInMs}

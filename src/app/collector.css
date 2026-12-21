@@ -319,17 +319,49 @@
       0 2px 2px #0008,
       0 14px 25px #0004;
   }
-  .c0 {
-    background-image: url(/collector/sv3pt5-199.png);
+  .art img {
+    display: block;
+    width: 100%;
+    height: auto;
   }
-  .c1 {
-    background-image: url(/collector/sv3pt5-200.png);
+  .front::before {
+    z-index: 1;
   }
-  .c2 {
-    background-image: url(/collector/sv3pt5-198.png);
-  }
-  .c3 {
-    background-image: url(/collector/swsh7-215.png);
+  @media (max-width: 900px) {
+    .hero:after,
+    .sell:after,
+    .speed,
+    .dots {
+      display: none;
+    }
+    .hero.dealing:not(.replaying)
+      :is(
+        h1 span,
+        h1 em,
+        .pitch p,
+        .actions,
+        .sun,
+        .speed,
+        .stage .art,
+        .label,
+        .label svg,
+        .spark
+      ) {
+      animation: none !important;
+    }
+    .hero.dealing:not(.replaying) .front:before {
+      animation-duration: 0.45s;
+      animation-delay: 0.3s;
+    }
+    .hero.dealing:not(.replaying) .sleeve {
+      display: none;
+    }
+    .front:before {
+      mix-blend-mode: normal;
+    }
+    .stage {
+      contain: layout;
+    }
   }
   .stage .art {
     box-shadow:
@@ -606,6 +638,7 @@
       transform: translateY(-2px);
     }
     .stage .art:hover {
+      translate: 0 -5px;
       filter: brightness(1.06);
     }
     .label:hover {

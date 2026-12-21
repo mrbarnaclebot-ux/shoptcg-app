@@ -23,6 +23,7 @@ import { AskGuide } from "./ask-guide";
 
 export const metadata: Metadata = {
   title: "Help",
+  alternates: { canonical: "/help" },
   description:
     "How to set up and run your tcgmart store: stock, pricing, selling online or at a table, claim events, carts, sales, buys and the ledger.",
 };
@@ -143,14 +144,18 @@ function Section(props: {
 }
 
 const link =
-  "font-semibold text-foreground underline decoration-brand decoration-[1.5px] underline-offset-[5px]";
+  "inline-flex min-h-11 items-center font-semibold text-foreground underline decoration-brand decoration-[1.5px] underline-offset-[5px]";
 
 export default function HelpPage() {
   return (
     <div className="flex flex-1 flex-col">
       <PublicHeader />
       {/* Desktop: contents down the left, topics as ruled tiles on the right. */}
-      <main className="paper mx-auto mb-16 w-full max-w-[72ch] flex-1 px-5 pt-10 pb-12 md:px-12 lg:grid lg:max-w-[1280px] lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-x-12">
+      <main
+        id="main"
+        tabIndex={-1}
+        className="paper mx-auto mb-16 w-full max-w-[72ch] flex-1 px-5 pt-10 pb-12 md:px-12 lg:grid lg:max-w-[1280px] lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-x-12"
+      >
         <div className="flex flex-col gap-4 text-muted-foreground lg:sticky lg:top-8">
           <h1 className="font-display text-display font-black text-foreground">
             Help
