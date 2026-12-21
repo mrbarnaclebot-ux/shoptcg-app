@@ -41,7 +41,7 @@ async function JoinForm({ searchParams }: PageProps<"/join">) {
     <>
       <CodeForm siteKey={turnstileSiteKey()} next={next} />
       <Link
-        className={authLink}
+        className={authLink + " inline-flex min-h-11 items-center"}
         href={"/login?next=" + encodeURIComponent(next)}
       >
         Use a password
