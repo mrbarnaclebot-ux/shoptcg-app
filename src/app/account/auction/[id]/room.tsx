@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
 import { ConditionGallery } from "./condition-gallery";
-import { Heart } from "lucide-react";
+import { Heart, BadgeCheck, Clock3 } from "lucide-react";
 import { useCallback, useEffect, useState, useTransition, useRef } from "react";
 import type { PublicLot } from "@/lib/auctions";
 import { cap, price, decimal, minor, bidTerms } from "@/lib/bid-money";
@@ -165,65 +165,83 @@ export function Room({
     });
   }
   return (
-    <article className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 [overflow-wrap:anywhere] md:grid-cols-2 md:gap-x-8">
-      <div className="grid min-w-0 gap-2 md:col-start-2">
-        <Link
-          href={"/" + lot.slug}
-          className="inline-flex min-h-11 items-center justify-self-start text-sm underline"
-        >
-          {lot.name}
-        </Link>
+    <article className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-3 [overflow-wrap:anywhere] md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-8">
+      <div className="grid min-w-0 gap-1 md:col-start-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-2">
+          <Link
+            href={"/" + lot.slug}
+            className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold hover:underline"
+          >
+            {lot.name}{" "}
+            <BadgeCheck aria-hidden size={17} className="text-brand-text" />
+          </Link>
+          <p
+            role="status"
+            className="rounded-full bg-brand/15 px-3 py-1 text-sm font-bold text-brand-text capitalize"
+          >
+            {status} {lot.resolution === "handed" && " · Handed over"}
+          </p>
+        </div>
         <h1 className="font-display text-3xl font-black leading-tight md:text-5xl">
           {lot.title}
         </h1>
-        <p role="status" className="font-bold text-brand-text capitalize">
-          {status} {lot.resolution === "handed" && " · Handed over"}
-        </p>
-        {extension > 0 && (
-          <p className="auction-pop text-brand-text" role="status">
-            Auction extended by {extension}s
-          </p>
-        )}
-        {(live || upcoming) && (
-          <p className="text-sm tabular-nums">
-            {upcoming ? "Starts" : "Ends"} in {Math.floor(seconds / 3600)}h{" "}
-            {String(Math.floor(seconds / 60) % 60).padStart(2, "0")}m{" "}
-            {String(seconds % 60).padStart(2, "0")}s ·{" "}
-            <LocalTime value={upcoming ? lot.starts : lot.ends} />
+        {lot.description && (
+          <p className="max-w-[65ch] text-sm text-muted-foreground whitespace-pre-line">
+            {lot.description}
           </p>
         )}
       </div>
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_6.5rem] items-center gap-3 rounded-xl border border-border bg-surface p-3 md:contents">
-        <div className="min-w-0 tabular-nums md:col-start-2 md:row-start-2 md:rounded-xl md:bg-surface md:p-5">
-          <p>
-            {lot.secondChance
-              ? "Runner-up bid"
-              : lot.seq
-                ? "High bid"
-                : "Starting bid"}{" "}
-            · {lot.seq ?? 0} {lot.seq === 1 ? "bid" : "bids"}
-          </p>
-          <strong
-            key={lot.amount}
-            className="auction-pop font-display text-2xl leading-tight font-black md:text-4xl"
-          >
-            {price(lot, lot.amount ?? lot.opening)}
-          </strong>
-          <p className="text-sm">
-            Minimum increase {price(lot, lot.increment)}
-          </p>
-        </div>
-        <div className="min-w-0 md:col-start-1 md:row-start-1 md:row-span-3 md:rounded-xl md:bg-surface md:p-7">
-          <ConditionGallery
-            id={lot.id}
-            title={lot.title}
-            front={lot.image}
-            back={lot.backImage}
-          />
-        </div>
+      <div className="min-w-0 w-full rounded-2xl border border-border bg-surface p-2 md:col-start-1 md:row-start-1 md:row-span-2 md:p-4 md:sticky md:top-4">
+        {" "}
+        <ConditionGallery
+          id={lot.id}
+          title={lot.title}
+          front={lot.image}
+          back={lot.backImage}
+        />
       </div>
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 md:col-start-2 md:row-start-3">
-        {lot.description && <p className="max-w-[65ch]">{lot.description}</p>}
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 md:col-start-2">
+        <div className="grid gap-2 rounded-2xl border border-border bg-surface p-4 tabular-nums md:p-5">
+          {extension > 0 && (
+            <p className="auction-pop text-brand-text" role="status">
+              Auction extended by {extension}s
+            </p>
+          )}
+          {(live || upcoming) && (
+            <p className="text-sm font-semibold">
+              <Clock3
+                aria-hidden
+                size={16}
+                className="mr-1.5 inline text-brand-text"
+              />
+              {upcoming ? "Starts" : "Ends"} in {Math.floor(seconds / 3600)}h{" "}
+              {String(Math.floor(seconds / 60) % 60).padStart(2, "0")}m{" "}
+              {String(seconds % 60).padStart(2, "0")}s
+              <span className="block text-xs text-muted-foreground font-normal mt-1">
+                <LocalTime value={upcoming ? lot.starts : lot.ends} />
+              </span>
+            </p>
+          )}
+          <div className="border-t border-border pt-2">
+            <p className="text-sm text-muted-foreground">
+              {lot.secondChance
+                ? "Runner-up bid"
+                : lot.seq
+                  ? "High bid"
+                  : "Starting bid"}{" "}
+              · {lot.seq ?? 0} {lot.seq === 1 ? "bid" : "bids"}
+            </p>
+            <strong
+              key={lot.amount}
+              className="auction-pop block font-display text-3xl leading-tight font-black md:text-4xl"
+            >
+              {price(lot, lot.amount ?? lot.opening)}
+            </strong>
+            <p className="text-sm">
+              Minimum increase {price(lot, lot.increment)}
+            </p>
+          </div>
+        </div>
         {lot.offered && lot.deadline && (
           <section className="grid gap-2 rounded-lg bg-surface p-4">
             <h2 className="text-lg font-bold">
@@ -317,7 +335,10 @@ export function Room({
         )}
         {(live || upcoming) && (
           <>
-            <p className="text-sm">
+            {!lot.signed && (
+              <TicketButton href={link}>Sign in to bid</TicketButton>
+            )}
+            <p className="text-sm text-muted-foreground">
               Bids are final. A late bid restores 30 seconds, up to{" "}
               <LocalTime
                 value={new Date(+new Date(lot.originalEnd) + 300000)}
@@ -328,11 +349,7 @@ export function Room({
                 Terms
               </Link>
             </p>
-            {!lot.signed ? (
-              <Link href={link} className={lineButton}>
-                Sign in to bid
-              </Link>
-            ) : lot.owner ? (
+            {!lot.signed ? null : lot.owner ? (
               <Link href="/dashboard/auctions" className={lineButton}>
                 Manage auction
               </Link>

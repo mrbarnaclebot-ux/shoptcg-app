@@ -49,14 +49,14 @@ export function ConditionGallery({
     <div
       role="group"
       aria-label="Photo side"
-      className="flex justify-center gap-1"
+      className="flex justify-center gap-1 rounded-xl bg-bg p-1"
     >
       {["Front", "Back"].map((name) => (
         <button
           type="button"
           key={name}
           aria-pressed={name === side}
-          className="min-h-11 min-w-11 rounded-lg px-1 text-sm font-semibold whitespace-nowrap aria-pressed:bg-brand/15 aria-pressed:text-brand-text"
+          className="min-h-11 min-w-20 flex-1 rounded-lg px-4 text-sm font-semibold whitespace-nowrap aria-pressed:bg-brand/15 aria-pressed:text-brand-text"
           onClick={() => {
             setRear(name === "Back");
             setZoom(false);
@@ -68,11 +68,11 @@ export function ConditionGallery({
     </div>
   );
   return (
-    <div className="grid min-w-0 gap-1">
+    <div className="grid min-w-0 gap-3">
       <button
         type="button"
         aria-label={"Enlarge " + alt}
-        className="relative grid w-full cursor-zoom-in place-items-center rounded-lg"
+        className="relative grid w-full cursor-zoom-in place-items-center rounded-lg bg-radial from-[#49312b] to-bg p-2"
         onClick={() => {
           setZoom(false);
           viewer.current?.showModal();
@@ -86,13 +86,14 @@ export function ConditionGallery({
             width={400}
             height={560}
             unoptimized
-            className="h-32 w-full object-contain md:h-auto md:max-h-[55vh]"
+            loading="eager"
+            className="h-[clamp(14rem,30svh,21rem)] w-full object-contain md:h-[clamp(22rem,56svh,36rem)]"
           />
         </AuctionArt>
         <ZoomIn
           aria-hidden
-          size={27}
-          className="absolute right-0 bottom-0 rounded-md bg-bg p-1 text-text"
+          size={38}
+          className="absolute right-2 bottom-2 rounded-lg bg-bg/90 p-2 text-text"
         />
       </button>
       {recovery}

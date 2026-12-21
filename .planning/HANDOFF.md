@@ -1,5 +1,7 @@
 # Handoff
 
+**Auction photo layouts · no database changes.** The landing page and public store use shared auction cards with server-based countdowns and a 15-second refresh. The single-lot feature uses the seller's uncropped photo. The room enlarges the mobile gallery and keeps side switching and zoom. Playwright follows both listing links and checks rendered cards at 320–1366 px, room overflow, photo inspection, bidding and conflicts. Visual review used the public Charizard EX image inside local test listings. No changes to auction data or bidding rules.
+
 **Live auction release · 2026-12-21 · migration 0043.** Previous production #88 verified at cb4fd6d. Apply 0043 before serving. Postgres emits auction changes on commit. Streams signal a fresh read for the room and store monitor. Polling covers disconnects. The locked auction and database clock decide bids and close. Confirm stale amounts again. No automatic increases.
 
 - Anonymous history and quick bids, My bids and watch alerts, optional push and email preferences. The auction sweep claims pending notices with skip locked. Verify delivery separately with real provider credentials.

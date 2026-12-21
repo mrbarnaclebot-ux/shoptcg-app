@@ -2,16 +2,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  useEffect,
-  useState,
-  type MouseEvent,
-  useRef,
-  type CSSProperties,
-} from "react";
+import { useEffect, useState, type MouseEvent, useRef } from "react";
 import type { PublicLot } from "@/lib/auctions";
-import { AuctionArt } from "@/components/auction-art";
-import { price } from "@/lib/bid-money";
+import { AuctionCards } from "@/components/auction-cards";
 import { follow } from "./account/actions";
 
 type Store = { slug: string; avatar: string | null; name: string };
@@ -54,14 +47,6 @@ function badge(s: Store, hidden = false) {
     </Link>
   );
 }
-function left(end: Date, now: number) {
-  const seconds = Math.max(0, Math.ceil((+new Date(end) - now) / 1000));
-  return seconds === 0
-    ? "Closing"
-    : [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
-        .map((n) => String(n).padStart(2, "0"))
-        .join(":");
-}
 export function CollectorLanding({
   stores,
   auctions,
@@ -81,8 +66,7 @@ export function CollectorLanding({
   const [saved, setSaved] = useState<Record<string, boolean>>({}),
     [busy, setBusy] = useState<Record<string, boolean>>({}),
     [menu, setMenu] = useState(false);
-  const [notice, toast] = useState(""),
-    [elapsed, setTime] = useState(auctions[0]?.now ?? 0);
+  const [notice, toast] = useState("");
   const rows =
     sort === "count"
       ? [...auctions].sort((a, b) => (b.seq ?? 0) - (a.seq ?? 0))
@@ -127,21 +111,7 @@ export function CollectorLanding({
     const timer = setTimeout(() => toast(""), 2000);
     return () => clearTimeout(timer);
   }, [notice]);
-  useEffect(() => {
-    if (!auctions.length) return;
-    const base = performance.now();
-    const timer = setInterval(
-      () => setTime(auctions[0].now + performance.now() - base),
-      1000,
-    );
-    const refresh = setInterval(() => {
-      if (!document.hidden) router.refresh();
-    }, 15000);
-    return () => {
-      clearInterval(timer);
-      clearInterval(refresh);
-    };
-  }, [auctions, router]);
+
   useEffect(() => {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const hero = document.querySelector<HTMLElement>(".collector .hero")!,
@@ -196,9 +166,7 @@ export function CollectorLanding({
         }
     });
     document
-      .querySelectorAll(
-        ".collector .lot,.collector .sectionhead,.collector .sellIn>div",
-      )
+      .querySelectorAll(".collector .sectionhead,.collector .sellIn>div")
       .forEach((el) => observer.observe(el));
     return () => {
       observer.disconnect();
@@ -501,100 +469,38 @@ export function CollectorLanding({
           <div className="wrap live">
             <div className="sectionhead">
               <h2>Live auctions</h2>
-              <label className="sort">
-                Sort by
-                <select
-                  id="sort"
-                  value={sort}
-                  onChange={(e) => setSort(e.target.value)}
-                >
-                  <option value="end">Ending soon</option>
-                  <option value="count">Most bids</option>
-                </select>
-              </label>
+              {rows.length > 1 && (
+                <label className="sort">
+                  Sort by
+                  <select
+                    id="sort"
+                    value={sort}
+                    onChange={(e) => setSort(e.target.value)}
+                  >
+                    <option value="end">Ending soon</option>
+                    <option value="count">Most bids</option>
+                  </select>
+                </label>
+              )}
             </div>
             {rows.length ? (
-              <div id="lots">
-                {rows.map((a, i) => (
-                  <article
-                    className="lot"
-                    key={a.id}
-                    style={{ "--wait": (i % 4) * 35 + "ms" } as CSSProperties}
+              <AuctionCards
+                lots={rows}
+                watch={(a) => (
+                  <button
+                    className="watch"
+                    aria-label={"Watch " + a.title}
+                    aria-pressed={saved[a.id] ?? a.saved}
+                    aria-busy={!!busy[a.id]}
+                    disabled={busy[a.id]}
+                    onClick={() => save(a)}
                   >
-                    <div
-                      className="lotart"
-                      style={
-                        {
-                          "--tint": [
-                            "#edb38c",
-                            "#abcfee",
-                            "#b7dcc1",
-                            "#c5b9e9",
-                          ][i % 4],
-                        } as CSSProperties
-                      }
-                    >
-                      <Link
-                        className="show"
-                        href={"/account/auction/" + a.id}
-                        aria-label={"View " + a.title}
-                      >
-                        <span className="art">
-                          {a.image ? (
-                            <AuctionArt id={a.id}>
-                              <Image
-                                width={210}
-                                height={294}
-                                unoptimized
-                                src={a.image}
-                                alt=""
-                              />
-                            </AuctionArt>
-                          ) : (
-                            <svg className="fallback">
-                              <use href="#mark" />
-                            </svg>
-                          )}
-                        </span>
-                      </Link>
-                      <button
-                        className="watch"
-                        aria-label={"Watch " + a.title}
-                        aria-pressed={saved[a.id] ?? a.saved}
-                        aria-busy={!!busy[a.id]}
-                        disabled={busy[a.id]}
-                        onClick={() => save(a)}
-                      >
-                        <svg>
-                          <use href="#heart" />
-                        </svg>
-                      </button>
-                      <span className="timer">
-                        {a.phase === "scheduled"
-                          ? "Upcoming"
-                          : left(a.ends, elapsed)}
-                      </span>
-                    </div>
-                    <Link href={"/account/auction/" + a.id} className="name">
-                      {a.title}
-                    </Link>
-                    <Link href={"/" + a.slug} className="vendor">
-                      {a.name}
-                      <svg>
-                        <use href="#tick" />
-                      </svg>
-                    </Link>
-                    <div className="row">
-                      <span className="price">
-                        {price(a, a.amount ?? a.opening)}
-                      </span>
-                      <span className="small">
-                        {a.seq ? a.seq + " bids" : "Opening bid"}
-                      </span>
-                    </div>
-                  </article>
-                ))}
-              </div>
+                    <svg>
+                      <use href="#heart" />
+                    </svg>
+                  </button>
+                )}
+              />
             ) : (
               <div className="empty">
                 <p>

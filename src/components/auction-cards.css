@@ -1,0 +1,253 @@
+.lot-market,
+.lot-shop {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+.lot-market {
+  margin-top: clamp(1.25rem, 3vw, 2.5rem);
+}
+.lot-card {
+  container-type: inline-size;
+  position: relative;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 1rem;
+  overflow-wrap: anywhere;
+}
+.lot-card .lot-open {
+  display: grid;
+  grid-template-columns: 36% minmax(0, 1fr);
+  gap: 0;
+  align-items: stretch;
+  color: var(--text);
+  height: 100%;
+  border-radius: inherit;
+}
+.lot-photo {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  background: radial-gradient(ellipse at center, #49312b, #17171e 84%);
+  border-radius: 1rem 0 0 1rem;
+  padding: 8px;
+}
+.lot-photo img {
+  width: 100%;
+  height: clamp(9rem, 41cqw, 12rem);
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px #0005);
+}
+.lot-missing {
+  color: white;
+  text-align: center;
+  font-size: 0.875rem;
+}
+.lot-missing svg {
+  margin: 0 auto 0.5rem;
+}
+.lot-info,
+.lot-money {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.35rem;
+}
+.lot-info {
+  padding: clamp(0.75rem, 4cqw, 1.5rem);
+}
+.lot-timing,
+.lot-action,
+.lot-card .lot-seller {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+}
+.lot-timing {
+  font-size: 0.8125rem;
+  color: var(--brand-text);
+  font-variant-numeric: tabular-nums;
+}
+.lot-title {
+  font-size: clamp(1.05rem, 5cqw, 1.55rem);
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+.lot-details,
+.lot-money {
+  font-size: 0.875rem;
+  color: var(--muted-text);
+}
+.lot-details {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+}
+.lot-money {
+  margin-top: 0.25rem;
+  gap: 0;
+  font-variant-numeric: tabular-nums;
+}
+.lot-money strong {
+  color: var(--text);
+  font: 900 clamp(1.4rem, 7cqw, 2rem)/1.15 var(--font-display);
+}
+.lot-action {
+  margin-top: 0.3rem;
+  font-size: 0.9rem;
+}
+.lot-action svg {
+  color: var(--brand-text);
+}
+.lot-market .lot-timing svg,
+.lot-market .lot-seller svg {
+  width: 16px;
+  height: 16px;
+}
+.lot-market .lot-card {
+  background: #fffcf5;
+  border-color: #d7d3c8;
+}
+.lot-market .lot-open {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+}
+.lot-market .lot-photo {
+  border-radius: 1rem 1rem 0 0;
+  padding: 1rem;
+}
+.lot-market img {
+  height: clamp(16rem, 80cqw, 21rem);
+}
+.lot-market .lot-info {
+  padding: 1rem 1.25rem 4.5rem;
+  align-content: start;
+}
+.lot-market .lot-money {
+  margin-top: 0.5rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid #dedacf;
+  width: 100%;
+}
+.lot-market .lot-seller {
+  position: absolute;
+  bottom: 1rem;
+  left: 1.25rem;
+  max-width: calc(100% - 6rem);
+  font-size: 0.9rem;
+  min-height: 44px;
+  justify-content: start;
+}
+.lot-seller svg,
+.lot-timing svg {
+  flex-shrink: 0;
+}
+.lot-market .lot-seller:hover {
+  text-decoration: underline;
+}
+.lot-market .lot-card button {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  border: 1px solid #bdbab5;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+}
+.lot-market button[aria-pressed="true"] svg {
+  fill: var(--sun);
+}
+@container (min-width: 32rem) {
+  .lot-shop .lot-open {
+    grid-template-columns: clamp(10rem, 25cqw, 14rem) minmax(0, 1fr);
+  }
+  .lot-shop .lot-info {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 1rem;
+  }
+  .lot-shop .lot-info > * {
+    grid-column: 1;
+  }
+  .lot-shop .lot-info .lot-action {
+    grid-column: 2;
+    grid-row: 1/5;
+  }
+  .lot-shop .lot-photo img {
+    height: 12rem;
+  }
+  .lot-market .lot-open {
+    grid-template-columns: 44% minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+  .lot-market .lot-photo {
+    border-radius: 1rem 0 0 1rem;
+    padding: 1.25rem;
+  }
+  .lot-market img {
+    height: clamp(22rem, 38cqw, 29rem);
+  }
+  .lot-market .lot-info {
+    padding: 2rem 4cqw 5rem;
+    align-content: center;
+    gap: 0.75rem;
+  }
+  .lot-market .lot-title {
+    font-size: clamp(2rem, 5cqw, 4rem);
+    font-family: var(--font-display);
+    font-weight: 900;
+  }
+  .lot-market .lot-money strong {
+    font-size: clamp(2rem, 4cqw, 3rem);
+  }
+  .lot-market .lot-seller {
+    left: 48%;
+    bottom: 1.5rem;
+    max-width: calc(52% - 6rem);
+  }
+  .lot-market .lot-card button {
+    right: 4cqw;
+    bottom: 1.5rem;
+  }
+  .lot-timing {
+    font-size: 1rem;
+  }
+  .lot-action {
+    background: var(--sun);
+    color: #101014;
+    min-height: 46px;
+    padding: 0 1rem;
+    border-radius: 0.5rem;
+  }
+  .lot-action svg {
+    color: inherit;
+  }
+}
+@container (min-width: 50rem) {
+  .lot-shop .lot-info {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: clamp(1rem, 4cqw, 4rem);
+  }
+  .lot-shop .lot-info .lot-money {
+    grid-column: 2;
+    grid-row: 1/4;
+    margin-top: 0;
+  }
+  .lot-shop .lot-info .lot-action {
+    grid-column: 3;
+    grid-row: 1/4;
+    margin-top: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lot-action svg {
+    transition: transform 0.2s ease;
+  }
+  .lot-open:is(:hover, :focus-visible) .lot-action svg {
+    transform: translateX(4px);
+  }
+}

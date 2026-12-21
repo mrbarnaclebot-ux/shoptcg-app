@@ -20,7 +20,7 @@ test("local currency, signed-in watch, confirmation and private bids", async ({
   browser,
 }) => {
   test.setTimeout(process.env.AUCTION_LOAD ? 180000 : 90000);
-  await openVendor(page);
+  const storeSlug = await openVendor(page);
   await saveSettings(page, { mode: "Online store" });
   await page.goto("/dashboard/auctions");
   await page.getByLabel("Find an item").fill("Mew ex");
@@ -61,7 +61,33 @@ test("local currency, signed-in watch, confirmation and private bids", async ({
     viewport: { width: 390, height: 844 },
   });
   const buyer = await buyerContext.newPage();
-  await buyer.goto(page.url());
+  const auctionPath = new URL(page.url()).pathname;
+  for (const path of ["/#auctions", "/" + storeSlug]) {
+    await buyer.goto(path);
+    const card = buyer.locator('article a[href="' + auctionPath + '"]');
+    await expect(card).toContainText("View auction");
+    await expect(card).toContainText("LKR 18,000.00");
+    await expect(card).toContainText("Ends in");
+    for (const width of [320, 390, 768, 1366]) {
+      await buyer.setViewportSize({ width, height: 844 });
+      expect(
+        await card.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThanOrEqual(1);
+    }
+    await buyer.setViewportSize({ width: 390, height: 844 });
+    await card.scrollIntoViewIfNeeded();
+    await expect(card).toHaveCSS("display", "grid");
+    await expect(card.locator("img")).toHaveCSS("object-fit", "contain");
+    await expect
+      .poll(() =>
+        card
+          .locator("img")
+          .evaluate((img: HTMLImageElement) => img.naturalWidth),
+      )
+      .toBeGreaterThan(0);
+    await card.click();
+    await expect(buyer).toHaveURL(page.url());
+  }
   await expect(
     buyer.getByRole("link", { name: "Sign in to bid" }),
   ).toBeVisible();
@@ -72,6 +98,8 @@ test("local currency, signed-in watch, confirmation and private bids", async ({
     ).toBeLessThanOrEqual(width);
   }
   const enlarge = buyer.getByRole("button", { name: /Enlarge Front/ });
+  await expect(enlarge.locator("img")).toHaveCSS("object-fit", "contain");
+  expect((await enlarge.boundingBox())?.height).toBeGreaterThan(220);
   await enlarge.click();
   const dialog = buyer.getByRole("dialog");
   await dialog.getByRole("button", { name: "Back", exact: true }).click();
