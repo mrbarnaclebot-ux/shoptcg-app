@@ -43,4 +43,23 @@ export function price(
     (fraction ? "." + fraction : "")
   );
 }
-export const bidTerms = "2026-12-21";
+export const bidTerms = "2026-12-21-public-name-v1";
+
+// Accept names and collector handles, never an email or a contact number.
+export function bidderName(input: string) {
+  const name = input.normalize("NFKC").trim().replace(/ +/g, " ");
+  if (
+    name.length < 2 ||
+    name.length > 32 ||
+    !/^\p{L}[\p{L}\p{M}\p{N} _'’\-]*$/u.test(name) ||
+    (name.match(/\p{N}/gu)?.length ?? 0) > 5
+  )
+    return null;
+  if (
+    /^(?:you|me|formerbidder|bidder\d*|admin|moderator|seller|owner|tcgmart|support|auctioneer)$/i.test(
+      name.replace(/[ _'-]/g, ""),
+    )
+  )
+    return null;
+  return name;
+}
