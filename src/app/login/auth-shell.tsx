@@ -36,7 +36,11 @@ export function AuthShell(props: {
       </figure>
       <div className="flex flex-col px-4 md:px-12">
         <PublicHeader signIn={props.signIn} className="px-0 md:px-0" />
-        <main className="flex w-full max-w-[440px] flex-1 flex-col gap-7 pt-8 md:justify-center md:pt-0 md:pb-24">
+        <main
+          id="main"
+          tabIndex={-1}
+          className="flex w-full max-w-[440px] flex-1 flex-col gap-7 pt-8 md:justify-center md:pt-0 md:pb-24"
+        >
           <div className="flex flex-col gap-3">
             <h1 className="font-display text-display font-black">
               {props.title}

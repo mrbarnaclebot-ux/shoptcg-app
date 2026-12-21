@@ -40,6 +40,7 @@ export async function generateMetadata({
   // The banner reads best in a link preview; the profile image is next best.
   const image = store.bannerUrl ?? store.avatarUrl;
   return {
+    alternates: { canonical: "/" + store.slug },
     title: store.name,
     description,
     openGraph: {
@@ -67,7 +68,11 @@ export default async function StorePage({
     storeEvent(getDb(), store.id),
   ]);
   return (
-    <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-4 md:px-6 lg:px-8">
+    <main
+      id="main"
+      tabIndex={-1}
+      className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-4 md:px-6 lg:px-8"
+    >
       <StoreHeader
         store={store}
         {...summary}

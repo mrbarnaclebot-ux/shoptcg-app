@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Big_Shoulders, Schibsted_Grotesk } from "next/font/google";
 import { appUrl } from "@/lib/deployed";
+import { SkipLink } from "@/components/skip-link";
 import "./globals.css";
 
 // Poster face for numbers, prices and names you read from three metres away.
@@ -57,7 +58,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`dark ${poster.variable} ${body.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <SkipLink />
+        {children}
+      </body>
     </html>
   );
 }

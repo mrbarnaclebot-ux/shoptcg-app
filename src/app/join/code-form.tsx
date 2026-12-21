@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import Script from "next/script";
 import { TicketButton } from "@/components/ticket-button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,32 @@ export function CodeForm({
 }) {
   const [email, remember] = useState("");
   const widget = useRef<HTMLDivElement>(null);
+  // Tab into a cross-origin frame can blur the window without matching
+  // :focus-within on the wrapper. Check the host after focus settles.
+  useEffect(() => {
+    if (!siteKey) return;
+    let frame = 0;
+    function sync() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const node = widget.current;
+        if (node)
+          node.toggleAttribute(
+            "data-widget-focus",
+            node.contains(document.activeElement),
+          );
+      });
+    }
+    window.addEventListener("blur", sync);
+    document.addEventListener("focusin", sync);
+    document.addEventListener("focusout", sync);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("blur", sync);
+      document.removeEventListener("focusin", sync);
+      document.removeEventListener("focusout", sync);
+    };
+  }, [siteKey]);
   const [s, send, busy] = useActionState(
     async (_: { email?: string; error?: string }, form: FormData) => {
       remember(String(form.get("email") ?? ""));
@@ -81,7 +107,7 @@ export function CodeForm({
               />
               <div
                 ref={widget}
-                className="cf-turnstile min-h-[65px]"
+                className="cf-turnstile min-h-[65px] outline-offset-4 outline-brand focus-within:outline-2 data-[widget-focus]:outline-2"
                 data-sitekey={siteKey}
                 data-size="flexible"
               />
