@@ -10,6 +10,8 @@ export function SkipLink() {
         const main = Array.from(document.querySelectorAll("main")).find(
           (element) => element.getClientRects().length,
         );
+        // Only defer to native #main navigation while the target streams in.
+        // Focusing directly avoids a second history entry on the store.
         if (!main) return;
         event.preventDefault();
         main.tabIndex = -1;
