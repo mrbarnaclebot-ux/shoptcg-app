@@ -5,14 +5,7 @@ import { ConditionGallery } from "./condition-gallery";
 import { Heart, BadgeCheck, Clock3 } from "lucide-react";
 import { useCallback, useEffect, useState, useTransition, useRef } from "react";
 import type { PublicLot } from "@/lib/auctions";
-import {
-  cap,
-  price,
-  decimal,
-  minor,
-  bidderName,
-  bidTerms,
-} from "@/lib/bid-money";
+import { cap, price, decimal, minor, bidTerms } from "@/lib/bid-money";
 import { follow, place, offerReply } from "../../actions";
 import { lineButton, TicketButton } from "@/components/ticket-button";
 export function Room({
@@ -32,8 +25,6 @@ export function Room({
   const [decision, decide] = useState<boolean | null>(null);
   const [watchBusy, setWatchBusy] = useState(false);
   const saved = savedOverride ?? lot.saved;
-  const [typedName, setTypedName] = useState("");
-  const nameInput = useRef<HTMLInputElement>(null);
   const [confirm, review] = useState<{
     attempt: string;
     displayName: string;
@@ -370,6 +361,21 @@ export function Room({
               <Link href="/dashboard/auctions" className={lineButton}>
                 Manage auction
               </Link>
+            ) : !lot.myBidderName ? (
+              <div className="grid gap-2">
+                <p className="text-sm">
+                  Choose your public username once. You’ll return here to review
+                  your bid.
+                </p>
+                <TicketButton
+                  href={
+                    "/account/profile?next=" +
+                    encodeURIComponent("/account/auction/" + lot.id)
+                  }
+                >
+                  Complete profile to bid
+                </TicketButton>
+              </div>
             ) : live && !lot.leading && lot.next && seconds > 0 ? (
               confirm ? (
                 <div className="auction-pop grid gap-3 rounded-lg bg-surface p-4">
@@ -435,16 +441,8 @@ export function Room({
                       );
                       return;
                     }
-                    const displayName = bidderName(
-                      lot.myBidderName ?? typedName,
-                    );
-                    if (!displayName) {
-                      message(
-                        "Choose a different name. Start with a letter and use 2–32 characters, with up to five digits. Leave out contact details.",
-                      );
-                      nameInput.current?.focus();
-                      return;
-                    }
+                    const displayName = lot.myBidderName;
+                    if (!displayName) return;
                     message("");
                     review({
                       attempt: crypto.randomUUID(),
@@ -485,35 +483,10 @@ export function Room({
                       );
                     })}
                   </div>
-                  {lot.myBidderName ? (
-                    <p className="text-sm">
-                      Bidding publicly as{" "}
-                      <bdi className="font-bold">{lot.myBidderName}</bdi>
-                    </p>
-                  ) : (
-                    <div>
-                      <label htmlFor="bidder-name">Public bidder name</label>
-                      <input
-                        id="bidder-name"
-                        ref={nameInput}
-                        className="w-full border rounded-lg mt-2 p-3"
-                        required
-                        maxLength={32}
-                        autoComplete="off"
-                        aria-describedby="bidder-name-hint"
-                        value={typedName}
-                        onChange={(e) => setTypedName(e.target.value)}
-                      />
-                      <p
-                        id="bidder-name-hint"
-                        className="mt-1.5 text-sm text-muted-foreground"
-                      >
-                        Choose a name or nickname without contact details.
-                        Everyone can see it with your new bids. It stays the
-                        same for this auction.
-                      </p>
-                    </div>
-                  )}
+                  <p className="text-sm">
+                    Bidding publicly as{" "}
+                    <bdi className="font-bold">{lot.myBidderName}</bdi>
+                  </p>
                   <TicketButton type="submit" disabled={busy || disconnected}>
                     Review bid
                   </TicketButton>
@@ -529,9 +502,9 @@ export function Room({
           >
             <h2 className="font-bold">Recent bids</h2>
             <p className="text-sm text-muted-foreground">
-              Bidders choose their own names.
+              New bids show public usernames.
               {lot.history.some((h) => h.alias != null) &&
-                " Earlier anonymous bids keep their numbers."}
+                " Numbers mark earlier anonymous bids."}
             </p>
             <ol className="divide-y divide-border">
               {lot.history.map((h) => (

@@ -1,3 +1,4 @@
+import type { Profile } from "@/lib/collector-profile";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -31,6 +32,7 @@ export type Tab = keyof typeof sections | "apply";
 type Props = {
   tab: Tab;
   email: string;
+  profile: Profile | null;
   admin: boolean;
   grant: Awaited<ReturnType<typeof access>>;
   shop?: {
@@ -166,6 +168,7 @@ function SellerMenu({
 export function AccountShell({
   tab,
   email,
+  profile,
   admin,
   shop,
   grant,
@@ -177,14 +180,44 @@ export function AccountShell({
       <WorkspaceHeader vendor={!!grant?.vendor} admin={admin} setup={!shop} />
       <main className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-8 [overflow-wrap:anywhere]">
         <div className="flex flex-wrap items-center gap-3 py-4 sm:gap-5 sm:py-7">
-          <div className="hidden size-16 shrink-0 place-content-center rounded-full border border-brand/25 bg-brand/10 text-brand-text sm:grid">
-            <CircleUserRound aria-hidden size={34} strokeWidth={1.5} />
-          </div>
+          <Link
+            href="/account?tab=settings"
+            className="grid size-12 shrink-0 place-content-center overflow-hidden rounded-full border border-brand/25 bg-brand/10 text-lg font-bold text-brand-text sm:size-16 sm:text-xl"
+          >
+            <span className="sr-only">Edit collector profile </span>
+            {profile?.photo ? (
+              <Image
+                unoptimized
+                alt=""
+                width={64}
+                height={64}
+                src={profile.photo}
+                className="size-full object-cover"
+              />
+            ) : profile ? (
+              <span>
+                {profile.displayName
+                  .split(" ")
+                  .slice(0, 2)
+                  .map((w) => Array.from(w)[0])
+                  .join("")
+                  .toUpperCase()}
+              </span>
+            ) : (
+              <CircleUserRound aria-hidden size={34} strokeWidth={1.5} />
+            )}
+          </Link>
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-[clamp(2rem,8vw,2.5rem)] leading-none font-black sm:text-5xl">
               My account
             </h1>
-            <p className="mt-1.5 text-sm text-muted-foreground">{email}</p>
+            {profile && (
+              <p className="mt-1.5 text-sm font-semibold">
+                <bdi>{profile.displayName}</bdi>{" "}
+                <span className="text-brand-text">@{profile.username}</span>
+              </p>
+            )}
+            <p className="mt-1 text-sm text-muted-foreground">{email}</p>
           </div>
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8">
