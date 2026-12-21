@@ -72,7 +72,7 @@ export async function passwordSignIn(
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
-export async function collector(page: Page, email: string) {
+export async function verifyCollector(page: Page, email: string) {
   await page.goto("/join");
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByRole("button", { name: "Email me a code" }).click();
@@ -85,6 +85,27 @@ export async function collector(page: Page, email: string) {
     .trim();
   await page.getByLabel("Sign-in code").fill(code);
   await page.getByRole("button", { name: "Verify and continue" }).click();
+  await page.waitForURL(/\/account(?:\/profile\?.*)?$/);
+}
+export function uniqueHandle(prefix = "cards") {
+  return (
+    prefix +
+    Array.from({ length: 12 }, () =>
+      String.fromCharCode(97 + Math.floor(Math.random() * 26)),
+    ).join("")
+  );
+}
+export async function collector(
+  page: Page,
+  email: string,
+  handle = uniqueHandle(),
+) {
+  await verifyCollector(page, email);
+  if (new URL(page.url()).pathname === "/account/profile") {
+    await page.getByLabel("Display name").fill("Test Collector");
+    await page.getByLabel("Public username").fill(handle);
+    await page.getByRole("button", { name: "Save and continue" }).click();
+  }
   await expect(page.getByRole("heading", { name: "My account" })).toBeVisible();
 }
 export async function signIn(page: Page, email: string) {
