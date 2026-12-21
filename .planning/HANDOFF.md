@@ -1,5 +1,11 @@
 # Handoff
 
+**Live auction release · 2026-12-21 · migration 0043.** Previous production #88 verified at cb4fd6d. Apply 0043 before serving. Postgres emits auction changes on commit. Streams signal a fresh read for the room and store monitor. Polling covers disconnects. The locked auction and database clock decide bids and close. Confirm stale amounts again. No automatic increases.
+
+- Anonymous history and quick bids, My bids and watch alerts, optional push and email preferences. The auction sweep claims pending notices with skip locked. Verify delivery separately with real provider credentials.
+- Sellers can release unpaid wins to inventory or offer the runner-up their own amount for 24 hours. Acceptance opens a fresh 24-hour manual handoff. Relisting requires fresh photos. Admin reviews bursts, shared network hashes (30 days) and missed wins with a reversible 7-day bidding pause. Request limits are per process.
+- Astra 6.3 reviewed phone and desktop flows. Disposable Postgres checks cover 100 equal and mixed bids, retries, close races and rollback recovery. Set AUCTION_LOAD=1 for the Playwright auction stress run on a disposable database. All 1,000 streams received a bid after connecting in batches of 25 (171 ms p95 locally). Simultaneous connection startup exceeded local socket capacity. This measures event receipt only. No production fault injection, external message delivery or live photo provider writes.
+
 **Navigation and inventory follow-up · 2026-12-20 · no database changes.** Production #86 was verified at `90b107e`. This follow-up shares the workspace header with Admin and sends its logo home. Mobile account shortcuts collapse under Store tools. Inventory now gives quantity and Sell room together and collapses secondary filters on phones. Astra 6.3 reviewed desktop and mobile captures. Playwright checks alignment from 320 to 1440 pixels.
 
 - The 18 optional capture journeys ran with disposable data and separate output paths. Updated stale selectors for customer removal and Cash. TCGdex passed the optional live search and pricing check. The paid pricing test requires PPT_API_KEY.

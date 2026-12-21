@@ -197,6 +197,12 @@ export default function HelpPage() {
               winner’s email for up to 24 hours to arrange handoff.
             </p>
             <p>
+              Turn on auction alerts in Account settings. Watch an auction for a
+              reminder in the final five minutes. If the minimum changes, review
+              the new price before confirming. A runner-up offer is optional and
+              expires after 24 hours.
+            </p>
+            <p>
               Verified vendors can open their store in online mode, then choose
               Auction beside an item in Inventory or open Manage auctions.
               Select a visible, available item with no holds. Upload your own

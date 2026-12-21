@@ -2,7 +2,13 @@
 import { randomBytes, randomUUID, createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { after } from "next/server";
-import { request, sale, store, verification } from "@/db/schema";
+import {
+  auctionPreference,
+  request,
+  sale,
+  store,
+  verification,
+} from "@/db/schema";
 import {
   allowMagicLink,
   allowPasswordTry,
@@ -17,7 +23,8 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { sellerApplication, vendorIdentity, watch } from "@/db/schema";
 import { instagramLink, normalizeId, sealId } from "@/lib/vendor-kyc";
-import { bid, lots } from "@/lib/auctions";
+import { addressHash } from "@/app/[slug]/address-hash";
+import { bid, lots, respondOffer } from "@/lib/auctions";
 import { access, decide, latestApplication } from "@/lib/access";
 import { getCurrentUser, requireUser } from "@/lib/session";
 import { movedSlug } from "@/lib/stores";
@@ -80,6 +87,19 @@ export async function withdraw(form: FormData) {
   await decide(getDb(), z.uuid().parse(form.get("id")), u.id, "withdrawn", "");
   refresh();
 }
+export async function saveAlerts(push: boolean, email: boolean) {
+  const u = await getCurrentUser();
+  if (!u || typeof push !== "boolean" || typeof email !== "boolean")
+    throw Error("Invalid settings");
+  await getDb()
+    .insert(auctionPreference)
+    .values({ userId: u.id, push, email })
+    .onConflictDoUpdate({
+      target: auctionPreference.userId,
+      set: { push, email },
+    });
+  refresh();
+}
 export async function follow(id: string, save: boolean) {
   const u = await getCurrentUser();
   if (!u)
@@ -101,10 +121,32 @@ export async function follow(id: string, save: boolean) {
       .where(and(eq(watch.userId, u.id), eq(watch.auctionId, id)));
   return true;
 }
+export async function offerReply(id: string, accept: boolean) {
+  const u = await getCurrentUser();
+  if (!u || !z.uuid().safeParse(id).success || typeof accept !== "boolean")
+    return false;
+  return respondOffer(getDb(), id, u.id, accept);
+}
+// Bound failed attempts before opening a transaction. Successful bids also have a database cooldown.
+const bursts = new Map<string, { until: number; n: number }>();
+function exceeded(key: string, max: number) {
+  const now = Date.now();
+  if (bursts.size > 2000)
+    for (const [k, v] of bursts) if (v.until <= now) bursts.delete(k);
+  let entry = bursts.get(key);
+  if (!entry || entry.until <= now) {
+    entry = { until: now + 10000, n: 0 };
+    bursts.set(key, entry);
+  }
+  return ++entry.n > max;
+}
 export async function place(input: unknown) {
   const u = await getCurrentUser();
   if (!u) return { error: "Sign in again to bid." };
-  return bid(getDb(), u.id, input);
+  const network = await addressHash();
+  if (exceeded("u:" + u.id, 15) || (network && exceeded("ip:" + network, 120)))
+    return { error: "Too many attempts. Wait 10 seconds and try again." };
+  return bid(getDb(), u.id, input, network);
 }
 function proof(id: string, email: string, code: string) {
   return (

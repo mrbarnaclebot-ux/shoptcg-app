@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { getDb } from "@/db";
 import { pushToUser, removePush, savePush } from "@/lib/push";
-import { requireVendor } from "@/lib/session";
+import { requireUser, requireVendor } from "@/lib/session";
 
 const key = z
   .string()
@@ -17,9 +17,9 @@ const subSchema = z.object({
   keys: z.object({ p256dh: key, auth: key }),
 });
 
-/** Stores this browser's push endpoint for the signed-in vendor (re-owned if it moved). */
+/** Stores this browser's push endpoint for the signed-in user (re-owned if it moved). */
 export async function savePushSubscription(sub: unknown) {
-  const user = await requireVendor();
+  const user = await requireUser();
   const parsed = subSchema.safeParse(sub);
   if (!parsed.success) return false;
   await savePush(getDb(), {

@@ -5,15 +5,19 @@ import { lineButton } from "@/components/ticket-button";
 import { resolve } from "./actions";
 import { useFormStatus } from "react-dom";
 
-type Action = "cancel" | "handed" | "released";
+type Action = "cancel" | "handed" | "released" | "offer";
 const labels = {
   cancel: "Cancel auction",
   handed: "Mark handed over",
-  released: "Release item",
+  released: "Mark unclaimed",
+  offer: "Offer to runner-up",
 };
 const consequences = {
   cancel: "The auction will end and the item will return to inventory.",
-  handed: "This records the handoff and deducts one copy from stock.",
+  handed:
+    "Confirm you received payment and handed over the card. This deducts one copy from stock.",
+  offer:
+    "This ends the original win. The runner-up has 24 hours to accept their own last bid. The card stays reserved until they respond or the offer expires.",
   released: "The win will be released and the item will return to inventory.",
 };
 
@@ -45,7 +49,11 @@ function ConfirmationButtons({
 export function AuctionResolution({
   id,
   winner,
+  reference,
+  offerPrice,
 }: {
+  reference: string | null;
+  offerPrice: string | null;
   id: string;
   winner: boolean;
 }) {
@@ -68,7 +76,9 @@ export function AuctionResolution({
     return (
       <div ref={buttons} className="flex flex-wrap gap-3">
         {(winner
-          ? (["handed", "released"] as const)
+          ? offerPrice
+            ? (["handed", "released", "offer"] as const)
+            : (["handed", "released"] as const)
           : (["cancel"] as const)
         ).map((key) => (
           <button
@@ -94,10 +104,14 @@ export function AuctionResolution({
       <h3 ref={heading} tabIndex={-1} className="text-lg font-bold">
         Confirm {labels[action].toLowerCase()}
       </h3>
-      <p>{consequences[action]}</p>
+      <p>
+        {action === "offer" && <strong>Offer {offerPrice}. </strong>}
+        {consequences[action]}
+      </p>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="action" value={action} />
-      {action === "released" && (
+      <input type="hidden" name="reference" value={reference ?? ""} />
+      {(action === "released" || action === "offer") && (
         <label className="grid gap-2">
           Reason for releasing
           <input

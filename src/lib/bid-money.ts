@@ -43,4 +43,4 @@ export function price(
     (fraction ? "." + fraction : "")
   );
 }
-export const bidTerms = "2026-12-19";
+export const bidTerms = "2026-12-21";

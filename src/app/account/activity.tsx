@@ -56,6 +56,10 @@ export function EmptyActivity({ tab }: { tab: keyof typeof empty }) {
 }
 
 function activityStatus(r: PublicLot) {
+  if (r.offered) return "Offer waiting";
+  if (r.pendingOffer) return "Awaiting reply";
+  if (r.resolution === "released" || r.resolution === "expired")
+    return "Released";
   if (r.phase === "cancelled") return "Cancelled";
   if (r.leading && r.phase === "won") return "You won";
   if (r.phase === "won" || r.phase === "unsold") return "Ended";
@@ -93,18 +97,20 @@ export function AuctionRow({ lot: r }: { lot: PublicLot }) {
           <p className="text-sm text-muted-foreground">{r.name}</p>
           {(r.phase === "live" ||
             r.phase === "scheduled" ||
-            (r.leading && r.deadline && !r.resolution)) && (
+            ((r.leading || r.offered) && r.deadline && !r.resolution)) && (
             <p className="text-sm text-muted-foreground">
               {r.phase === "scheduled"
                 ? "Starts"
-                : r.leading && r.deadline && !r.resolution
-                  ? "Handoff by"
+                : (r.leading || r.offered) && r.deadline && !r.resolution
+                  ? r.offered
+                    ? "Reply by"
+                    : "Handoff by"
                   : "Ends"}{" "}
               <LocalTime
                 value={
                   r.phase === "scheduled"
                     ? r.starts
-                    : r.leading && r.deadline && !r.resolution
+                    : (r.leading || r.offered) && r.deadline && !r.resolution
                       ? r.deadline
                       : r.ends
                 }

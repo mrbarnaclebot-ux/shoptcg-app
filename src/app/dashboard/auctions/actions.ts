@@ -79,10 +79,12 @@ export async function create(
 export async function resolve(form: FormData) {
   const { user } = await requireStore();
   const action = z
-    .enum(["cancel", "handed", "released"])
+    .enum(["cancel", "handed", "released", "offer"])
     .parse(form.get("action"));
   const ok = await settle(getDb(), z.uuid().parse(form.get("id")), {
     owner: user.id,
+    reference:
+      action === "cancel" ? undefined : z.uuid().parse(form.get("reference")),
     action,
     reason: String(form.get("reason") ?? "")
       .trim()

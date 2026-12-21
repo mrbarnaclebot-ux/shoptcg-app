@@ -74,6 +74,19 @@ export default function TermsPage() {
             guarantee an item’s authenticity.
           </p>
           <p>
+            If a win is unclaimed, the seller can release the card or offer it
+            to the runner-up at their last bid. They have 24 hours to accept or
+            decline. Acceptance starts a new 24-hour handoff and shares their
+            verified email with the seller. Only a completed handoff deducts
+            stock.
+          </p>
+          <p>
+            Recent bids show auction-specific aliases. We use a hashed network
+            address to check for related bids for up to 30 days. Admins can
+            review repeated missed handoffs or unusual activity and pause
+            bidding for seven days.
+          </p>
+          <p>
             Resolve active commitments before deleting an account. Deletion
             removes watches and unlinks retained bid records. Seller deletion
             removes that store’s auction and purchase history.
