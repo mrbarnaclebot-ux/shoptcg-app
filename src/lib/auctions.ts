@@ -16,6 +16,7 @@ import type { Db } from "@/db";
 import {
   auction as a,
   auctionBid as b,
+  auctionBidderName as names,
   auctionAward as w,
   auctionNotice as notice,
   bidReview,
@@ -29,7 +30,14 @@ import { stockReason } from "@/lib/ledger";
 import { listStock } from "@/lib/listings";
 import type { ConditionPhotos } from "./auction-photos";
 import { ownPhotoUrl } from "@/lib/pricing/images";
-import { currencies, cap, minor, bidTerms, price } from "./bid-money";
+import {
+  currencies,
+  cap,
+  minor,
+  bidTerms,
+  bidderName,
+  price,
+} from "./bid-money";
 
 type Lot = typeof a.$inferSelect;
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
@@ -50,6 +58,7 @@ async function seller(tx: Tx, id: string, exclusive: boolean) {
     await tx
       .select({
         owner: store.ownerUserId,
+        name: store.name,
         state: store.state,
         mode: store.sellingMode,
         eligible: sql<boolean>`${validSeller}`,
@@ -192,6 +201,7 @@ export const bidSchema = z.object({
   amount: z.string().max(16),
   attempt: z.uuid(),
   terms: z.literal(bidTerms),
+  displayName: z.string().max(64),
 });
 async function blocked(tx: Tx, bidder: string) {
   const [review] = await tx
@@ -212,6 +222,10 @@ export async function bid(
   if (!parsed.success)
     return { error: "Check the amount and confirm the current terms." };
   const { id, currency, attempt } = parsed.data;
+  const displayName = bidderName(parsed.data.displayName);
+  if (!displayName)
+    return { error: "Choose a bidder name without contact information." };
+  const nameKey = displayName.toLowerCase();
   return db.transaction(async (tx) => {
     const locked = await lock(tx, id, false);
     if (!locked) return { error: "Auction unavailable." };
@@ -219,6 +233,11 @@ export async function bid(
       amount = minor(parsed.data.amount, lot.scale);
     if (!amount || currency !== lot.currency)
       return { error: "Check the amount and currency." };
+    // The auction lock serializes name selection along with the bid.
+    const [identity] = await tx
+      .select()
+      .from(names)
+      .where(and(eq(names.auctionId, id), eq(names.bidder, bidder)));
     const [prior] = await tx
       .select()
       .from(b)
@@ -226,7 +245,9 @@ export async function bid(
         and(eq(b.auctionId, id), eq(b.bidder, bidder), eq(b.attempt, attempt)),
       );
     if (prior)
-      return prior.amount === amount
+      return prior.amount === amount &&
+        prior.terms === parsed.data.terms &&
+        identity?.displayName === displayName
         ? { accepted: prior.seq }
         : { error: "This confirmation was already used." };
     const [buyer] = await tx
@@ -265,12 +286,29 @@ export async function bid(
       .where(and(eq(b.auctionId, id), eq(b.bidder, bidder)))
       .orderBy(desc(b.seq))
       .limit(1);
+    if (identity && identity.displayName !== displayName)
+      return {
+        error:
+          "Your name is already set for this auction. Review your bid again.",
+      };
+    if (!identity) {
+      const [taken] = await tx
+        .select({ key: names.nameKey })
+        .from(names)
+        .where(and(eq(names.auctionId, id), eq(names.nameKey, nameKey)));
+      if (taken || nameKey === s.name.normalize("NFKC").trim().toLowerCase())
+        return { error: "That name is taken in this auction. Choose another." };
+    }
     const now = await clock(tx);
     if (now < lot.starts || now >= lot.ends)
       return { error: "Bidding is closed." };
     if (last && now.getTime() - last.at.getTime() < 1000)
       return { error: "Wait a second and try again." };
     const seq = (high?.seq ?? 0) + 1;
+    if (!identity)
+      await tx
+        .insert(names)
+        .values({ auctionId: id, bidder, displayName, nameKey, firstSeq: seq });
     await tx.insert(b).values({
       auctionId: id,
       bidder,
@@ -618,22 +656,44 @@ export async function lots(
         : sql<null>`null`,
       pendingOffer: sql<boolean>`${pending} and ${w.resolution} is null`,
       secondChance: sql<boolean>`${w.offerSeq} is not null`,
+      myBidderName:
+        filter.id && filter.viewer
+          ? sql<
+              string | null
+            >`(select n.display_name from auction_bidder_name n where n.auction_id=${a.id} and n.bidder=${uid})`
+          : sql<null>`null`,
+      highBidderName:
+        filter.owner || filter.id
+          ? sql<
+              string | null
+            >`(select n.display_name from auction_bidder_name n where n.auction_id=${a.id} and n.bidder=${b.bidder} and n.first_seq<=${b.seq} and ${b.terms}=${bidTerms})`
+          : sql<null>`null`,
       history: filter.id
         ? sql<
             {
               seq: number;
               amount: number;
-              alias: number;
+              alias: number | null;
+              displayName: string | null;
               mine: boolean;
               at: string;
             }[]
           >`(select coalesce(json_agg(x order by x.seq desc),'[]') from
-      (select h.seq,h.amount,h.created_at as at,coalesce(h.bidder=${uid},false) as mine, (select min(f.seq) from auction_bid f where f.auction_id=h.auction_id and f.bidder=h.bidder) as alias from auction_bid h where h.auction_id=${a.id} order by h.seq desc limit 10)x)`
+              (select h.seq,h.amount,h.created_at as at,coalesce(h.bidder=${uid},false) as mine,
+                      n.display_name as "displayName",
+                      case when n.bidder is null then
+                        (select min(f.seq) from auction_bid f where f.auction_id=h.auction_id and f.bidder=h.bidder)
+                      end as alias
+               from auction_bid h
+               left join auction_bidder_name n on n.auction_id=h.auction_id and n.bidder=h.bidder
+                 and n.first_seq<=h.seq and h.terms=${bidTerms}
+               where h.auction_id=${a.id} order by h.seq desc limit 10)x)`
         : sql<
             {
               seq: number;
               amount: number;
-              alias: number;
+              alias: number | null;
+              displayName: string | null;
               mine: boolean;
               at: string;
             }[]

@@ -1,5 +1,9 @@
 # Handoff
 
+**Public bidder names · migration 0044.** Production #98 verified at a451643. Apply 0044 before serving. No backfill. A bidder chooses and confirms a public nickname for each auction. The first accepted bid locks the name for that auction. The room, including signed-out visitors, shows names with recent bids and the vendor dashboard shows the leader. Do not derive names from account details. Keep pre-consent bids numbered even when the same person bids again. Keep the public-name terms version in the history and leader queries when adding future terms versions. Account deletion removes the name. Winner email access is unchanged.
+
+Test with disposable bidders only. The auction tests cover privacy, retries, duplicate names, deletion and concurrent bidding. The browser journey checks phone and desktop bidding, stale prices, the seller view and the signed-out response. After green CI promote through main and production, verify the release and use read-only checks on the existing Charizard auction.
+
 **Claim event accessibility test.** After joining, require the actual event title before running the full axe scan. A staging run caught the transient empty document title during the post-join refresh.
 
 **Auction preview speed and recovery · no migration.** Production #94 verified at 30f3ff4. Public previews use the configured Pinata gateway /ipfs/ path only and fall back to the original, which also opens for inspection. Configure PINATA_GATEWAY_URL at both build and runtime. No credentials are exposed. The auction transition shows a short-lived last-seen preview while checking current bids. Added interaction feedback, auction guidance, password metadata and a recovery ticket. Second blind review archived in .jury/tcgmart.app/scorecard-2.md. Local tested public image 50,560 bytes at 384 px versus 503,696 original. Verify the new release with a fresh independent reviewer.

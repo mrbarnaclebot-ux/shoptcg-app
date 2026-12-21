@@ -16,6 +16,8 @@ export async function GET(
       ? {
           phase: lot.phase,
           history: lot.history,
+          myBidderName: lot.myBidderName,
+          highBidderName: lot.highBidderName,
           offered: lot.offered,
           pendingOffer: lot.pendingOffer,
           secondChance: lot.secondChance,

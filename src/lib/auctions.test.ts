@@ -56,7 +56,8 @@ const input = (listingId: string) => ({
   delay: 0,
   minutes: 5,
 });
-const attempt = (id: string, amount = "18000") => ({
+const attempt = (id: string, amount = "18000", displayName = "Mira") => ({
+  displayName,
   id,
   amount,
   currency: "LKR",
@@ -225,6 +226,9 @@ test("bid rules, idempotency, privacy, award and single stock decrement", async 
   );
   expect(await bid(db, x, first)).toEqual({ accepted: 1 });
   expect(await bid(db, x, first)).toEqual({ accepted: 1 });
+  expect(await bid(db, x, { ...first, displayName: "Another" })).toHaveProperty(
+    "error",
+  );
   expect(await bid(db, x, attempt(id, "19000"))).toHaveProperty("error");
   expect(await bid(db, y, attempt(id, "18499.99"))).toHaveProperty("error");
   expect(await settle(db, id, { owner, action: "cancel", reason: "" })).toBe(
@@ -237,7 +241,9 @@ test("bid rules, idempotency, privacy, award and single stock decrement", async 
       ends: new Date(Date.now() + 8000),
     })
     .where(eq(auction.id, id));
-  expect(await bid(db, y, attempt(id, "18500"))).toEqual({ accepted: 2 });
+  expect(await bid(db, y, attempt(id, "18500", "Kai"))).toEqual({
+    accepted: 2,
+  });
   const [active] = await lots(db, { id, viewer: y });
   expect(active.leading).toBe(true);
   expect(active.ends.getTime() - active.now).toBeGreaterThan(25000);
@@ -355,7 +361,7 @@ test.each([true, false])(
       item,
     } = await seed(db);
     await bid(db, x, attempt(id));
-    await bid(db, y, attempt(id, "18500"));
+    await bid(db, y, attempt(id, "18500", "Kai"));
     const [snap] = await lots(db, { viewer: x, id });
     expect(snap.history.map((h) => h.mine)).toEqual([false, true]);
     expect(JSON.stringify(snap.history)).not.toContain(x);
@@ -399,6 +405,63 @@ test.each([true, false])(
     ).toBe(accept ? 0 : 1);
   },
 );
+test("names are explicitly chosen, unique per auction and hidden on older bids", async () => {
+  const {
+    id,
+    owner,
+    buyers: [x, y],
+  } = await seed(db);
+  const first = attempt(id);
+  for (const displayName of [
+    "",
+    "x@test.net",
+    "555555555",
+    "You",
+    "Bidder 7",
+    "Admin",
+    "Mira\u202e",
+  ]) {
+    expect(await bid(db, x, { ...first, displayName })).toHaveProperty("error");
+  }
+  expect(await bid(db, x, { ...first, terms: "2026-12-21" })).toHaveProperty(
+    "error",
+  );
+  await db.insert(schema.auctionBid).values({
+    auctionId: id,
+    bidder: x,
+    terms: "2026-12-21",
+    amount: 1800000,
+    seq: 1,
+    attempt: randomUUID(),
+    createdAt: new Date(Date.now() - 4000),
+  });
+  expect(await bid(db, y, attempt(id, "18500", "Kai"))).toEqual({
+    accepted: 2,
+  });
+  expect(await bid(db, x, attempt(id, "19000", " kai "))).toHaveProperty(
+    "error",
+  );
+  expect(await bid(db, x, attempt(id, "19000", "Mira"))).toEqual({
+    accepted: 3,
+  });
+  const [visitor] = await lots(db, { id });
+  expect(visitor.history.map((h) => h.displayName)).toEqual([
+    "Mira",
+    "Kai",
+    null,
+  ]);
+  expect(visitor.history[2].alias).toBe(1);
+  expect(visitor.myBidderName).toBeNull();
+  expect(JSON.stringify(visitor.history)).not.toContain(x);
+  expect(JSON.stringify(visitor.history)).not.toContain("@");
+  expect((await lots(db, { owner, id }))[0].highBidderName).toBe("Mira");
+  expect((await lots(db, { viewer: x, id }))[0].myBidderName).toBe("Mira");
+  expect(await bid(db, y, attempt(id, "19500", "Renamed"))).toHaveProperty(
+    "error",
+  );
+  await db.delete(user).where(eq(user.id, y));
+  expect((await lots(db, { id }))[0].history[1].displayName).toBeNull();
+});
 test("moderation prevents new bidding without changing the record", async () => {
   const {
     id,
@@ -435,7 +498,7 @@ test("watched reminders deduplicate and only the last outbid bidder gets an aler
   await queueReminders(testDb);
   await queueReminders(testDb);
   await bid(testDb, x, attempt(id));
-  await bid(testDb, y, attempt(id, "18500"));
+  await bid(testDb, y, attempt(id, "18500", "Kai"));
   await testDb
     .update(schema.auctionBid)
     .set({ createdAt: new Date(Date.now() - 2000) })
@@ -456,7 +519,7 @@ test("a lapsed offer releases stock and alerts both parties exactly once", async
     owner,
   } = await seed(db);
   await bid(db, x, attempt(id));
-  await bid(db, y, attempt(id, "18500"));
+  await bid(db, y, attempt(id, "18500", "Kai"));
   await endLot(db, id);
   await settle(db, id);
   expect((await lots(db, { owner, id }))[0].runnerAmount).toBe(1800000);
@@ -540,13 +603,13 @@ describe.runIf(Boolean(process.env.DATABASE_URL))(
         );
         buyers.push(...extra);
         const results = await Promise.all(
-          buyers.map((x) => bid(pg, x, attempt(id))),
+          buyers.map((x, i) => bid(pg, x, attempt(id, "18000", "Player" + i))),
         );
         expect(results.filter((r) => "accepted" in r)).toHaveLength(1);
         expect((await lots(pg, { id }))[0].seq).toBe(1);
         const other = await seed(pg);
         const submissions = buyers.map((x, i) =>
-          attempt(other.id, String(18000 + i * 500)),
+          attempt(other.id, String(18000 + i * 500), "Player" + i),
         );
         await Promise.all(buyers.map((x, i) => bid(pg, x, submissions[i])));
         const [final] = await lots(pg, { id: other.id, viewer: buyers[99] });

@@ -200,10 +200,13 @@ export default function HelpPage() {
               <h3 className="font-bold text-foreground">Inspect and bid</h3>
               <p>
                 Open an auction and select a photo to zoom in. Check both sides
-                for wear and damage. Sign in to save the auction or bid. Review
-                the currency and exact amount before confirming. My account
-                shows your bids, saved auctions and orders. The seller receives
-                the winner’s email for up to 24 hours to arrange handoff.
+                for wear and damage. Sign in to save the auction or bid. Choose
+                a public name or nickname for this auction. The seller and
+                everyone viewing the auction can see it with your new bids.
+                Review the name, currency and exact amount before confirming. My
+                account shows your bids, saved auctions and orders. The seller
+                receives the winner’s email for up to 24 hours to arrange
+                handoff.
               </p>
               <p>
                 Turn on auction alerts in Account settings. Watch an auction for
