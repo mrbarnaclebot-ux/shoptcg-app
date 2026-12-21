@@ -1,6 +1,6 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
-import { IMAGE_HOSTS } from "./src/lib/pricing/images";
+import { IMAGE_HOSTS, gatewayHost } from "./src/lib/pricing/images";
 
 // No script-src: a nonce needs every page rendered per request, which
 // cacheComponents' prerendered shells can't do. These parts touch no script.
@@ -25,9 +25,11 @@ const SECURITY_HEADERS = [
   },
 ];
 
+const photoHost = gatewayHost(process.env);
 const nextConfig: NextConfig = {
   // The browser SDK reads these at build time; Railway builds with service variables.
   env: {
+    NEXT_PUBLIC_PHOTO_HOST: photoHost ?? "",
     NEXT_PUBLIC_SENTRY_DSN: process.env.SENTRY_DSN ?? "",
     NEXT_PUBLIC_SENTRY_ENV: process.env.RAILWAY_ENVIRONMENT_NAME ?? "",
     NEXT_PUBLIC_SENTRY_RELEASE: process.env.RAILWAY_GIT_COMMIT_SHA ?? "",
@@ -60,10 +62,22 @@ const nextConfig: NextConfig = {
     // Card art never changes at a URL, so optimised copies live a month.
     minimumCacheTTL: 2_592_000,
     qualities: [70, 75],
-    remotePatterns: IMAGE_HOSTS.map((hostname) => ({
-      protocol: "https" as const,
-      hostname,
-    })),
+    remotePatterns: [
+      ...(photoHost
+        ? [
+            {
+              protocol: "https" as const,
+              hostname: photoHost,
+              pathname: "/ipfs/**",
+              search: "",
+            },
+          ]
+        : []),
+      ...IMAGE_HOSTS.map((hostname) => ({
+        protocol: "https" as const,
+        hostname,
+      })),
+    ],
   },
   // PGlite loads its WASM and data files relative to its own package path.
   serverExternalPackages: ["@electric-sql/pglite"],

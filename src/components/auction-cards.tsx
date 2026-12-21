@@ -1,5 +1,6 @@
 "use client";
-import Image from "next/image";
+import { AuctionPhoto } from "./auction-photo";
+import { rememberAuction } from "./auction-preview";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -52,10 +53,8 @@ function Photo({ lot }: { lot: Preview }) {
     );
   return (
     <AuctionArt id={lot.id}>
-      <Image
-        unoptimized
-        width={360}
-        height={480}
+      <AuctionPhoto
+        sizes="(max-width: 600px) 70vw, 384px"
         src={lot.image}
         alt=""
         onError={() => setFailed(true)}
@@ -95,7 +94,19 @@ export function AuctionCards<T extends Preview>({
     <div className={watch ? "lot-market" : "lot-shop"}>
       {lots.map((lot) => (
         <article className="lot-card" key={lot.id}>
-          <Link className="lot-open" href={"/account/auction/" + lot.id}>
+          <Link
+            className="lot-open"
+            href={"/account/auction/" + lot.id}
+            onClick={(event) =>
+              rememberAuction({
+                id: lot.id,
+                title: lot.title,
+                price: price(lot, lot.amount ?? lot.opening),
+                image:
+                  event.currentTarget.querySelector("img")?.currentSrc ?? "",
+              })
+            }
+          >
             <span className="lot-photo">
               <Photo lot={lot} />
             </span>

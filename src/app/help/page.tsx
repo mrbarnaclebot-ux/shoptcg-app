@@ -144,7 +144,7 @@ function Section(props: {
 }
 
 const link =
-  "inline-flex min-h-11 items-center font-semibold text-foreground underline decoration-brand decoration-[1.5px] underline-offset-[5px]";
+  "guide-link inline-flex min-h-11 items-center font-semibold text-foreground underline decoration-brand decoration-[1.5px] underline-offset-[5px]";
 
 export default function HelpPage() {
   return (
@@ -192,30 +192,39 @@ export default function HelpPage() {
           className={`mt-10 text-muted-foreground lg:mt-0 [&_h2]:scroll-mt-6 [&_h2]:border-t-[1.5px] [&_h2]:border-text [&_h2]:pt-3 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-foreground lg:[&_h2]:border-t-0 lg:[&_h2]:pt-0 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 ${bento}`}
         >
           <AskGuide />
-          <section className="my-6 grid gap-3">
-            <h2 className="font-display text-4xl font-black">Auctions</h2>
-            <p>
-              Open an auction and select a photo to zoom in. Check both sides
-              for wear and damage. Sign in to save the auction or bid. Review
-              the currency and exact amount before confirming. My account shows
-              your bids, saved auctions and orders. The seller receives the
-              winner’s email for up to 24 hours to arrange handoff.
-            </p>
-            <p>
-              Turn on auction alerts in Account settings. Watch an auction for a
-              reminder in the final five minutes. If the minimum changes, review
-              the new price before confirming. A runner-up offer is optional and
-              expires after 24 hours.
-            </p>
-            <p>
-              Verified vendors can open their store in online mode, then choose
-              Auction beside an item in Inventory or open Manage auctions.
-              Select a visible, available item with no holds. Upload your own
-              front and back photos of the exact copy. Make sure all four
-              corners and any damage are visible. Publishing reserves the entire
-              listing until cancellation, an unsold close or handoff resolution.
-              Handoff deducts one copy. Cancel only before the first bid.
-            </p>
+          <section className="my-6 grid gap-3 lg:col-span-2 lg:grid-cols-2 lg:gap-x-8">
+            <h2 className="font-display text-4xl font-black lg:col-span-2">
+              Auctions
+            </h2>
+            <div className="grid content-start gap-3">
+              <h3 className="font-bold text-foreground">Inspect and bid</h3>
+              <p>
+                Open an auction and select a photo to zoom in. Check both sides
+                for wear and damage. Sign in to save the auction or bid. Review
+                the currency and exact amount before confirming. My account
+                shows your bids, saved auctions and orders. The seller receives
+                the winner’s email for up to 24 hours to arrange handoff.
+              </p>
+              <p>
+                Turn on auction alerts in Account settings. Watch an auction for
+                a reminder in the final five minutes. If the minimum changes,
+                review the new price before confirming. A runner-up offer is
+                optional and expires after 24 hours.
+              </p>
+            </div>
+            <div className="grid content-start gap-3">
+              <h3 className="font-bold text-foreground">List a card</h3>
+              <p>
+                Verified vendors can open their store in online mode, then
+                choose Auction beside an item in Inventory or open Manage
+                auctions. Select a visible, available item with no holds. Upload
+                your own front and back photos of the exact copy. Make sure all
+                four corners and any damage are visible. Publishing reserves the
+                entire listing until cancellation, an unsold close or handoff
+                resolution. Handoff deducts one copy. Cancel only before the
+                first bid.
+              </p>
+            </div>
           </section>
           <Section id="start" wide shots={["tips"]}>
             <ol>

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { lots } from "@/lib/auctions";
 import { getCurrentUser } from "@/lib/session";
+import { AuctionPreview } from "@/components/auction-preview";
 import { Room } from "./room";
 type Props = PageProps<"/account/auction/[id]">;
 export async function generateMetadata({ params }: Props) {
@@ -29,16 +30,7 @@ export default function AuctionPage(props: Props) {
           My account
         </Link>
       </div>
-      <Suspense
-        fallback={
-          <div role="status" className="grid gap-4 md:grid-cols-2">
-            <span className="sr-only">Opening auction…</span>
-            <div className="skeleton h-32 md:col-start-2" />
-            <div className="skeleton h-[calc(30svh+6rem)] md:col-start-1 md:row-start-1 md:row-span-2 md:h-[calc(56svh+7rem)]" />
-            <div className="skeleton h-52" />
-          </div>
-        }
-      >
+      <Suspense fallback={<AuctionPreview />}>
         <Detail {...props} />
       </Suspense>
     </main>

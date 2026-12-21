@@ -253,7 +253,7 @@ export function StoreFooter(props: { store: PublicStore; className?: string }) {
                 `Hi ${store.name}, I found your store on tcgmart.app.`,
               )}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className={link}
             >
               Message on WhatsApp

@@ -5,7 +5,7 @@ import { Ticket } from "@/components/ticket";
 import table from "../../../public/media/table.jpg";
 
 export const authLink =
-  "text-text underline decoration-brand decoration-[1.5px] underline-offset-4";
+  "auth-link text-text underline decoration-brand decoration-[1.5px] underline-offset-4";
 
 /** The hall photo beside a paper form: sign in and join. */
 export function AuthShell(props: {

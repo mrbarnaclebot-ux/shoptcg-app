@@ -21,6 +21,7 @@ for (const width of [390, 1440]) {
         for (const path of [
           "/",
           "/login",
+          "/login/forgot",
           "/join",
           "/help",
           "/terms",
@@ -84,6 +85,16 @@ for (const width of [390, 1440]) {
         );
         await visitor.goBack();
         await expect(visitor.locator("[data-tile]").first()).toBeVisible();
+        const missing = await visitor.goto("/not-a-store-" + slug);
+        expect(missing?.status()).toBe(404);
+        await expect(
+          visitor.getByRole("link", { name: "Go to tcgmart.app" }),
+        ).toBeVisible();
+        expect(
+          await visitor.evaluate(() => document.documentElement.scrollWidth),
+        ).toBeLessThanOrEqual(width);
+        if (process.env.ACCOUNT_SHOTS)
+          await visitor.screenshot({ path: ".data/missing-" + width + ".jpg" });
       } finally {
         await visitor.close();
       }
