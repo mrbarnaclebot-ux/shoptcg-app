@@ -35,8 +35,11 @@ export function ArtZoom(props: {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={props.src}
+          width={630}
+          height={880}
+          loading="lazy"
           alt={props.name}
-          className="max-h-[92dvh] w-auto max-w-[96vw] object-contain"
+          className="max-h-[92dvh] h-auto w-auto max-w-[96vw] object-contain"
         />
         <button
           type="button"

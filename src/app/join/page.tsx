@@ -6,6 +6,10 @@ import { turnstileSiteKey } from "@/lib/turnstile";
 import { getCurrentUser } from "@/lib/session";
 import { destination } from "@/lib/access";
 import { CodeForm } from "./code-form";
+export const metadata = {
+  title: "Join or sign in",
+  alternates: { canonical: "/join" },
+};
 export default function Join(props: PageProps<"/join">) {
   return (
     <AuthShell
@@ -14,7 +18,10 @@ export default function Join(props: PageProps<"/join">) {
       foot={
         <p>
           By continuing, you agree to the{" "}
-          <Link className={authLink} href="/terms">
+          <Link
+            className={authLink + " inline-flex min-h-11 items-center"}
+            href="/terms"
+          >
             terms
           </Link>
           .

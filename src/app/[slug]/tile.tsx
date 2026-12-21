@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import Image from "next/image";
-import Link from "next/link";
+import { TileLink } from "./item/loading-art";
 import { ViewTransition, type CSSProperties } from "react";
 import { FadeImage } from "@/components/fade-image";
 import { Stamp } from "@/components/stamp";
@@ -203,7 +203,8 @@ export function Tile(props: {
         "relative flex flex-col [contain-intrinsic-size:auto_420px] [content-visibility:auto]",
       )}
     >
-      <Link
+      <TileLink
+        id={it.id}
         href={`/${props.slug}/item/${it.id}`}
         className="group flex flex-col"
       >
@@ -227,7 +228,7 @@ export function Tile(props: {
             {metaLine(it)}
           </span>
         </div>
-      </Link>
+      </TileLink>
       <div className="mt-2 flex h-14 items-end justify-between gap-2">
         {soldOut ? (
           <span />

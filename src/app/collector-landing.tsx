@@ -14,7 +14,7 @@ const cards = [
   ["sv3pt5-198", "Venusaur ex #198"],
   ["swsh7-215", "Umbreon VMAX #215"],
 ];
-const strokes = Array.from({ length: 200 }, (_, n) => (
+const strokes = Array.from({ length: 66 }, (_, n) => (
   <path
     key={n}
     fill={n % 5 ? "#0c0c11" : "#ff8126"}
@@ -67,6 +67,8 @@ export function CollectorLanding({
     [busy, setBusy] = useState<Record<string, boolean>>({}),
     [menu, setMenu] = useState(false);
   const [notice, toast] = useState("");
+  const accountLink = (path: string) =>
+    signed ? path : "/join?next=" + encodeURIComponent(path);
   const rows =
     sort === "count"
       ? [...auctions].sort((a, b) => (b.seq ?? 0) - (a.seq ?? 0))
@@ -114,6 +116,9 @@ export function CollectorLanding({
 
   useEffect(() => {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const motion = matchMedia(
+      "(min-width: 901px) and (prefers-reduced-motion: no-preference)",
+    );
     const hero = document.querySelector<HTMLElement>(".collector .hero")!,
       stage = hero.querySelector<HTMLElement>(".stage")!,
       front = hero.querySelector<HTMLElement>(".front")!,
@@ -121,27 +126,27 @@ export function CollectorLanding({
     let frame = 0;
     const update = () => {
       frame = 0;
+      if (!motion.matches) {
+        hero.style.removeProperty("--y");
+        photo.style.removeProperty("background-position-y");
+        return;
+      }
       const top = hero.getBoundingClientRect().top;
       hero.style.setProperty(
         "--y",
-        String(
-          reduced.matches
-            ? 0
-            : Math.max(0, Math.min(1, -top / hero.offsetHeight)),
-        ),
+        String(Math.max(0, Math.min(1, -top / hero.offsetHeight))),
       );
-      photo.style.backgroundPositionY = reduced.matches
-        ? "50%"
-        : 40 +
-          Math.max(
-            0,
-            Math.min(1, photo.getBoundingClientRect().top / innerHeight),
-          ) *
-            25 +
-          "%";
+      photo.style.backgroundPositionY =
+        40 +
+        Math.max(
+          0,
+          Math.min(1, photo.getBoundingClientRect().top / innerHeight),
+        ) *
+          25 +
+        "%";
     };
     const scroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
+      if (motion.matches && !frame) frame = requestAnimationFrame(update);
     };
     const foil = (e: PointerEvent) => {
       if (!reduced.matches && e.pointerType === "mouse") {
@@ -156,7 +161,7 @@ export function CollectorLanding({
     stage.addEventListener("pointermove", foil);
     stage.addEventListener("pointerleave", reset);
     window.addEventListener("scroll", scroll, { passive: true });
-    reduced.addEventListener("change", scroll);
+    motion.addEventListener("change", update);
     update();
     const observer = new IntersectionObserver((entries) => {
       for (const e of entries)
@@ -174,7 +179,7 @@ export function CollectorLanding({
       stage.removeEventListener("pointermove", foil);
       stage.removeEventListener("pointerleave", reset);
       window.removeEventListener("scroll", scroll);
-      reduced.removeEventListener("change", scroll);
+      motion.removeEventListener("change", update);
     };
   }, [auctions]);
   return (
@@ -260,12 +265,12 @@ export function CollectorLanding({
           <nav aria-label="Main">
             <a href="#auctions">Auctions</a>
             <button onClick={directory}>Stores</button>
-            <Link href="/account?tab=apply">Sell with us</Link>
+            <Link href={accountLink("/account?tab=apply")}>Sell with us</Link>
           </nav>
           <div className="right">
             <Link
               className="plain"
-              href="/account?tab=watchlist"
+              href={accountLink("/account?tab=watchlist")}
               aria-label="Watchlist"
             >
               <svg>
@@ -297,7 +302,7 @@ export function CollectorLanding({
           </div>
         </div>
       </header>
-      <main>
+      <main id="main" tabIndex={-1}>
         <section className="hero dealing">
           <div className="wrap inner">
             <div className="pitch">
@@ -333,30 +338,58 @@ export function CollectorLanding({
               </div>
               <div className="fan">
                 <button
-                  className="back left art c1"
+                  className="back left art"
                   aria-label="Preview Blastoise ex #200"
                   onClick={(event) => openDialog(event, 1)}
-                />
+                >
+                  <Image
+                    src={"/collector/" + cards[1][0] + ".png"}
+                    alt=""
+                    width={360}
+                    height={504}
+                    sizes="(max-width: 600px) 43vw, (max-width: 900px) 240px, 330px"
+                    quality={70}
+                  />
+                </button>
                 <span aria-hidden="true" className="sleeve back left">
                   <svg>
                     <use href="#mark" />
                   </svg>
                 </span>
                 <button
-                  className="back end art c3"
+                  className="back end art"
                   aria-label="Preview Umbreon VMAX #215"
                   onClick={(event) => openDialog(event, 3)}
-                />
+                >
+                  <Image
+                    src={"/collector/" + cards[3][0] + ".png"}
+                    alt=""
+                    width={360}
+                    height={504}
+                    sizes="(max-width: 600px) 43vw, (max-width: 900px) 240px, 330px"
+                    quality={70}
+                  />
+                </button>
                 <span aria-hidden="true" className="sleeve back end">
                   <svg>
                     <use href="#mark" />
                   </svg>
                 </span>
                 <button
-                  className="front art c0"
+                  className="front art"
                   aria-label="Preview Charizard ex #199"
                   onClick={(event) => openDialog(event, 0)}
-                />
+                >
+                  <Image
+                    src={"/collector/" + cards[0][0] + ".png"}
+                    alt=""
+                    width={360}
+                    height={504}
+                    sizes="(max-width: 600px) 43vw, (max-width: 900px) 240px, 330px"
+                    preload
+                    quality={70}
+                  />
+                </button>
                 <span aria-hidden="true" className="sleeve center">
                   <svg>
                     <use href="#mark" />
@@ -400,6 +433,7 @@ export function CollectorLanding({
             id="replay"
             onClick={() => {
               const hero = document.querySelector(".collector .hero")!;
+              hero.classList.add("replaying");
               for (const animation of hero.getAnimations({ subtree: true })) {
                 if (
                   animation instanceof CSSAnimation &&
@@ -530,7 +564,10 @@ export function CollectorLanding({
                 Open a store, run auctions or do both. Apply for verification
                 with your collector account.
               </p>
-              <Link className="primary" href="/account?tab=apply">
+              <Link
+                className="primary"
+                href={accountLink("/account?tab=apply")}
+              >
                 Request vendor access{" "}
                 <svg>
                   <use href="#arrow" />
@@ -564,12 +601,14 @@ export function CollectorLanding({
             <button type="button" className="min-h-11" onClick={directory}>
               Browse stores
             </button>
-            <Link href="/account">My account</Link>
-            <Link href="/account?tab=watchlist">Watchlist</Link>
+            <Link href={accountLink("/account")}>My account</Link>
+            <Link href={accountLink("/account?tab=watchlist")}>Watchlist</Link>
             {seller ? (
               <Link href="/dashboard">Dashboard</Link>
             ) : (
-              <Link href="/account?tab=apply">Request vendor access</Link>
+              <Link href={accountLink("/account?tab=apply")}>
+                Request vendor access
+              </Link>
             )}
           </nav>
         ) : card === null ? (
@@ -582,15 +621,16 @@ export function CollectorLanding({
             {seller ? (
               <Link href="/dashboard">Dashboard</Link>
             ) : (
-              <Link href="/account?tab=apply">Request vendor access</Link>
+              <Link href={accountLink("/account?tab=apply")}>
+                Request vendor access
+              </Link>
             )}
-            <Link href="/account">My account</Link>
+            <Link href={accountLink("/account")}>My account</Link>
           </>
         ) : (
           <>
             <Image
               src={"/collector/" + cards[card][0] + ".png"}
-              unoptimized
               width={360}
               height={504}
               alt={cards[card][1]}

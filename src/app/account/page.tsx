@@ -33,15 +33,23 @@ import {
 import { ChangePassword } from "../dashboard/settings/change-password";
 import { withdraw, requestProof, linkOrder } from "./actions";
 
-export const metadata = { title: "My account", robots: { index: false } };
+export const metadata = {
+  title: "My account",
+  alternates: { canonical: "/account" },
+  robots: { index: false },
+};
 type Props = PageProps<"/account">;
 export default function AccountPage(props: Props) {
   return (
     <Suspense
       fallback={
-        <p className="mx-auto mt-16" role="status">
-          Loading your account…
-        </p>
+        <main className="mx-auto w-full max-w-5xl px-5 py-12">
+          <h1 className="font-display text-4xl font-black">My account</h1>
+          <p role="status" className="my-4">
+            Opening your account…
+          </p>
+          <div className="skeleton h-48 rounded-xl" aria-hidden />
+        </main>
       }
     >
       <Collector {...props} />
