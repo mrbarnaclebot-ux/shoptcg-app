@@ -1,5 +1,7 @@
 # Handoff
 
+**Auction preview speed and recovery · no migration.** Production #94 verified at 30f3ff4. Public previews use the configured Pinata gateway /ipfs/ path only and fall back to the original, which also opens for inspection. Configure PINATA_GATEWAY_URL at both build and runtime. No credentials are exposed. The auction transition shows a short-lived last-seen preview while checking current bids. Added interaction feedback, auction guidance, password metadata and a recovery ticket. Second blind review archived in .jury/tcgmart.app/scorecard-2.md. Local tested public image 50,560 bytes at 384 px versus 503,696 original. Verify the new release with a fresh independent reviewer.
+
 **Streaming keyboard navigation.** Home honours an early native #main fragment after the market streams in unless focus has moved elsewhere. Focus the visible main landmark directly once available to avoid extra history entries.
 
 **Verification widget focus follow-up.** Staging testing on 390 and 1440 px showed three embedded verification stops without CSS focus-within. Track focus on the host after frame entry and restore the normal style on exit. No changes to the verification process.

@@ -5,6 +5,7 @@ import { ForgotForm } from "./forgot-form";
 
 export const metadata: Metadata = {
   title: "Set a password",
+  alternates: { canonical: "/login/forgot" },
   robots: { index: false },
 };
 

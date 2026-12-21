@@ -1,8 +1,8 @@
 import { headers } from "next/headers";
-import Link from "next/link";
+import { Layers3 } from "lucide-react";
 import { Suspense } from "react";
 import { PublicFooter, PublicHeader } from "@/components/public-chrome";
-import { lineButton } from "@/components/ticket-button";
+import { TicketButton } from "@/components/ticket-button";
 import { getDb } from "@/db";
 import { getPublicStore, MISSING_HEADER, type Missing } from "@/lib/storefront";
 
@@ -28,10 +28,20 @@ export default function NotFound() {
   return (
     <div className="flex flex-1 flex-col">
       <PublicHeader />
-      <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col items-start gap-5 px-4 pt-12 md:px-6 lg:px-8">
-        <Suspense>
-          <Says />
-        </Suspense>
+      <main
+        id="main"
+        tabIndex={-1}
+        className="mx-auto grid w-full max-w-5xl flex-1 items-center content-center gap-12 px-6 py-14 md:grid-cols-[2fr_3fr]"
+      >
+        <div aria-hidden className="missing-card">
+          <Layers3 size={42} />
+          <span>404</span>
+        </div>
+        <div className="grid justify-items-start gap-5">
+          <Suspense>
+            <Says />
+          </Suspense>
+        </div>
       </main>
       <PublicFooter />
     </div>
@@ -52,20 +62,18 @@ async function Says() {
       : ["We can't find that page.", null];
   return (
     <>
-      <h1 className="font-display text-3xl font-black md:text-[4rem]">
+      <h1 className="font-display text-5xl font-black leading-none md:text-[4rem]">
         {title}
       </h1>
       {hint && (
         <p className="max-w-[44ch] text-lg text-muted-foreground">{hint}</p>
       )}
       {store ? (
-        <Link href={`/${store.slug}`} className={lineButton}>
+        <TicketButton href={`/${store.slug}`}>
           Back to {store.name}
-        </Link>
+        </TicketButton>
       ) : (
-        <Link href="/" className={lineButton}>
-          Go to tcgmart.app
-        </Link>
+        <TicketButton href="/">Go to tcgmart.app</TicketButton>
       )}
     </>
   );
