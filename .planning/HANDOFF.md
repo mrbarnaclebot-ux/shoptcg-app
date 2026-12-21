@@ -1,5 +1,7 @@
 # Handoff
 
+**Verification widget focus follow-up.** Staging testing on 390 and 1440 px showed three embedded verification stops without CSS focus-within. Track focus on the host after frame entry and restore the normal style on exit. No changes to the verification process.
+
 **Public site performance, navigation and metadata · no schema changes.** Previous release #92 verified at 6101ae8. Responsive optimized card images replace the full-size backgrounds. The mobile fan appears immediately, with an optional replay. Parallax is desktop only. A skip link, visible focus and feedback, reserved auction layout, item preview, direct sign-in destinations, canonicals and WebSite JSON-LD address the public review. e2e/public-design.spec.ts checks both widths and keyboard navigation. Local Jury evidence is ignored by Git, with the baseline in .jury/tcgmart.app/scorecard-1.md and the next review in scorecard.md. Keep these independent of CI and use public pages only.
 
 **Auction photo layouts · no database changes.** The landing page and public store use shared auction cards with server-based countdowns and a 15-second refresh. The single-lot feature uses the seller's uncropped photo. The room enlarges the mobile gallery and keeps side switching and zoom. Playwright follows both listing links and checks rendered cards at 320–1366 px, room overflow, photo inspection, bidding and conflicts. Visual review used the public Charizard EX image inside local test listings. No changes to auction data or bidding rules.
