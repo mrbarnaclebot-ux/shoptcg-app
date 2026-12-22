@@ -581,7 +581,8 @@ function publicBidName(row: ReturnType<typeof sql>) {
    when ${bidTerms} then (select '@'||p.username from collector_profile p where p.user_id=${row}.bidder)
    when ${perAuctionTerms} then coalesce((select p.legacy_label from collector_profile p where p.user_id=${row}.bidder),
         (select n.display_name from auction_bidder_name n where n.auction_id=${row}.auction_id and n.bidder=${row}.bidder and n.first_seq<=${row}.seq))
-   when ${anonymousTerms} then (select p.legacy_label from collector_profile p where p.user_id=${row}.bidder)
+   when ${anonymousTerms} then coalesce((select '@'||p.username from collector_profile p where p.user_id=${row}.bidder and p.legacy_label is not null),
+     (select x.prefix from auction_bid_prefix x where x.auction_id=${row}.auction_id and x.seq=${row}.seq and x.bidder=${row}.bidder))
    end`;
 }
 
@@ -678,7 +679,7 @@ export async function lots(
                       end as alias
                from auction_bid h
                cross join lateral (select ${publicBidName(sql`h`)} as label) identity
-               where h.auction_id=${a.id} order by h.seq desc limit 10)x)`
+               where h.auction_id=${a.id} order by h.seq desc limit 25)x)`
         : sql<
             {
               seq: number;

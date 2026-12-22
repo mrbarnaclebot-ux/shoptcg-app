@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser, purchaseGate } from "@/lib/session";
 import { ensureBuyerSid, readBuyerSid } from "@/lib/buyer-session";
 import {
   claim,
@@ -44,7 +44,10 @@ const eventOf = (slug: string, id: string) =>
 
 async function room(slug: string, id: string) {
   const e = await eventOf(slug, id);
-  return e ? roomState(getDb(), e, await readBuyerSid()) : null;
+  const buyer = await getCurrentUser();
+  return e && buyer
+    ? roomState(getDb(), e, await readBuyerSid(), buyer.id)
+    : null;
 }
 
 /** The buyer's name, WhatsApp and email, plus the bot check, once per event. */
@@ -55,6 +58,11 @@ export async function joinClaimEvent(
 ): Promise<JoinResult> {
   const e = await eventOf(slug, id);
   if (!e) return { error: "This event is no longer here." };
+  const buyer = await getCurrentUser();
+  if (!buyer || (await purchaseGate()))
+    return {
+      error: "Sign in and complete your profile to join. Refresh to continue.",
+    };
   const raw = Object.fromEntries(form);
   const fields = joinSchema.safeParse({ ...raw, phone: raw.phone ?? "" });
   const phone = normalizePhone(String(raw.phone ?? ""), e.whatsapp);
@@ -74,16 +82,15 @@ export async function joinClaimEvent(
   if (!(await humanCheck(token, clientIp(await headers()))))
     return { error: "We couldn't check you're a person. Try again." };
   const sessionId = await ensureBuyerSid();
-  const buyer = await getCurrentUser();
   let r;
   try {
     r = await joinEvent(
       getDb(),
       e,
-      { sessionId, buyerUserId: buyer?.id, ipHash: await addressHash() },
+      { sessionId, buyerUserId: buyer.id, ipHash: await addressHash() },
       {
         name: fields.data.name,
-        email: buyer?.email ?? fields.data.email,
+        email: buyer.email,
         phone,
       },
     );
@@ -127,7 +134,13 @@ export async function claimItem(
   const e = await eventOf(slug, id);
   if (!e || !sid || !z.uuid().safeParse(listingId).success)
     return { room: null, message: MESSAGES.notJoined };
-  const r = await claim(getDb(), e.id, sid, listingId);
+  const buyer = await getCurrentUser();
+  if (!buyer || (await purchaseGate()))
+    return {
+      room: null,
+      message: "Sign in and complete your profile. Refresh to continue.",
+    };
+  const r = await claim(getDb(), e.id, sid, listingId, buyer.id);
   let message: string | undefined;
   if ("limit" in r)
     message =
@@ -136,7 +149,7 @@ export async function claimItem(
         : `You can claim ${e.maxPerBuyer} ${e.maxPerBuyer === 1 ? "item" : "items"} in this event.`;
   else if (!("ok" in r))
     message = MESSAGES[Object.keys(r)[0] as keyof typeof MESSAGES];
-  return { room: await roomState(getDb(), e, sid), message };
+  return { room: await roomState(getDb(), e, sid, buyer.id), message };
 }
 
 /** Gives one unit back, when the event allows it. */
@@ -149,9 +162,11 @@ export async function unclaimItem(
   const e = await eventOf(slug, id);
   if (!e || !sid || !z.uuid().safeParse(listingId).success)
     return { room: null };
-  const ok = await unclaim(getDb(), e.id, sid, listingId);
+  const buyer = await getCurrentUser();
+  if (!buyer) return { room: null, message: "Sign in to manage your claims." };
+  const ok = await unclaim(getDb(), e.id, sid, listingId, buyer.id);
   return {
-    room: await roomState(getDb(), e, sid),
+    room: await roomState(getDb(), e, sid, buyer.id),
     message: ok ? undefined : "That can't be given back now.",
   };
 }

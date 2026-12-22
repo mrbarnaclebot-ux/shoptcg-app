@@ -94,9 +94,10 @@ export default function TermsPage() {
             self-selected and do not verify identity. Your profile photo and
             display name stay in your account. If you placed bids before setting
             up your profile, you must confirm that your public username will
-            replace your earlier bidder numbers or auction names. Until you
-            confirm, those bids keep their original labels. Deleting your
-            account removes your bidder names.
+            replace your earlier bidder numbers or auction names. Earlier bids
+            keep their original labels until then, except where bidders have
+            explicitly agreed to display their email prefix temporarily.
+            Deleting your account removes your bidder names.
           </p>
           <p>
             We use a hashed network address to check for related bids for up to
@@ -118,17 +119,19 @@ export default function TermsPage() {
           </p>
           <h2>Buyer requests</h2>
           <p>
-            When you send a cart, the vendor sees your name, your email, what
-            you asked for and, at an online store, how you chose to get it and
-            pay, with any phone and delivery address you gave. The items are
-            held for 15 minutes at a table. Online orders stay reserved until
-            paid, cancelled or released by the seller. If the request
-            doesn&apos;t end in a sale, your details are deleted after 30 days.
-            Your phone and address are deleted after 30 days either way. To
-            limit how many requests one place can send, we keep a one-way hash
-            of your network address with each request, deleted along with your
-            name and email. Promo emails are separate: they need the optional
-            box, which starts unticked.
+            Online orders and claim events require a verified account and a
+            username. At a table you can send a request as a guest. When you
+            send a cart, the vendor sees your name, your email, what you asked
+            for and, at an online store, how you chose to get it and pay, with
+            any phone and delivery address you gave. The items are held for 15
+            minutes at a table. Online orders stay reserved until paid,
+            cancelled or released by the seller. If the request doesn&apos;t end
+            in a sale, your details are deleted after 30 days. Your phone and
+            address are deleted after 30 days either way. To limit how many
+            requests one place can send, we keep a one-way hash of your network
+            address with each request, deleted along with your name and email.
+            Promo emails are separate: they need the optional box, which starts
+            unticked.
           </p>
           <h2 id="claim-events">Claim events</h2>
           <p>

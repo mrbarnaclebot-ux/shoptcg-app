@@ -259,6 +259,7 @@ async function joined(tx: Db, eventId: string, sessionId: string) {
     .select({
       id: request.id,
       phone: request.buyerPhone,
+      buyerUserId: request.buyerUserId,
       lastClaimAt: request.lastClaimAt,
       recent: sql<boolean>`${request.lastClaimAt} > now() - make_interval(secs => ${LIMITS.claimGapMs / 1000})`,
     })
@@ -304,6 +305,8 @@ export async function joinEvent(
       // A buyer the vendor marked paid mid-event has no pending request, so
       // joins again as a new one.
       const mine = await joined(tx, e.id, k.sessionId);
+      if (mine && k.buyerUserId && mine.buyerUserId !== k.buyerUserId)
+        return { taken: "email" as const };
       if (mine) return { ok: true as const, id: mine.id };
       const [block] = await tx
         .select({ id: claimBlock.id })
@@ -395,6 +398,7 @@ export async function claim(
   eventId: string,
   sessionId: string,
   listingId: string,
+  buyerUserId?: string,
 ): Promise<ClaimResult> {
   return db.transaction(async (t) => {
     const tx = t as Db;
@@ -410,7 +414,8 @@ export async function claim(
       .where(eq(store.id, head.storeId))
       .for("share");
     const mine = await joined(tx, eventId, sessionId);
-    if (!mine?.phone) return { notJoined: true };
+    if (!mine?.phone || (buyerUserId && mine.buyerUserId !== buyerUserId))
+      return { notJoined: true };
     const [ev] = await tx
       .select({
         status: eventStatus,
@@ -471,6 +476,7 @@ export async function unclaim(
   eventId: string,
   sessionId: string,
   listingId: string,
+  buyerUserId?: string,
 ) {
   return db.transaction(async (t) => {
     const tx = t as Db;
@@ -485,7 +491,8 @@ export async function unclaim(
     if (!ev?.allow || ev.status === "ended" || ev.status === "scheduled")
       return false;
     const mine = await joined(tx, eventId, sessionId);
-    if (!mine) return false;
+    if (!mine || (buyerUserId && mine.buyerUserId !== buyerUserId))
+      return false;
     const line = and(
       eq(requestLine.requestId, mine.id),
       eq(requestLine.listingId, listingId),
@@ -512,6 +519,7 @@ export async function eventStock(
   db: Db,
   e: PublicEvent,
   sessionId: string | null,
+  buyerUserId?: string,
 ) {
   const s = await db
     .select(storeCols)
@@ -530,7 +538,7 @@ export async function eventStock(
   const [rows, held, mine] = await Promise.all([
     ids.length ? listStock(db, e.storeId, { ids }) : [],
     heldByListing(db, e.storeId, ids),
-    sessionId ? myClaims(db, e.id, sessionId) : null,
+    sessionId ? myClaims(db, e.id, sessionId, buyerUserId) : null,
   ]);
   const by = new Map(rows.map((r) => [r.id, r]));
   const out = items.flatMap((i) => {
@@ -567,8 +575,9 @@ export async function roomState(
   db: Db,
   e: PublicEvent,
   sessionId: string | null,
+  buyerUserId?: string,
 ) {
-  const { items, mine } = await eventStock(db, e, sessionId);
+  const { items, mine } = await eventStock(db, e, sessionId, buyerUserId);
   return {
     status: e.suspended ? ("ended" as const) : e.status,
     msToStart: e.msToStart,
@@ -588,7 +597,12 @@ export async function roomState(
 export type Room = Awaited<ReturnType<typeof roomState>>;
 
 /** This phone's request in the event: pending, or else the latest one. */
-export async function myClaims(db: Db, eventId: string, sessionId: string) {
+export async function myClaims(
+  db: Db,
+  eventId: string,
+  sessionId: string,
+  buyerUserId?: string,
+) {
   const [row] = await db
     .select({
       id: request.id,
@@ -600,7 +614,11 @@ export async function myClaims(db: Db, eventId: string, sessionId: string) {
     })
     .from(request)
     .where(
-      and(eq(request.claimEventId, eventId), eq(request.sessionId, sessionId)),
+      and(
+        eq(request.claimEventId, eventId),
+        eq(request.sessionId, sessionId),
+        buyerUserId ? eq(request.buyerUserId, buyerUserId) : undefined,
+      ),
     )
     .orderBy(sql`${request.status} = 'pending' desc`, desc(request.createdAt))
     .limit(1);

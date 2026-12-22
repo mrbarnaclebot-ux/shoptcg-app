@@ -24,6 +24,7 @@ export function Room({
   const [savedOverride, setSavedOverride] = useState<boolean | null>(null);
   const [decision, decide] = useState<boolean | null>(null);
   const [watchBusy, setWatchBusy] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const saved = savedOverride ?? lot.saved;
   const [confirm, review] = useState<{
     attempt: string;
@@ -507,7 +508,7 @@ export function Room({
                 " Numbers mark earlier anonymous bids."}
             </p>
             <ol className="divide-y divide-border">
-              {lot.history.map((h) => (
+              {lot.history.slice(0, expanded ? 25 : 10).map((h) => (
                 <li
                   key={h.seq}
                   className="flex flex-wrap justify-between items-baseline gap-1 py-2 tabular-nums"
@@ -533,6 +534,21 @@ export function Room({
                 </li>
               ))}
             </ol>
+            {lot.history.length > 10 && (
+              <button
+                type="button"
+                className={lineButton}
+                aria-expanded={expanded}
+                onClick={() => setExpanded(!expanded)}
+              >
+                {expanded
+                  ? "Show latest 10 bids"
+                  : "Show " +
+                    (lot.history.length - 10) +
+                    " earlier " +
+                    (lot.history.length === 11 ? "bid" : "bids")}
+              </button>
+            )}
           </section>
         )}
         {lot.signed ? (

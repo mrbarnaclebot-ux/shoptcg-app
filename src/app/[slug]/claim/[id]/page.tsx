@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { getDb } from "@/db";
 import { readBuyerSid } from "@/lib/buyer-session";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser, purchaseGate } from "@/lib/session";
 import { publicEvent, roomState } from "@/lib/claim-events";
 import { UUID } from "@/lib/storefront";
 import { turnstileSiteKey } from "@/lib/turnstile";
@@ -39,7 +39,13 @@ export default async function ClaimPage({
 }: PageProps<"/[slug]/claim/[id]">) {
   const { slug, id } = await params;
   const { store, e } = await eventOr404(slug, id);
-  const room = await roomState(getDb(), e, await readBuyerSid());
+  const buyer = await getCurrentUser();
+  const room = await roomState(
+    getDb(),
+    e,
+    buyer ? await readBuyerSid() : null,
+    buyer?.id,
+  );
   return (
     <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-4 md:px-6 lg:px-8">
       <StoreHeader store={store} />
@@ -57,7 +63,8 @@ export default async function ClaimPage({
         {e.title}
       </h1>
       <ClaimRoom
-        accountEmail={(await getCurrentUser())?.email}
+        accountEmail={buyer?.email}
+        gate={await purchaseGate()}
         slug={store.slug}
         id={e.id}
         initial={room}
