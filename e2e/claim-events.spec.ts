@@ -8,6 +8,7 @@ import {
   outboxLine,
   pay,
 } from "./buyer";
+import { collector, verifyCollector, uniqueHandle } from "./auth";
 import { saveSettings } from "./settings";
 
 const noSeriousA11y = async (page: Page) => {
@@ -18,10 +19,10 @@ const noSeriousA11y = async (page: Page) => {
 };
 
 async function joinEvent(buyer: Page, name: string, phone: string) {
-  const email = buyerEmail();
+  const email = await buyer.getByLabel("Email for your receipt").inputValue();
   await buyer.getByLabel("Your name").fill(name);
   await buyer.getByLabel("WhatsApp number").fill(phone);
-  await buyer.getByLabel("Email for your receipt").fill(email);
+  await expect(buyer.getByLabel("Email for your receipt")).not.toBeEditable();
   await buyer.getByRole("button", { name: "Join the event" }).click();
   await expect(buyer.getByText(/^You're in as/)).toBeVisible();
   return email;
@@ -34,6 +35,7 @@ test("two buyers race for the last unit, the vendor marks it paid, and leftovers
   page,
   browser,
 }) => {
+  test.setTimeout(75000);
   const slug = await openVendor(page);
   await saveSettings(page, { mode: "Online store" });
 
@@ -67,10 +69,16 @@ test("two buyers race for the last unit, the vendor marks it paid, and leftovers
   await a.getByRole("link", { name: /Claim now/ }).click();
   await expect(a).toHaveURL(new RegExp(`${eventUrl}$`));
 
+  await a.getByRole("link", { name: "Sign in to claim" }).click();
+  await verifyCollector(a, buyerEmail(), true);
+  await a.getByLabel("Display name").fill("Maya");
+  await a.getByLabel("Public username").fill(uniqueHandle());
+  await a.getByRole("button", { name: "Save and return to event" }).click();
+  await expect(a).toHaveURL(new RegExp(eventUrl + "$"));
   // A local number can't be turned into a WhatsApp link without a country code.
   await a.getByLabel("Your name").fill("Maya Robinson");
   await a.getByLabel("WhatsApp number").fill("077 123 4567");
-  await a.getByLabel("Email for your receipt").fill(buyerEmail());
+
   await a.getByRole("button", { name: "Join the event" }).click();
   await expect(a.locator("#phone-error")).toHaveText(/country code/);
   const emailA = await joinEvent(a, "Maya Robinson", "+94 77 123 4567");
@@ -79,6 +87,7 @@ test("two buyers race for the last unit, the vendor marks it paid, and leftovers
   await noSeriousA11y(a);
 
   const b = await newBuyer(browser, slug);
+  await collector(b, buyerEmail());
   await b.goto(eventUrl);
   await joinEvent(b, "Sam Perera", "+94 77 765 4321");
 

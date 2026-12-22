@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { RefreshAt } from "@/components/refresh-at";
 import { previewing } from "@/lib/preview";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser, purchaseGate } from "@/lib/session";
 import { getDb } from "@/db";
 import { fulfilOptions, payOptions, storeOffer } from "@/lib/checkout";
 import { MAX_LINES } from "@/lib/requests";
@@ -31,6 +31,7 @@ export default async function CartPage({
 }: PageProps<"/[slug]/cart">) {
   const store = await storeOr404((await params).slug);
   if (store.state === "off") return <NotVending store={store} />;
+  const preview = await previewing(store.slug);
   const raw = (await searchParams).ids;
   const ids = String(Array.isArray(raw) ? raw[0] : (raw ?? ""))
     .split(",")
@@ -69,11 +70,12 @@ export default async function CartPage({
         Your cart
       </h1>
       <CartReview
-        accountEmail={
-          (await previewing(store.slug))
-            ? undefined
-            : (await getCurrentUser())?.email
+        gate={
+          !preview && store.sellingMode === "online"
+            ? await purchaseGate()
+            : null
         }
+        accountEmail={preview ? undefined : (await getCurrentUser())?.email}
         store={{
           slug: store.slug,
           name: store.name,

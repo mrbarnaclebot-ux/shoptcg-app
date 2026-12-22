@@ -545,6 +545,31 @@ export const auctionBid = pgTable(
     check("bid_amount", sql`${t.amount} between 1 and 999999999999`),
   ],
 );
+// Snapshots only for individual bids with permission to display an email prefix.
+// No automatic enrollment for later bids, email changes or other auctions.
+export const auctionBidPrefix = pgTable(
+  "auction_bid_prefix",
+  {
+    auctionId: uuid("auction_id").notNull(),
+    seq: integer("seq").notNull(),
+    bidder: text("bidder")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    prefix: text("prefix").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.auctionId, t.seq] }),
+    foreignKey({
+      columns: [t.auctionId, t.seq],
+      foreignColumns: [auctionBid.auctionId, auctionBid.seq],
+    }).onDelete("cascade"),
+    check(
+      "prefix_only",
+      sql`length(${t.prefix})>0 and position('@' in ${t.prefix})=0`,
+    ),
+  ],
+);
+
 export const collectorProfile = pgTable(
   "collector_profile",
   {

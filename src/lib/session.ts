@@ -3,6 +3,8 @@ import { cache } from "react";
 import { access } from "@/lib/access";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { eq } from "drizzle-orm";
+import { collectorProfile } from "@/db/schema";
 import { getDb } from "@/db";
 import { isAdminEmail } from "@/lib/admin";
 import { getAuth } from "@/lib/auth";
@@ -15,6 +17,16 @@ export const getCurrentUser = cache(async function getCurrentUser() {
   const h = await headers();
   const session = await getAuth().api.getSession({ headers: h });
   return session?.user.emailVerified ? session.user : null;
+});
+
+export const purchaseGate = cache(async () => {
+  const buyer = await getCurrentUser();
+  if (!buyer) return "sign-in" as const;
+  const [profile] = await getDb()
+    .select({ username: collectorProfile.username })
+    .from(collectorProfile)
+    .where(eq(collectorProfile.userId, buyer.id));
+  return profile ? null : ("profile" as const);
 });
 
 export const currentVendor = cache(async () => {

@@ -11,6 +11,10 @@ import {
   useTransition,
   useSyncExternalStore,
 } from "react";
+import {
+  PurchasePrompt,
+  type PurchaseGate,
+} from "@/components/purchase-prompt";
 import { TapeHatch } from "@/components/tape-hatch";
 import { lineButton, TicketButton } from "@/components/ticket-button";
 import { Input } from "@/components/ui/input";
@@ -72,6 +76,7 @@ export function ClaimRoom(props: {
   slug: string;
   id: string;
   initial: Room;
+  gate: PurchaseGate;
   accountEmail?: string;
   siteKey: string | null;
   storeName: string;
@@ -120,7 +125,7 @@ export function ClaimRoom(props: {
   const gone = now - readAt;
   const toStart = room.msToStart - gone;
   const toEnd = room.msToEnd - gone;
-  const joined = room.mine?.status === "pending";
+  const joined = !props.gate && room.mine?.status === "pending";
   const units = room.mine?.units ?? 0;
   const open = room.status === "live" || room.status === "sold_out";
   const startsSoon = room.status === "scheduled" && toStart <= 0;
@@ -162,7 +167,10 @@ export function ClaimRoom(props: {
         </p>
       </section>
 
-      {!ended && !joined && (
+      {!ended && props.gate && (
+        <PurchasePrompt gate={props.gate} next={"/" + slug + "/claim/" + id} />
+      )}
+      {!ended && !joined && !props.gate && (
         <JoinForm
           slug={slug}
           id={id}

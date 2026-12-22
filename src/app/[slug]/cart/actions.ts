@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { after } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser, purchaseGate } from "@/lib/session";
 import { ensureBuyerSid, readBuyerSid } from "@/lib/buyer-session";
 import { parseCheckout, storeOffer, type CheckoutErrors } from "@/lib/checkout";
 import { seedAllowed } from "@/lib/e2e-seed";
@@ -17,6 +17,7 @@ import { getPublicStore } from "@/lib/storefront";
 import { addressHash } from "../address-hash";
 
 export type SendResult =
+  | { accountChanged: true }
   | { ok: true; id: string; code: string }
   | { fieldErrors: { name?: string; email?: string } & CheckoutErrors }
   | { taken: string[] }
@@ -92,8 +93,14 @@ export async function sendRequest(
   // The owner's preview sends a test request, open or not.
   const isTest = Boolean(store) && (await previewing(slug));
   if (!store || (store.state !== "open" && !isTest)) return { closed: true };
-  const sessionId = await ensureBuyerSid();
   const buyer = await getCurrentUser();
+  if (
+    !isTest &&
+    store.sellingMode === "online" &&
+    ((await purchaseGate()) || fields.data.email !== buyer?.email.toLowerCase())
+  )
+    return { accountChanged: true };
+  const sessionId = await ensureBuyerSid();
   const ip = await addressHash();
   const hold = await holdMs(store.sellingMode);
   let r;

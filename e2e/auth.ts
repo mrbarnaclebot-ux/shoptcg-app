@@ -72,8 +72,12 @@ export async function passwordSignIn(
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
-export async function verifyCollector(page: Page, email: string) {
-  await page.goto("/join");
+export async function verifyCollector(
+  page: Page,
+  email: string,
+  fromJoin = false,
+) {
+  if (!fromJoin) await page.goto("/join");
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByLabel("Sign-in code")).toBeVisible();

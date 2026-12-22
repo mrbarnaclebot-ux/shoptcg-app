@@ -1,3 +1,4 @@
+import { collector } from "./auth";
 import { expect, test, type Page } from "@playwright/test";
 import { openVendor, sendList } from "./buyer";
 import { mixStock, openedHoursAgo } from "./db";
@@ -97,6 +98,7 @@ test("online mode: the copy says order, no hold deadline, no 14-hour pause", asy
   await expect(page.getByText(/arrange payment and pickup/)).toBeVisible();
   await buyer.reload();
   await expect(buyer.getByText("B14")).toHaveCount(0);
+  await collector(buyer, "online-" + Date.now() + "@example.test");
   await sendList(buyer, slug, ["Mew ex"]);
   await expect(buyer.getByText("Your order code")).toBeVisible();
   await expect(buyer.getByText(/Your items are reserved/)).toBeVisible();

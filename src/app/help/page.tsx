@@ -465,8 +465,10 @@ export default function HelpPage() {
             <ol>
               <li>
                 A buyer fills a cart and sends it with their name and email
-                (and, for delivery, a phone and address). No account or app
-                needed. The items are held so they can&apos;t be sold twice.
+                (and, for delivery, a phone and address). Online orders and
+                claim events require sign-in and a collector username. Table
+                buyers can check out as guests. The items are held so they
+                can&apos;t be sold twice.
               </li>
               <li>
                 It lands under <strong>Requests</strong> on your dashboard and
@@ -535,8 +537,9 @@ export default function HelpPage() {
 
           <Section id="faq" wide>
             <p>
-              <strong>Do buyers need an account?</strong> No. They browse, fill
-              a cart and send it.
+              <strong>Do buyers need an account?</strong> Anyone can browse and
+              fill a cart. Online orders, claims and bids require a verified
+              account and username. In-person table requests do not.
             </p>
             <p>
               <strong>Does tcgmart take payment?</strong> No. Buyers pay you
