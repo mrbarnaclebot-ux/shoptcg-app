@@ -61,7 +61,9 @@ export async function fillForm(
   email = "maya@example.test",
 ) {
   await buyer.getByLabel("Your name").fill(name);
-  await buyer.getByLabel("Email for your receipt").fill(email);
+  const receipt = buyer.getByLabel("Email for your receipt");
+  if (await receipt.isEditable()) await receipt.fill(email);
+  else await expect(receipt).toHaveValue(/@example\.test$/);
 }
 
 export const sent = (buyer: Page) =>

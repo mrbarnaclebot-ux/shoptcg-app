@@ -11,6 +11,10 @@ import {
   useSyncExternalStore,
   useTransition,
 } from "react";
+import {
+  PurchasePrompt,
+  type PurchaseGate,
+} from "@/components/purchase-prompt";
 import { CardThumb } from "@/components/card-thumb";
 import { Stepper } from "@/components/stepper";
 import { TicketButton } from "@/components/ticket-button";
@@ -115,6 +119,7 @@ function CartSkeleton({ rows }: { rows: number }) {
 }
 
 export function CartReview(props: {
+  gate: PurchaseGate;
   accountEmail?: string;
   store: ReviewStore;
   items: ReviewItem[];
@@ -196,6 +201,11 @@ export function CartReview(props: {
       const res = await sendRequest(store.slug, data).catch(() => null);
       if (!res)
         return setBanner("Couldn't send. Check your connection and try again.");
+      if ("accountChanged" in res) {
+        setBanner("Your sign-in changed. Review your account before sending.");
+        router.refresh();
+        return;
+      }
       if ("fieldErrors" in res) {
         setErrors(res.fieldErrors);
         const e: Record<string, string | undefined> = res.fieldErrors;
@@ -337,8 +347,11 @@ export function CartReview(props: {
         <p role="alert" className="font-semibold">
           {closedCopy}
         </p>
+      ) : props.gate ? (
+        <PurchasePrompt gate={props.gate} next={"/" + store.slug + "/cart"} />
       ) : (
         <form
+          key={props.accountEmail}
           ref={form}
           noValidate
           className="flex flex-col gap-4"

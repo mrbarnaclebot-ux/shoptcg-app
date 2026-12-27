@@ -1,3 +1,4 @@
+import { slugSchema } from "./slug";
 import { eq, and, isNull, desc, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import {
@@ -75,6 +76,11 @@ export async function decide(
   });
 }
 export function destination(value: unknown) {
+  if (typeof value === "string") {
+    // Carts are stored on the buyer's device. Never forward arbitrary URL parameters.
+    const storePath = /^\/([^/]+)\/(?:cart|claim\/[\da-f-]{36})$/.exec(value);
+    if (storePath && slugSchema.safeParse(storePath[1]).success) return value;
+  }
   return typeof value === "string" &&
     /^\/account(?:\?tab=(?:apply|bids|watchlist|orders|settings)|\/auction\/[0-9a-f-]{36})?$/.test(
       value,
