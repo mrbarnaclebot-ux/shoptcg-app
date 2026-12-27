@@ -8,8 +8,9 @@ import {
   openVendor,
   reviewList,
   sent,
-  sendList,
+  buyerEmail,
 } from "./buyer";
+import { collector, verifyCollector, uniqueHandle } from "./auth";
 import { saveSettings } from "./settings";
 
 test("online orders stay reserved until paid or released and appear in order history", async ({
@@ -19,7 +20,36 @@ test("online orders stay reserved until paid or released and appear in order his
   const slug = await openVendor(page);
   await saveSettings(page, { mode: "Online store" });
   const buyer = await newBuyer(browser, slug);
-  const code = await sendList(buyer, slug, ["Mew ex", "Umbreon VMAX"]);
+  test.setTimeout(60000);
+  await buyer.setViewportSize({ width: 390, height: 844 });
+  await add(buyer, "Mew ex");
+  await add(buyer, "Umbreon VMAX");
+  await reviewList(buyer);
+  await expect(buyer.getByLabel("Your name")).toHaveCount(0);
+  if (process.env.ACCOUNT_SHOTS)
+    await buyer.screenshot({ path: ".data/cart-guest.png", fullPage: true });
+  await buyer.getByRole("link", { name: "Sign in to order" }).click();
+  const email = buyerEmail();
+  await verifyCollector(buyer, email, true);
+  const cart = "/" + slug + "/cart";
+  await expect(
+    buyer.getByRole("button", { name: "Save and return to cart" }),
+  ).toBeVisible();
+  await buyer.goto(cart);
+  await buyer.getByRole("link", { name: "Complete profile to order" }).click();
+  await buyer.getByLabel("Display name").fill("Maya");
+  await buyer.getByLabel("Public username").fill(uniqueHandle());
+  await buyer.getByRole("button", { name: "Save and return to cart" }).click();
+  await expect(buyer.getByLabel("Email for your receipt")).toHaveValue(email);
+  await expect(
+    buyer.getByRole("listitem").getByText("Umbreon VMAX", { exact: true }),
+  ).toBeVisible();
+  await fillForm(buyer);
+  if (process.env.ACCOUNT_SHOTS)
+    await buyer.screenshot({ path: ".data/cart-ready.png", fullPage: true });
+  await buyer.getByRole("button", { name: "Send to seller" }).click();
+  await sent(buyer);
+  const code = (await buyer.getByTestId("request-code").textContent())!;
   await expect(buyer.getByTestId("hold-clock")).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dashboard");
@@ -70,6 +100,33 @@ test("online orders stay reserved until paid or released and appear in order his
   const another = await newBuyer(browser, slug);
   await add(another, "Mew ex");
 });
+test("online checkout rechecks the account after sign-out", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(60000);
+  const slug = await openVendor(page);
+  await saveSettings(page, { mode: "Online store" });
+  const buyer = await newBuyer(browser, slug);
+  await collector(buyer, buyerEmail());
+  await buyer.goto("/" + slug);
+  await add(buyer, "Mew ex");
+  await reviewList(buyer);
+  await fillForm(buyer);
+  const account = await buyer.context().newPage();
+  await account.goto("/account");
+  await account.getByRole("button", { name: "Sign out" }).click();
+  await expect(account.getByRole("button", { name: "Sign out" })).toHaveCount(
+    0,
+  );
+  await buyer.getByRole("button", { name: "Send to seller" }).click();
+  await expect(
+    buyer.getByRole("link", { name: "Sign in to order" }),
+  ).toBeVisible();
+  await expect(
+    buyer.getByRole("listitem").getByText("Mew ex", { exact: true }),
+  ).toBeVisible();
+});
 const BANK = "Commercial Bank, Nugegoda\nE2E Cards\n8001234567";
 
 test("an online buyer picks delivery and bank transfer, then sees where to pay", async ({
@@ -102,6 +159,8 @@ test("an online buyer picks delivery and bank transfer, then sees where to pay",
   await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
 
   const buyer = await newBuyer(browser, slug);
+  await collector(buyer, buyerEmail());
+  await buyer.goto("/" + slug);
   await add(buyer, "Mew ex");
   await reviewList(buyer);
   await expect(buyer.getByText("PickMe Flash in Colombo")).toBeVisible();
@@ -177,6 +236,8 @@ test("a pickup and cash buyer sees no bank details, and a table store asks nothi
   await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
 
   const buyer = await newBuyer(browser, slug);
+  await collector(buyer, buyerEmail());
+  await buyer.goto("/" + slug);
   await add(buyer, "Mew ex");
   await reviewList(buyer);
   // One way to get it is a fact, not a question.

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { eq, inArray } from "drizzle-orm";
+import { readFileSync } from "node:fs";
+import { eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
@@ -424,6 +425,62 @@ test.each([true, false])(
     ).toBe(accept ? 0 : 1);
   },
 );
+test("only the eight approved bids show a frozen email prefix until a username replaces it", async () => {
+  const {
+    id,
+    buyers: [x],
+  } = await seed(db);
+  const other = await seed(db);
+  await db
+    .delete(schema.collectorProfile)
+    .where(eq(schema.collectorProfile.userId, x));
+  const account = { id: x, email: "sample.collector@example.test" };
+  await db.update(user).set({ email: account.email }).where(eq(user.id, x));
+  const old = (auctionId: string, seq: number) => ({
+    auctionId,
+    bidder: x,
+    seq,
+    terms: "2026-12-21",
+    amount: 1800000 + 50000 * seq,
+    attempt: randomUUID(),
+  });
+  await db
+    .insert(schema.auctionBid)
+    .values([
+      ...Array.from({ length: 9 }, (_, i) => old(id, i + 1)),
+      old(other.id, 1),
+    ]);
+  const query = readFileSync("drizzle/0046_approved_bid_prefixes.sql", "utf8")
+    .split("--> statement-breakpoint")
+    .at(-1)!;
+  expect(query).toContain("2e5cf80a-00e8-462c-8fc9-1df6ea56021d");
+  await db.execute(
+    sql.raw(query.replace("2e5cf80a-00e8-462c-8fc9-1df6ea56021d", id)),
+  );
+  await db
+    .update(user)
+    .set({ email: "changed@example.test" })
+    .where(eq(user.id, x));
+  const [lot] = await lots(db, { id });
+  expect(lot.history[0].displayName).toBeNull();
+  expect(lot.history.slice(1).map((h) => h.displayName)).toEqual(
+    Array(8).fill("sample.collector"),
+  );
+  expect(lot.history.slice(1).every((h) => h.alias === null)).toBe(true);
+  expect(
+    (await lots(db, { id: other.id }))[0].history[0].displayName,
+  ).toBeNull();
+  const form = new FormData();
+  form.set("displayName", "Sample");
+  form.set("username", handle(x));
+  form.set("confirmHistory", handle(x) + ":10");
+  expect(await saveProfile(db, account, form)).toBeNull();
+  const [after] = await lots(db, { id });
+  expect(after.history.map((h) => h.displayName)).toEqual(
+    Array(9).fill("@" + handle(x)),
+  );
+  expect(JSON.stringify(after.history)).not.toContain("sample.collector");
+});
 test("only a completed profile may bid and linking earlier bids requires confirmation", async () => {
   const {
     id,

@@ -171,8 +171,8 @@ export function ProfileForm({
             on my {legacy.total} earlier {legacy.total === 1 ? "bid" : "bids"}.
             <span className="mt-1 block text-muted-foreground">
               Everyone viewing those auctions will see the same username in
-              place of my previous names or bidder numbers. This links my
-              bidding history across auctions.
+              place of my previous labels. This links my bidding history across
+              auctions.
             </span>
           </span>
         </label>
@@ -190,9 +190,13 @@ export function ProfileForm({
           ? "Saving…"
           : next?.startsWith("/account/auction/")
             ? "Save and return to auction"
-            : next
-              ? "Save and continue"
-              : "Save profile"}
+            : next?.endsWith("/cart")
+              ? "Save and return to cart"
+              : next?.includes("/claim/")
+                ? "Save and return to event"
+                : next
+                  ? "Save and continue"
+                  : "Save profile"}
       </TicketButton>
     </form>
   );

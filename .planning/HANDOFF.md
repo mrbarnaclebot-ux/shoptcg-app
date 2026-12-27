@@ -1,5 +1,11 @@
 # Handoff
 
+**Online buyer accounts and approved bid labels · migration 0046.** Previous production #103 verified at 5bc996c. Online cart orders and claim events now require a verified sign-in and an existing username. The server rechecks access. Sign-in and profile completion return to the same cart or event. Cart contents stay on the original device. Table requests and seller previews retain guest access.
+
+The owner confirmed that every bidder represented by the original eight Charizard bids agreed to temporary public display of their email prefix. Migration 0046 saves only the prefix for the specified auction, bid numbers 1 through 8 and the original anonymous terms. No future bid, other auction or changed email is enrolled. A confirmed username always takes precedence. Account deletion removes the snapshot. Never generalize the exception to other anonymous bids. The room initially shows 10 entries and can expand to 25.
+
+Verify the migration with disposable data, the auction, checkout, storefront and claim event journeys, and the public site with read-only checks. The independent design review and captures live outside Git under .jury/tcgmart.app.
+
 **Collector profiles · migration 0045.** Production #101 verified at 3471371. Apply 0045 before serving. After email verification new collectors set a private display name and a permanent, case-insensitive public username, with an optional private WebP photo. Account settings supports edits and photo removal. Existing users can browse and watch. Both the room and the bid transaction require a completed profile. The bid confirmation must match the current account’s username.
 
 Returning bidders confirm the exact username and number of earlier bids during setup. The history and leading bidder then resolve those entries to their confirmed @username across auctions without rewriting ledger records. Until confirmation, numbered and per-auction entries retain their labels. An eligible email prefix is a private suggestion only. Never publish it automatically. Account deletion cascades to the profile. Test using e2e/profiles.spec.ts, e2e/auction.spec.ts and e2e/account-nav.spec.ts with disposable accounts. Verify main and production CI, deployment IDs and read-only auction history after promotion.

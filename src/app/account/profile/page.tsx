@@ -31,10 +31,16 @@ async function ProfileSetup({ searchParams }: Props) {
   if (!account) redirect("/join?next=" + encodeURIComponent(next));
   const db = getDb();
   if (await getProfile(db, account.id)) redirect(next);
-  const auction = next.startsWith("/account/auction/");
+  const back = next.endsWith("/cart")
+    ? "cart"
+    : next.includes("/claim/")
+      ? "event"
+      : next.startsWith("/account/auction/")
+        ? "auction"
+        : null;
   return (
     <div className="grid gap-5">
-      <h1 className="font-display text-4xl font-black">
+      <h1 className="font-display text-4xl leading-tight font-black">
         Complete your profile
       </h1>
       <ProfileForm
@@ -42,12 +48,13 @@ async function ProfileSetup({ searchParams }: Props) {
         next={next}
         legacy={await legacyOption(db, account)}
       />
-      {auction && (
+      {back && (
         <Link
           href={next}
           className="inline-flex min-h-11 items-center justify-center underline"
         >
-          Back to auction without bidding
+          Back to {back}
+          {back === "auction" ? " without bidding" : ""}
         </Link>
       )}
     </div>
