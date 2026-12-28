@@ -1,3 +1,7 @@
+import { getPublicStore, listPublicStock } from "@/lib/storefront";
+import { isCardArt } from "@/lib/pricing/images";
+import { gradeLabel } from "@/lib/format";
+import { pricePair } from "@/lib/fx";
 import Link from "next/link";
 import Image from "next/image";
 import { appUrl } from "@/lib/deployed";
@@ -50,12 +54,12 @@ export default function Home() {
                     <span>Find your</span> <em>chase card.</em>
                   </div>
                   <p>
-                    Discover verified TCG stores, watch your favorite cards and
-                    bid in live auctions.
+                    Find verified stores, watch your favorite cards and follow
+                    live auctions.
                   </p>
                   <div className="actions">
                     <a className="primary" href="#auctions">
-                      Explore auctions
+                      Browse market
                     </a>
                   </div>
                 </div>
@@ -93,7 +97,14 @@ async function Market() {
     db = getDb();
   const [stores, auctions, seller] = await Promise.all([
     db
-      .select({ name: store.name, slug: store.slug, avatar: store.avatarUrl })
+      .select({
+        name: store.name,
+        slug: store.slug,
+        avatar: store.avatarUrl,
+        mode: store.sellingMode,
+        state: store.state,
+        retail: sellerAccess.vendor,
+      })
       .from(store)
       .innerJoin(sellerAccess, eq(sellerAccess.userId, store.ownerUserId))
       .where(
@@ -108,12 +119,71 @@ async function Market() {
     lots(db, { viewer: u?.id, limit: 100 }),
     u ? access(db, u.id) : null,
   ]);
+  const featured = stores.find(
+    (s) => s.mode === "online" && s.state === "open" && s.retail,
+  );
   return (
     <CollectorLanding
-      stores={stores}
+      stock={
+        !auctions.length && featured ? (
+          <Suspense fallback={null}>
+            <AvailableCards slug={featured.slug} />
+          </Suspense>
+        ) : null
+      }
+      stores={stores.map(({ slug, name, avatar }) => ({ slug, name, avatar }))}
       auctions={auctions}
       signed={!!u}
       seller={!!seller?.vendor}
     />
+  );
+}
+
+async function AvailableCards({ slug }: { slug: string }) {
+  const db = getDb();
+  const seller = await getPublicStore(db, slug);
+  if (!seller?.verified || !seller.isOpen || seller.sellingMode !== "online")
+    return null;
+  const stock = await listPublicStock(db, seller, { sort: "new", page: 1 });
+  const cards = stock
+    .filter((c) => c.available > 0 && c.price != null && c.imageUrl)
+    .slice(0, 4);
+  if (!cards.length) return null;
+  return (
+    <div className="shelf">
+      <div className="flex items-center justify-between gap-4">
+        <strong>Available at {seller.name}</strong>
+        <Link href={"/" + slug}>Visit store</Link>
+      </div>
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        {cards.map((card) => (
+          <Link
+            key={card.id}
+            href={`/${slug}/item/${card.id}`}
+            className="shelf-card"
+          >
+            <Image
+              src={card.imageUrl!}
+              alt=""
+              width={220}
+              height={308}
+              sizes="(max-width: 767px) 42vw, 220px"
+              quality={70}
+              unoptimized={!isCardArt(card.imageUrl!)}
+            />
+            <strong className="block">{card.name}</strong>
+            <span className="block text-sm">
+              {[card.number, gradeLabel(card)].filter(Boolean).join(" · ")}
+            </span>
+            <b className="block tabular-nums">
+              {
+                pricePair(card.price!, seller.secondCurrency, seller.fxRate)
+                  .main
+              }
+            </b>
+          </Link>
+        ))}
+      </div>
+    </div>
   );
 }

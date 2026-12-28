@@ -253,14 +253,14 @@ export default function TermsPage() {
           <p>
             Contact your seller about payment or delivery. For account issues,
             abuse reports, access to your personal data, corrections or deletion
-            requests, email{" "}
+            requests, email
             <a
               href="mailto:mrbarnclebot@gmail.com"
-              className="underline [overflow-wrap:anywhere]"
+              className="flex min-h-11 w-fit max-w-full items-center font-semibold underline underline-offset-4 [overflow-wrap:anywhere] hover:bg-black/10"
             >
               mrbarnclebot@gmail.com
             </a>
-            . Include the store name and order code if relevant. Never email
+            Include the store name and order code if relevant. Never email
             passwords, ID photos or full bank details. We may ask you to verify
             account ownership.
           </p>

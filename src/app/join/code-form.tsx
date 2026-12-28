@@ -107,7 +107,7 @@ export function CodeForm({
               />
               <div
                 ref={widget}
-                className="cf-turnstile min-h-[65px] outline-offset-4 outline-brand focus-within:outline-2 data-[widget-focus]:outline-2"
+                className="cf-turnstile min-h-[65px] outline-offset-4 outline-brand focus-within:outline-2 data-[widget-focus]:outline-2 [&:has(iframe:focus)]:outline-2"
                 data-sitekey={siteKey}
                 data-size="flexible"
               />

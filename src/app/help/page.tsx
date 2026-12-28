@@ -45,11 +45,6 @@ const SHOT = {
   "store-control": [358, 146, "The store switch: open, pause or not vending"],
   "buyer-store": [390, 844, "A store as a buyer sees it, with live prices"],
   "buyer-cart": [390, 844, "The buyer's cart with their name and email"],
-  request: [
-    390,
-    844,
-    "A cart arriving on the dashboard with Review sale and Decline",
-  ],
   "confirm-sale": [
     390,
     844,
@@ -470,7 +465,7 @@ export default function HelpPage() {
           <Section
             id="carts"
             wide
-            shots={["buyer-store", "buyer-cart", "request", "confirm-sale"]}
+            shots={["buyer-store", "buyer-cart", "confirm-sale"]}
           >
             <ol>
               <li>
@@ -486,11 +481,17 @@ export default function HelpPage() {
                 phone chimes.
               </li>
               <li>
-                Open it, adjust prices or add a discount if you agreed one, and
-                confirm the sale with how they paid. The buyer gets an emailed
-                receipt.
+                For online orders, choose <strong>Accept order</strong> to wait
+                for payment or <strong>Mark paid</strong> once you’ve verified
+                it. A bank transfer expires 24 hours after checkout even if you
+                accept it later. Use <strong>Mark unclaimed</strong> to release
+                an entire unpaid order.
               </li>
-              <li>Not happening? Decline it and the items go back in stock.</li>
+              <li>
+                At a table, select <strong>Review sale</strong> to check the
+                items and payment method, or <strong>Decline</strong> to release
+                the cards.
+              </li>
             </ol>
             <p>
               You also see how many people are on your store now, and carts
