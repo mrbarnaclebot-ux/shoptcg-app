@@ -46,9 +46,9 @@ export default function Home() {
             <div className="hero">
               <div className="wrap inner">
                 <div className="pitch">
-                  <h1>
+                  <div className="chase-title" aria-hidden="true">
                     <span>Find your</span> <em>chase card.</em>
-                  </h1>
+                  </div>
                   <p>
                     Discover verified TCG stores, watch your favorite cards and
                     bid in live auctions.

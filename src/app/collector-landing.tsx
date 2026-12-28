@@ -315,7 +315,7 @@ export function CollectorLanding({
         <section className="hero dealing">
           <div className="wrap inner">
             <div className="pitch">
-              <h1>
+              <h1 className="chase-title">
                 <span>Find your</span> <em>chase card.</em>
               </h1>
               <p>
