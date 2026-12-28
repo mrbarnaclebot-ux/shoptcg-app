@@ -54,12 +54,25 @@ test("the item page: zoom, details, add a quantity, back to the same filters", a
     .getByRole("link", { name: /Charizard ex/ })
     .first()
     .click();
-  await expect(buyer).toHaveTitle(/^Charizard ex – E2E Cards/);
+  await expect(buyer).toHaveTitle(/^Charizard ex 199 · EN – E2E Cards/);
   await expect(buyer.locator('meta[property="og:image"]')).toHaveAttribute(
     "content",
     /tcgdex/,
   );
   await expect(buyer.getByText("Near Mint (NM)")).toBeVisible();
+  const data = JSON.parse(
+    (await buyer.locator('script[type="application/ld+json"]').textContent())!,
+  );
+  expect(data).toMatchObject({
+    "@type": "Product",
+    name: "Charizard ex 199 · EN",
+    offers: {
+      price: "265.50",
+      priceCurrency: "USD",
+      availability: "https://schema.org/InStock",
+    },
+  });
+  expect(data.url).toBe(buyer.url());
 
   await buyer
     .getByRole("button", { name: "View Charizard ex full size" })
@@ -79,6 +92,9 @@ test("the item page: zoom, details, add a quantity, back to the same filters", a
 
   await buyer.getByRole("link", { name: "Back to store" }).click();
   await expect(buyer).toHaveURL(new RegExp(`/${slug}\\?type=raw$`));
+  await expect(
+    buyer.getByRole("link", { name: /Charizard ex/ }).first(),
+  ).toBeFocused();
   await expect(
     buyer.getByRole("status").filter({ hasText: "Your cart" }),
   ).toContainText("2 items, $531");

@@ -576,8 +576,9 @@ export function SaleForm(props: {
         <div className="grid gap-3">
           {r.expiresAt && (
             <p>
-              Mark paid by <LocalTime value={new Date(r.expiresAt)} /> or the
-              cards return to stock.
+              Check your bank first. Mark paid by{" "}
+              <LocalTime value={new Date(r.expiresAt)} /> or the cards return to
+              stock.
             </p>
           )}
           <OrderActions

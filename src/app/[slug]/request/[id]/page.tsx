@@ -131,7 +131,8 @@ export default async function RequestPage({
                 <HoldClock at={r.expiresAt.getTime()} soon={soon} />
                 The cards return to the store automatically unless the seller
                 marks this order paid by then. If you’ve transferred the money,
-                contact the seller now.
+                send the seller your order code now. Check with them before
+                paying again.
               </div>
             )}
             <p className="text-sm font-semibold">{copy.codeLabel}</p>

@@ -49,10 +49,18 @@ export function metaLine(
 export function stockLine(it: PublicItem, short = false) {
   if (!it.qty) return "Sold out";
   if (!it.available && it.holdMin === null) return "Reserved";
-  if (!it.available)
+  if (!it.available) {
+    const minutes = Math.max(1, it.holdMin ?? 1);
+    const time =
+      minutes < 60
+        ? minutes + " min"
+        : Math.floor(minutes / 60) +
+          " h" +
+          (minutes % 60 ? " " + (minutes % 60) + " min" : "");
     return short
-      ? `On hold, about ${it.holdMin ?? 1} min`
-      : `On hold. Back in about ${it.holdMin ?? 1} min if not sold.`;
+      ? `On hold · ${time} left`
+      : `On hold. May return in ${time} if unpaid.`;
+  }
   if (it.available === 1) return "Last one";
   return it.available <= 3
     ? `Only ${it.available} left`

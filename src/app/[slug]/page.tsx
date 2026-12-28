@@ -71,7 +71,7 @@ export default async function StorePage({
     <main
       id="main"
       tabIndex={-1}
-      className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-4 md:px-6 lg:px-8"
+      className="shop-catalog mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-4 md:px-6 lg:px-8"
     >
       <StoreHeader
         store={store}
@@ -91,9 +91,11 @@ export default async function StorePage({
         everyMs={store.isOpen ? undefined : 60_000}
       />
       {store.promotionPct && (
-        <p className="mb-4 rounded-xl border border-brand/40 bg-brand/10 p-4 font-bold text-brand-text">
-          {store.promotionPct}% off available retail stock · Prices shown
-          include the discount
+        <p className="promo-strip mb-3 flex flex-wrap items-center gap-x-2 rounded-lg border border-brand/40 bg-brand/10 px-3 py-2 text-sm font-bold text-brand-text">
+          <span>{store.promotionPct}% off available retail stock</span>
+          <span className="text-xs font-medium text-text">
+            Discount included
+          </span>
         </p>
       )}
       <SentStub
@@ -156,7 +158,7 @@ export default async function StorePage({
 }
 
 const GRID =
-  "grid grid-cols-2 gap-x-3 gap-y-7 md:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(180px,1fr))] lg:gap-x-5";
+  "grid grid-cols-2 max-[340px]:grid-cols-1 gap-x-3 gap-y-7 md:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(180px,1fr))] lg:gap-x-5";
 
 function GridSkeleton() {
   return (

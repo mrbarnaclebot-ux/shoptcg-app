@@ -62,6 +62,9 @@ async function createAuction(page: Page) {
     maxRedirects: 0,
   });
   expect(oldLink.status()).toBe(307);
+  const sitemap = await page.request.get("/sitemap.xml");
+  expect(sitemap.status()).toBe(200);
+  expect(await sitemap.text()).not.toContain("/item/" + id);
   expect(new URL(oldLink.headers().location, page.url()).pathname).toBe(
     new URL(page.url()).pathname,
   );
@@ -185,6 +188,14 @@ test("local currency, signed-in watch, confirmation and public bidder names", as
   await expect(
     dialog.getByRole("button", { name: "Zoom photo" }),
   ).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByRole("button", { name: "Bottom right" }).click();
+  await expect
+    .poll(() =>
+      dialog
+        .getByRole("region", { name: /Back of Mew/ })
+        .evaluate((e) => e.scrollLeft),
+    )
+    .toBeGreaterThan(0);
   await buyer.keyboard.press("Escape");
   await expect(
     buyer.getByRole("button", { name: /Enlarge Back/ }),
