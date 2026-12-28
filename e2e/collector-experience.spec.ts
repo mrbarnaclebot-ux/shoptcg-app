@@ -52,6 +52,14 @@ for (const [width, lang, tag] of [
         ).toBeVisible();
         const source = visitor.locator('a[href="' + path + '"]').first();
         await source.focus();
+        const top = await source.evaluate(async (e) => {
+          await Promise.allSettled(
+            (e.closest("[data-tile]")?.getAnimations() ?? []).map(
+              (a) => a.finished,
+            ),
+          );
+          return e.getBoundingClientRect().top;
+        });
         await visitor.keyboard.press("Enter");
         await expect(visitor).toHaveURL(new RegExp(id + "$"));
         const trigger = visitor.getByRole("button", {
@@ -88,8 +96,25 @@ for (const [width, lang, tag] of [
           .getByRole("link", { name: "Back to store" })
           .press("Enter");
         await expect(source).toBeFocused();
+        await expect
+          .poll(async () =>
+            Math.abs(
+              (await source.evaluate((e) => e.getBoundingClientRect().top)) -
+                top,
+            ),
+          )
+          .toBeLessThan(5);
         await visitor.getByRole("link", { name: "Clear 1 filter" }).click();
         await expect(visitor).toHaveURL(new RegExp("/" + slug + "$"));
+
+        // A previous store visit must never send a shared link back to Help.
+        await visitor.goto("/help");
+        await visitor.goto(path);
+        await visitor.getByRole("link", { name: "90 days" }).click();
+        await expect(visitor).toHaveURL(/range=90$/);
+        await visitor.getByRole("link", { name: "Back to store" }).click();
+        await expect(visitor).toHaveURL(new RegExp("/" + slug + "$"));
+        await expect(source).toBeVisible();
       } finally {
         await context.close();
       }
