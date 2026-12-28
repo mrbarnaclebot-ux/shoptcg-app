@@ -18,7 +18,7 @@ import {
 } from "@/lib/storefront";
 import { Browse } from "./browse";
 import { Controls, StoreSort } from "./controls";
-import { ListBar, RememberStore } from "./list-island";
+import { ListBar, RestoreListing } from "./list-island";
 import { filterHref, parseFilter } from "./params";
 import { SentStub } from "./sent-stub";
 import { storeOr404 } from "./store-lookup";
@@ -152,7 +152,7 @@ export default async function StorePage({
           rate={store.fxRate}
         />
       )}
-      <RememberStore slug={store.slug} href={filterHref(store.slug, f)} />
+      <RestoreListing />
     </main>
   );
 }
@@ -201,8 +201,8 @@ async function Grid({ store, f }: { store: PublicStore; f: PublicFilter }) {
             rate={store.fxRate}
             canAdd={store.isOpen}
             askPrice={modeCopy(store.sellingMode).askPrice}
-            // One row on desktop, two on phones: the art above the fold.
-            eager={i < 4}
+            // Prioritize the two leading scans. Let the browser fetch the rest as they enter view.
+            eager={i < 2}
             index={i}
           />
         ))}

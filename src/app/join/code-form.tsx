@@ -30,11 +30,13 @@ export function CodeForm({
       });
     }
     window.addEventListener("blur", sync);
+    window.addEventListener("focus", sync);
     document.addEventListener("focusin", sync);
     document.addEventListener("focusout", sync);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("blur", sync);
+      window.removeEventListener("focus", sync);
       document.removeEventListener("focusin", sync);
       document.removeEventListener("focusout", sync);
     };
@@ -105,12 +107,17 @@ export function CodeForm({
                     api?.render?.(widget.current, { sitekey: siteKey });
                 }}
               />
-              <div
-                ref={widget}
-                className="cf-turnstile min-h-[65px] outline-offset-4 outline-brand focus-within:outline-2 data-[widget-focus]:outline-2 [&:has(iframe:focus)]:outline-2"
-                data-sitekey={siteKey}
-                data-size="flexible"
-              />
+              <fieldset className="min-w-0">
+                <legend className="mb-2 text-sm font-semibold">
+                  Security check
+                </legend>
+                <div
+                  ref={widget}
+                  className="cf-turnstile min-h-[65px] outline-offset-4 outline-brand focus-within:outline-2 data-[widget-focus]:outline-2 [&:has(iframe:focus)]:outline-2"
+                  data-sitekey={siteKey}
+                  data-size="flexible"
+                />
+              </fieldset>
             </>
           )}
         </>

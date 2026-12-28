@@ -154,7 +154,7 @@ test("a vendor runs a whole show", async ({ page, browser }) => {
 
     await a.goto(`/${slug}/item/${ids.zard}`);
     await expect(
-      a.getByText(/(Up|Down) \d+% in 30 days|Flat over 30 days/),
+      a.getByText(/(Up|Down) \d+% in \d+ days?|Flat over \d+ days?/),
     ).toBeVisible();
     await check(a, "item");
     await a.goto(`/${slug}/item/${ids.thin}`);

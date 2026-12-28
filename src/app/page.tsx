@@ -32,74 +32,14 @@ export default function Home() {
       />
       <Suspense
         fallback={
-          <div
-            className="collector"
-            aria-busy="true"
-            aria-label="Loading auctions"
-          >
-            <header>
-              <div className="wrap nav">
-                <Link className="brand" href="/">
-                  tcgmart<span>.</span>app
-                </Link>
-                <Link className="login" href="/account">
-                  Account
-                </Link>
-              </div>
-            </header>
-            <div className="hero">
-              <div className="wrap inner">
-                <div className="pitch">
-                  <div className="chase-title" aria-hidden="true">
-                    <span>Find your</span> <em>chase card.</em>
-                  </div>
-                  <p>
-                    Find verified stores, watch your favorite cards and follow
-                    live auctions.
-                  </p>
-                  <div className="actions">
-                    <a className="primary" href="#auctions">
-                      Browse market
-                    </a>
-                  </div>
-                </div>
-                <div className="stage">
-                  <div className="print">
-                    <div className="sun" />
-                  </div>
-                  <div className="fan">
-                    <div className="front art">
-                      <Image
-                        src="/collector/sv3pt5-199.png"
-                        alt=""
-                        width={360}
-                        height={504}
-                        sizes="(max-width: 600px) 43vw, (max-width: 900px) 240px, 330px"
-                        quality={70}
-                        preload
-                      />
-                    </div>
-                    {["sv3pt5-200", "swsh7-215"].map((card, i) => (
-                      <div
-                        key={card}
-                        className={i === 0 ? "back left art" : "back end art"}
-                      >
-                        <Image
-                          src={`/collector/${card}.png`}
-                          alt=""
-                          width={360}
-                          height={504}
-                          sizes="(max-width: 600px) 43vw, (max-width: 900px) 240px, 330px"
-                          quality={70}
-                          loading="eager"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <CollectorLanding
+            pending
+            stores={[]}
+            auctions={[]}
+            stock={null}
+            signed={false}
+            seller={false}
+          />
         }
       >
         <Market />
