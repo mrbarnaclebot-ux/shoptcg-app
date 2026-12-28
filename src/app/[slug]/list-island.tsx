@@ -1,9 +1,8 @@
 "use client";
 
-import { restoreCardFocus } from "./item/loading-art";
+import { listingOrigin, restoreCardFocus } from "./item/loading-art";
 import { ArrowLeft, Check, Copy, Plus, Share } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Stepper } from "@/components/stepper";
 import { basketTag, DEVICE_ID } from "@/lib/basket-tag";
@@ -220,50 +219,22 @@ export function CartAction(props: {
   );
 }
 
-const backKey = (slug: string) => `back:${slug}`;
-
-/** The store page notes where the buyer is (filters, sort) for the item page's back link. */
-export function RememberStore(props: { slug: string; href: string }) {
-  useEffect(() => {
-    try {
-      sessionStorage.setItem(backKey(props.slug), props.href);
-    } catch {}
-    return restoreCardFocus();
-  }, [props.slug, props.href]);
+export function RestoreListing() {
+  useEffect(restoreCardFocus, []);
   return null;
 }
 
-/**
- * Back to the store as the buyer left it: a history step when they came from
- * it (scroll kept), else a link to the filters they last used.
- */
-export function BackToStore({ slug }: { slug: string }) {
-  const router = useRouter();
-  const saved = useSyncExternalStore(
+export function BackToStore({ slug, id }: { slug: string; id: string }) {
+  const origin = useSyncExternalStore(
     noop,
-    () => {
-      try {
-        return sessionStorage.getItem(backKey(slug));
-      } catch {
-        return null;
-      }
-    },
+    () => listingOrigin(slug, id),
     () => null,
   );
   return (
     <Link
-      href={saved ?? `/${slug}`}
-      onClick={(e) => {
-        const from = document.referrer && new URL(document.referrer);
-        const cameFromStore =
-          window.history.length > 1 &&
-          (!from ||
-            (from.origin === location.origin && from.pathname === `/${slug}`));
-        if (saved && cameFromStore) {
-          e.preventDefault();
-          router.back();
-        }
-      }}
+      href={origin ?? `/${slug}`}
+      replace
+      scroll={!origin}
       className="shop-action shop-back flex min-h-11 items-center gap-2 self-start font-semibold lg:col-span-2"
     >
       <ArrowLeft aria-hidden className="size-5" />

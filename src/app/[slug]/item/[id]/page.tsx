@@ -160,7 +160,7 @@ export default async function ItemPage({
         everyMs={store.isOpen ? undefined : 60_000}
       />
       <ProductData store={store} item={item} />
-      <BackToStore slug={slug} />
+      <BackToStore slug={slug} id={id} />
       <SellerLine store={store} />
       <div className="mx-auto mt-3 w-4/5 max-w-[420px] lg:sticky lg:top-8 lg:w-full lg:self-start">
         {item.imageUrl ? (

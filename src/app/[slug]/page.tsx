@@ -18,7 +18,7 @@ import {
 } from "@/lib/storefront";
 import { Browse } from "./browse";
 import { Controls, StoreSort } from "./controls";
-import { ListBar, RememberStore } from "./list-island";
+import { ListBar, RestoreListing } from "./list-island";
 import { filterHref, parseFilter } from "./params";
 import { SentStub } from "./sent-stub";
 import { storeOr404 } from "./store-lookup";
@@ -152,7 +152,7 @@ export default async function StorePage({
           rate={store.fxRate}
         />
       )}
-      <RememberStore slug={store.slug} href={filterHref(store.slug, f)} />
+      <RestoreListing />
     </main>
   );
 }
