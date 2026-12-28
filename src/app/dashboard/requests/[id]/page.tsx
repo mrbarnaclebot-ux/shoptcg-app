@@ -38,13 +38,18 @@ async function Review({
   if (!draft) notFound();
   if (draft.saleId) redirect(`/dashboard/sales/${draft.saleId}`);
   const lines = (await linesFor(db, [id])).get(id) ?? [];
-  if (draft.status !== "pending" && draft.status !== "expired")
+  if (
+    draft.status !== "pending" &&
+    (draft.status !== "expired" || draft.onlineOrder)
+  )
     return (
       <div className="flex flex-col items-start gap-4">
         <h1 className="font-display text-[3rem] leading-[0.9] font-black">
           {draft.status === "unclaimed"
             ? "Order unclaimed. Reservation released."
-            : "This request was closed."}
+            : draft.status === "expired"
+              ? "Payment window expired. Cards released."
+              : "This request was closed."}
         </h1>
         {draft.onlineOrder && (
           <>
@@ -117,6 +122,7 @@ async function Review({
         kind: l.kind,
         imageUrl: l.imageUrl,
         qty: l.qty,
+        promotionPct: l.promotionPct,
         price: l.price.toFixed(2),
         left: draft.left.get(l.listingId)?.left ?? 0,
         held: draft.left.get(l.listingId)?.held ?? false,

@@ -79,11 +79,11 @@ export function Controls(props: { slug: string; f: PublicFilter }) {
           </Link>
         )}
       </Form>
-      {/* On phones the row scrolls; the fade says there is more to the right. */}
+
       <nav
         aria-label="Filters"
         data-browse-nav
-        className="-mx-4 mt-2.5 flex items-center gap-1.5 overflow-x-auto pr-8 pl-4 [mask-image:linear-gradient(to_right,#000_calc(100%_-_2rem),transparent)] [scrollbar-width:none] md:mx-0 md:px-0 md:[mask-image:none] lg:mt-0"
+        className="mt-2.5 flex flex-wrap items-center gap-1.5 lg:mt-0"
       >
         {TYPES.map(([type, label]) => (
           <Chip
@@ -94,7 +94,10 @@ export function Controls(props: { slug: string; f: PublicFilter }) {
             {label}
           </Chip>
         ))}
-        <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-border-strong" />
+        <span
+          aria-hidden
+          className="hidden sm:block mx-1 h-6 w-px shrink-0 bg-border-strong"
+        />
         {LANGS.map(([lang, label]) => (
           <Chip
             key={lang}

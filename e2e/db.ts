@@ -190,3 +190,15 @@ export async function bulkStock(slug: string, n: number) {
     await sql.end();
   }
 }
+
+/** Advance only the test store’s outstanding transfer deadlines. */
+export async function expireTransfers(slug: string) {
+  const sql = localDb();
+  try {
+    const updated =
+      await sql`update request set created_at=now()-interval '24 hours 1 minute',expires_at=now()-interval '1 minute' where store_id=(select id from store where slug=${slug}) and online_order and status='pending' and pay_with='transfer' and expires_at=created_at+interval '24 hours' returning id`;
+    return updated.length;
+  } finally {
+    await sql.end();
+  }
+}

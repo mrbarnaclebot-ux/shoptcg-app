@@ -58,6 +58,13 @@ async function createAuction(page: Page) {
     .first()
     .click();
   await expect(page.getByText("Manage auction")).toBeVisible();
+  const oldLink = await page.request.get("/" + storeSlug + "/item/" + id, {
+    maxRedirects: 0,
+  });
+  expect(oldLink.status()).toBe(307);
+  expect(new URL(oldLink.headers().location, page.url()).pathname).toBe(
+    new URL(page.url()).pathname,
+  );
   return storeSlug;
 }
 test("a returning bidder reviews earlier bids before linking their username", async ({
@@ -303,6 +310,7 @@ test("local currency, signed-in watch, confirmation and public bidder names", as
     await simulateSharedNetwork(lotId);
     const adminPage = await browser.newPage();
     await collector(adminPage, admin(3));
+    await adminPage.getByLabel("Account menu").click();
     await adminPage.getByRole("link", { name: "Admin", exact: true }).click();
     await adminPage
       .locator("summary")
@@ -374,10 +382,11 @@ test("a signed-in order is private across sessions and follows the buyer", async
   await confirmAndView(page);
   const device = await browser.newPage();
   await collector(device, email);
-  await device.getByRole("link", { name: "Orders" }).click();
+  await device.getByRole("link", { name: "Purchases" }).click();
   await expect(device.getByText(/1 × Mew ex/)).toBeVisible();
   expect((await device.request.get(ticket)).status()).toBe(200);
   expect((await page.request.get(ticket)).status()).toBe(404);
+  await device.getByLabel("Account menu").click();
   await device.getByRole("button", { name: "Sign out" }).click();
   await expect(device).toHaveURL(/\/$/);
   expect((await device.request.get(ticket)).status()).toBe(404);

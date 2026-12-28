@@ -85,7 +85,11 @@ export function AuctionResolution({
             key={key}
             type="button"
             data-action={key}
-            className={lineButton}
+            className={
+              key === "cancel"
+                ? "min-h-11 text-sm text-muted-foreground underline hover:text-danger"
+                : lineButton
+            }
             onClick={() => {
               previous.current = key;
               choose(key);

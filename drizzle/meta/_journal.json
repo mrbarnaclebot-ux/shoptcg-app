@@ -330,6 +330,13 @@
       "when": 1797913297584,
       "tag": "0046_approved_bid_prefixes",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798368650245,
+      "tag": "0047_store_promotions",
+      "breakpoints": true
     }
   ]
 }

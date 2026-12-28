@@ -84,7 +84,7 @@ async function Dashboard({
   // the right. A phone keeps one stack in the order below (order-*).
   return (
     <main
-      className={`mx-auto flex w-full max-w-xl flex-1 flex-col gap-10 px-4 pt-8 pb-16 lg:max-w-[1280px] lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:px-8 ${bentoPage}`}
+      className={`mx-auto flex w-full max-w-xl flex-1 flex-col gap-5 px-4 pt-4 pb-16 lg:max-w-[1280px] lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:px-8 ${bentoPage}`}
     >
       {banner}
 
@@ -113,7 +113,16 @@ async function Dashboard({
           <PublicLink slug={store.slug} />
         </div>
         <div className="order-6 lg:order-none">
-          <Till storeId={store.id} closing={store.live === "off"} />
+          {store.sellingMode === "online" ? (
+            <details>
+              <summary className="min-h-11 cursor-pointer py-3 font-bold">
+                Cash tools
+              </summary>
+              <Till storeId={store.id} closing={store.live === "off"} />
+            </details>
+          ) : (
+            <Till storeId={store.id} closing={store.live === "off"} />
+          )}
         </div>
         <div className="order-3 lg:order-none">
           <Floor slug={store.slug} />
@@ -195,14 +204,23 @@ function StoreSummary({
     .toUpperCase();
   // Kept short so the queue starts high: on desktop the switch sits beside the name.
   return (
-    <section className="flex flex-wrap items-start gap-5 [&>section]:min-w-0 [&>section]:flex-[1_1_17rem]">
+    <section className="flex flex-wrap items-start gap-3 [&>section]:min-w-0 [&>section]:flex-[1_1_17rem]">
       <div className="grid min-w-0 flex-[1_1_12rem] grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4">
         <div className="min-w-0">
           <h1 className="font-display text-[2rem] leading-[1.05] font-black [overflow-wrap:anywhere] sm:text-[2.5rem]">
             {store.name}
           </h1>
         </div>
-        <TableNumber label="Store" value={initials} />
+        {store.sellingMode === "online" ? (
+          <Link
+            className="inline-flex min-h-11 items-center text-sm font-bold text-brand-text hover:underline"
+            href={"/" + store.slug}
+          >
+            View store ↗
+          </Link>
+        ) : (
+          <TableNumber label="Store" value={initials} />
+        )}
       </div>
       {store.suspendedAt ? (
         <section

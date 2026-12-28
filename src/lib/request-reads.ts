@@ -58,6 +58,7 @@ export async function linesFor(db: Db, requestIds: string[]) {
       listingId: requestLine.listingId,
       qty: requestLine.qty,
       price: requestLine.quotedPrice,
+      promotionPct: requestLine.promotionPct,
       name: coalesce<string>(listing.name, catalogItem.name),
       setName: coalesce<string | null>(listing.setName, catalogItem.setName),
       number: coalesce<string | null>(listing.number, catalogItem.number),
@@ -86,6 +87,7 @@ export async function linesFor(db: Db, requestIds: string[]) {
 }
 
 export type Line = {
+  promotionPct?: number | null;
   listingId: string;
   qty: number;
   price: number;

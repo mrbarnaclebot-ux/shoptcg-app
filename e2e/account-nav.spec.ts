@@ -13,27 +13,19 @@ test("a verified store owner can switch between collector, seller and admin tool
   await collector(page, email);
   await verifiedVendor(email, slug);
   await page.reload();
-  const tools = page.getByRole("navigation", { name: "Selling" });
-  const tabs = page.getByRole("navigation", { name: "Collector" });
-  await expect(
-    tools.getByRole("link", { name: /Orbit TCG.*Verified store/ }),
-  ).toHaveAttribute("href", "/" + slug);
+  await page.getByLabel("Account menu").click();
   await expect(page.getByRole("link", { name: "Admin" })).toHaveAttribute(
     "href",
     "/admin",
   );
+  await page.keyboard.press("Escape");
+  const tools = page.getByRole("navigation", { name: "Selling" });
+  const tabs = page.getByRole("navigation", { name: "Collector" });
   await expect(
     page
       .getByRole("navigation", { name: "Workspace" })
-      .getByRole("link", { name: "Dashboard" }),
+      .getByRole("link", { name: "Seller" }),
   ).toHaveAttribute("href", "/dashboard");
-  await expect(tools.getByRole("link", { name: "Inventory" })).toHaveAttribute(
-    "href",
-    "/dashboard/inventory",
-  );
-  await expect(
-    tools.getByRole("link", { name: /Request vendor access/ }),
-  ).toHaveCount(0);
   await expect(tabs.getByRole("link", { name: "My bids" })).toHaveAttribute(
     "aria-current",
     "page",
@@ -58,7 +50,16 @@ test("a verified store owner can switch between collector, seller and admin tool
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(320);
   }
-  await page.getByText(/Orbit TCG · Store tools/).click();
+  await expect(tools.getByRole("link", { name: "Inventory" })).toHaveAttribute(
+    "href",
+    "/dashboard/inventory",
+  );
+  await expect(
+    tools.getByRole("link", { name: /Orbit TCG.*Verified store/ }),
+  ).toHaveAttribute("href", "/" + slug);
+  await expect(
+    tools.getByRole("link", { name: /Request vendor access/ }),
+  ).toHaveCount(0);
   await tools.getByRole("link", { name: "Vendor access" }).click();
   await expect(page.getByText("Verified vendor")).toBeVisible();
   await expect(

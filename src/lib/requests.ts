@@ -23,10 +23,10 @@ import {
 import { storeState } from "@/lib/store-state";
 import { uniqueViolation } from "@/lib/stores";
 import { stockMeta, usd } from "@/lib/format";
-import { vendorPrice } from "@/lib/vendor-price";
+import { activePromotion, salePrice, vendorPrice } from "@/lib/vendor-price";
 
 /** Bumped when the buyer consent wording or the Terms change; /terms shows it as the date. */
-export const TERMS_VERSION = "2026-12-21";
+export const TERMS_VERSION = "2026-12-28";
 /** A table hold: the vendor's own table sale and test requests use it. */
 export const HOLD_MS = MODE_HOLD_MS.table;
 export const MAX_LINES = 30;
@@ -41,7 +41,11 @@ export function requestCode() {
   ).join("");
 }
 
-export type LineInput = { listingId: string; qty: number };
+export type LineInput = {
+  listingId: string;
+  qty: number;
+  expectedCents?: number;
+};
 
 export type NewRequest = {
   storeId: string;
@@ -66,6 +70,7 @@ export type CreateResult =
       total: number;
       retry?: true;
     }
+  | { ok: false; repriced: true }
   | { ok: false; taken: string[] }
   | { ok: false; closed: true }
   | { ok: false; limited: true }
@@ -75,7 +80,12 @@ export type CreateResult =
       duplicate: boolean;
     };
 
-type StoreRow = { id: string; priceRulePct: number; rounding: string };
+type StoreRow = {
+  id: string;
+  priceRulePct: number;
+  rounding: string;
+  promotionPct?: number | null;
+};
 
 /** Prices every line server side and reports lines that cannot be held. */
 async function quote(tx: Db, s: StoreRow, lines: LineInput[]) {
@@ -89,7 +99,7 @@ async function quote(tx: Db, s: StoreRow, lines: LineInput[]) {
   const priced = [];
   for (const l of lines) {
     const r = by.get(l.listingId);
-    const price =
+    const base =
       r &&
       vendorPrice(
         r.market,
@@ -97,10 +107,18 @@ async function quote(tx: Db, s: StoreRow, lines: LineInput[]) {
         Number(s.rounding),
         r.overridePrice,
       );
+    const price = salePrice(base ?? null, s.promotionPct ?? null);
     const left = r ? r.qty - (held.get(r.id)?.qty ?? 0) : 0;
     // ponytail: an unpriced line counts as taken; buyers can't add those from the page anyway.
     if (price == null || l.qty > left) taken.push(l.listingId);
-    else priced.push({ ...l, quotedPrice: price.toFixed(2), price });
+    else
+      priced.push({
+        listingId: l.listingId,
+        qty: l.qty,
+        promotionPct: price !== base ? s.promotionPct : null,
+        quotedPrice: price.toFixed(2),
+        price,
+      });
   }
   return { taken, priced };
 }
@@ -115,6 +133,9 @@ async function insertRequest(tx: Db, input: NewRequest): Promise<CreateResult> {
       id: store.id,
       state: storeState,
       mode: store.sellingMode,
+      promotionPct: store.promotionPct,
+      promotionEnds: store.promotionEnds,
+      promotionPaused: store.promotionPaused,
       priceRulePct: store.priceRulePct,
       rounding: store.rounding,
     })
@@ -158,8 +179,20 @@ async function insertRequest(tx: Db, input: NewRequest): Promise<CreateResult> {
     .where(and(eq(listing.storeId, s.id), inArray(listing.id, ids)))
     .orderBy(listing.id)
     .for("update");
-  const { taken, priced } = await quote(tx, s, input.lines);
+  const { taken, priced } = await quote(
+    tx,
+    { ...s, promotionPct: activePromotion(s) },
+    input.lines,
+  );
   if (taken.length) return { ok: false, taken };
+  if (
+    priced.some(
+      (r, i) =>
+        input.lines[i].expectedCents !== undefined &&
+        input.lines[i].expectedCents !== Math.round(r.price * 100),
+    )
+  )
+    return { ok: false, repriced: true };
   const [row] = await tx
     .insert(request)
     .values({
@@ -176,7 +209,9 @@ async function insertRequest(tx: Db, input: NewRequest): Promise<CreateResult> {
       termsVersion: TERMS_VERSION,
       onlineOrder,
       expiresAt: onlineOrder
-        ? null
+        ? input.checkout?.payWith === "transfer"
+          ? sql`now() + interval '24 hours'`
+          : null
         : sql`now() + make_interval(secs => ${(input.holdMs ?? HOLD_MS) / 1000})`,
     })
     .returning({ id: request.id, code: request.code });
@@ -244,6 +279,9 @@ const lockStoreForAdd = async (tx: Db, storeId: string) =>
     await tx
       .select({
         id: store.id,
+        promotionPct: store.promotionPct,
+        promotionEnds: store.promotionEnds,
+        promotionPaused: store.promotionPaused,
         priceRulePct: store.priceRulePct,
         rounding: store.rounding,
       })
@@ -253,15 +291,23 @@ const lockStoreForAdd = async (tx: Db, storeId: string) =>
   ).at(0);
 
 /** Locks a listing and prices one more unit of it; null when none is free. */
-async function oneMore(tx: Db, s: StoreRow, listingId: string) {
+async function oneMore(
+  tx: Db,
+  s: NonNullable<Awaited<ReturnType<typeof lockStoreForAdd>>>,
+  listingId: string,
+) {
   await tx
     .select({ id: listing.id })
     .from(listing)
     .where(and(eq(listing.storeId, s.id), eq(listing.id, listingId)))
     .for("update");
   // Its own hold counts as held, so asking for one asks for one more.
-  const { priced } = await quote(tx, s, [{ listingId, qty: 1 }]);
-  return priced[0]?.quotedPrice ?? null;
+  const { priced } = await quote(
+    tx,
+    { ...s, promotionPct: activePromotion(s) },
+    [{ listingId, qty: 1 }],
+  );
+  return priced[0] ?? null;
 }
 
 /** One more unit on the request's line for the listing, or a new line. */
@@ -269,14 +315,20 @@ const holdLine = (
   tx: Db,
   requestId: string,
   listingId: string,
-  quotedPrice: string,
+  quote: { quotedPrice: string; promotionPct?: number | null },
 ) =>
   tx
     .insert(requestLine)
-    .values({ requestId, listingId, qty: 1, quotedPrice })
+    .values({
+      requestId,
+      listingId,
+      qty: 1,
+      quotedPrice: quote.quotedPrice,
+      promotionPct: quote.promotionPct,
+    })
     .onConflictDoUpdate({
       target: [requestLine.requestId, requestLine.listingId],
-      set: { qty: sql`${requestLine.qty} + 1`, quotedPrice },
+      set: { qty: sql`${requestLine.qty} + 1` },
     });
 
 /**
@@ -364,7 +416,13 @@ export function addToRequest(
 /** A few in-stock, for-sale listings matching the words, with how many are free and their price. */
 export async function findFreeStock(db: Db, storeId: string, q: string) {
   const [s] = await db
-    .select({ priceRulePct: store.priceRulePct, rounding: store.rounding })
+    .select({
+      priceRulePct: store.priceRulePct,
+      rounding: store.rounding,
+      promotionPct: store.promotionPct,
+      promotionEnds: store.promotionEnds,
+      promotionPaused: store.promotionPaused,
+    })
     .from(store)
     .where(eq(store.id, storeId));
   const rows = await listStock(db, storeId, {
@@ -382,11 +440,14 @@ export async function findFreeStock(db: Db, storeId: string, q: string) {
     .map((r) => ({
       r,
       free: r.qty - (held.get(r.id)?.qty ?? 0),
-      price: vendorPrice(
-        r.market,
-        s.priceRulePct,
-        Number(s.rounding),
-        r.overridePrice,
+      price: salePrice(
+        vendorPrice(
+          r.market,
+          s.priceRulePct,
+          Number(s.rounding),
+          r.overridePrice,
+        ),
+        activePromotion(s),
       ),
     }))
     .filter((x) => x.free > 0 && x.price !== null)
@@ -462,7 +523,7 @@ export function acceptOrder(db: Db, storeId: string, id: string) {
           eq(request.id, id),
           eq(request.storeId, storeId),
           eq(request.onlineOrder, true),
-          eq(request.status, "pending"),
+          sql`${effectiveStatus}='pending'`,
           isNull(request.acceptedAt),
         ),
       )
@@ -486,7 +547,10 @@ export function declineRequest(db: Db, storeId: string, id: string) {
   return settle(db, {
     id,
     to: "declined",
-    where: eq(request.storeId, storeId),
+    where: and(
+      eq(request.storeId, storeId),
+      sql`(not ${request.onlineOrder} or ${effectiveStatus}='pending')`,
+    ),
     from: ["pending", "expired"],
   });
 }

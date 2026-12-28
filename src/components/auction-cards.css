@@ -251,3 +251,35 @@
     transform: translateX(4px);
   }
 }
+.lot-shop .lot-card {
+  background: linear-gradient(
+    110deg,
+    color-mix(in oklch, var(--brand) 9%, var(--surface)),
+    var(--surface) 50%
+  );
+}
+.lot-shop .lot-info {
+  padding: clamp(0.75rem, 3cqw, 1.5rem);
+}
+.lot-card:is(:hover, :focus-within) {
+  border-color: var(--brand);
+}
+.lot-card .lot-action {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.lot-card .lot-money {
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lot-card {
+    transition: border-color 0.18s ease;
+  }
+  .lot-card .lot-photo img {
+    transition: transform 0.18s ease;
+  }
+  .lot-card:is(:hover, :focus-within) .lot-photo img {
+    transform: translateY(-3px);
+  }
+}

@@ -427,7 +427,7 @@ export function CollectorLanding({
                   </svg>
                 </span>
                 <span>
-                  <small>Collector spotlight</small>
+                  <small>Card preview · display only</small>
                   <b>Charizard ex #199</b>
                 </span>
                 <svg>

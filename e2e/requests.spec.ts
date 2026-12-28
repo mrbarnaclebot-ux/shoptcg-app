@@ -444,6 +444,7 @@ test.describe("signing out", () => {
     await page.goto("/dashboard/settings/account");
     // The endpoint is read on load; a tap before that signs out without it.
     await expect(page.locator("input[name=endpoint]")).toHaveValue(endpoint);
+    await page.getByLabel("Account menu").click();
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/$/);
     expect(
@@ -456,6 +457,7 @@ test.describe("signing out", () => {
     await newVendor(page);
     await stubPush(page, true, "https://fcm.googleapis.com/hang");
     await page.goto("/dashboard/settings/account");
+    await page.getByLabel("Account menu").click();
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/$/);
     await page.goto("/dashboard");

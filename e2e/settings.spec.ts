@@ -89,6 +89,7 @@ test("on a phone, More is a menu and its pages lead back to it", async ({
   await page.goto("/dashboard/settings");
   const menu = page.getByRole("navigation", { name: "Settings" });
   await menu.getByRole("link", { name: /^Account settings/ }).click();
+  await page.getByLabel("Account menu").click();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Account settings" }),
@@ -124,6 +125,7 @@ test("an admin with no store reaches Admin, stops a store and allows it again", 
   await expect(page.getByRole("navigation", { name: "Dashboard" })).toHaveCount(
     0,
   );
+  await page.getByLabel("Account menu").click();
   await page.getByRole("link", { name: "Admin" }).click();
   const row = page.getByRole("listitem").filter({ hasText: `/${slug}.` });
   await expect(row).toContainText("Open.");

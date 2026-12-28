@@ -31,7 +31,13 @@ import {
 import { heldByListing, type Held } from "@/lib/request-reads";
 import { ownPhotoUrl, safeImageUrl } from "@/lib/pricing/images";
 import { changesInMs, resumesInMin, storeState } from "@/lib/store-state";
-import { underMarket, vendorPrice } from "@/lib/vendor-price";
+import { auction } from "@/db/schema";
+import {
+  activePromotion,
+  salePrice,
+  underMarket,
+  vendorPrice,
+} from "@/lib/vendor-price";
 
 // Everything here is read by buyers with no session. The store id from the
 // slug lookup is in every where clause, so ids from other stores match nothing.
@@ -61,6 +67,9 @@ export async function getPublicStore(db: Db, slug: string) {
       fxRate: store.fxRate,
       nfcEnabled: store.nfcEnabled,
       priceRulePct: store.priceRulePct,
+      promotionPct: store.promotionPct,
+      promotionEnds: store.promotionEnds,
+      promotionPaused: store.promotionPaused,
       rounding: store.rounding,
       offerDelivery: store.offerDelivery,
       offerPickup: store.offerPickup,
@@ -78,6 +87,14 @@ export async function getPublicStore(db: Db, slug: string) {
   const fxRate = row.fxRate === null ? null : Number(row.fxRate);
   return {
     ...row,
+    promotionPct: activePromotion(row),
+    changesInMs:
+      activePromotion(row) && row.promotionEnds
+        ? Math.min(
+            row.changesInMs ?? Infinity,
+            Math.max(1, +row.promotionEnds - Date.now()),
+          )
+        : row.changesInMs,
     isOpen: row.state === "open",
     fxRate,
     rounding: Number(row.rounding),
@@ -99,13 +116,17 @@ const NEW_MS = 7 * 24 * 60 * 60 * 1000;
 
 function toPublic(s: PublicStore, held: Held) {
   return (r: StockRow) => {
-    const price = vendorPrice(
+    const base = vendorPrice(
       r.market,
       s.priceRulePct,
       s.rounding,
       r.overridePrice,
     );
     const hold = held.get(r.id);
+    const price = salePrice(
+      base,
+      r.qty > (hold?.qty ?? 0) ? s.promotionPct : null,
+    );
     return {
       id: r.id,
       catalogItemId: r.catalogItemId,
@@ -126,6 +147,7 @@ function toPublic(s: PublicStore, held: Held) {
       // Played singles are priced off Near Mint; the chart scales by this.
       conditionPct: r.conditionPct,
       price,
+      originalPrice: base !== price ? base : null,
       alt: altPrice(price, s.fxRate),
       underPct: underMarket(price, r.market),
       qty: r.qty,
@@ -178,6 +200,8 @@ export async function storeSummary(db: Db, storeId: string) {
     eq(listing.storeId, storeId),
     eq(listing.active, true),
     isNull(listing.removedAt),
+    sql`not ${inOpenEvent}`,
+    canSellFixed,
   );
   const [[{ items, fresh }], [{ updatedOn }]] = await Promise.all([
     db
@@ -220,6 +244,38 @@ export async function getPublicItem(db: Db, s: PublicStore, id: string) {
     heldByListing(db, s.id, [id]),
   ]);
   return rows[0] ? toPublic(s, held)(rows[0]) : null;
+}
+
+/** A public auction may replace a visible listing. Never resolve a hidden listing or another store's link. */
+export async function publicAuctionForItem(
+  db: Db,
+  storeId: string,
+  id: string,
+) {
+  if (!UUID.test(id)) return null;
+  const [row] = await db
+    .select({ id: auction.id })
+    .from(auction)
+    .innerJoin(listing, eq(auction.listingId, listing.id))
+    .innerJoin(store, eq(store.id, auction.storeId))
+    .innerJoin(sellerAccess, eq(sellerAccess.userId, store.ownerUserId))
+    .where(
+      and(
+        eq(auction.listingId, id),
+        eq(auction.storeId, storeId),
+        eq(listing.storeId, storeId),
+        eq(listing.active, true),
+        isNull(listing.removedAt),
+        isNull(store.suspendedAt),
+        eq(sellerAccess.vendor, true),
+        eq(sellerAccess.auctioneer, true),
+        isNull(auction.released),
+        isNull(auction.result),
+        sql`${auction.ends}>now()`,
+      ),
+    )
+    .limit(1);
+  return row?.id ?? null;
 }
 
 /** Whether this store shows this listing: what getPublicItem finds, for the proxy's 404. */
