@@ -1,5 +1,7 @@
 # Handoff
 
+**Mobile navigation check · 28 December 2026.** After #110, verify that More → Account settings reaches the collector settings tab before opening its account menu. Both sides of the transition have a header. Check Sign out and browser Back on the destination. No runtime change.
+
 **Collector experience, four phases · 28 December 2026.** Previous production #109 verified at bbeacd6. No migration. Store info holds the visitor count, exchange rate and pricing update. Check the first row of stock, filters, language-aware zoom, return focus and reduced motion on mobile and desktop. Inspect the front, back and corners of a test auction with seller photos. Catalog art is labeled separately. Check bank transfer deadlines, cash exceptions and competing bids against isolated accounts. The public sitemap includes eligible retail links. Product offers use the USD retail quote, including active discounts, and disappear on full hold. Check that auctions stay out of fixed-price markup. Verify the deployed revision, terms and public routes before the independent review. Captures and scorecards stay local under .jury/tcgmart.app.
 
 **Marketplace review follow-up · 28 December 2026.** Production #107 verified at 28d2e56. No new migration. With no auctions, lead shoppers to verified stores and link to available stock. Keep the number and condition legible on store tiles and show sale prices outside the card art. Check public navigation at both widths, auction handoff, terms, Help and the full vendor journey. Independent reviews live under .jury/tcgmart.app.
