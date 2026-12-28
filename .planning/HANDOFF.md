@@ -1,5 +1,7 @@
 # Handoff
 
+**Direct card history · 29 December 2026.** Production #114 verified at 2f6255a. Back to store correctly returns to the seller. Preserve a direct card’s own entry too, so the browser Back command after that link can reopen the card and selected chart. Recheck the tighter return-link highlight, mobile offer visibility, responsive image selection and all three card previews before release. No schema change.
+
 **Back to store · 28 December 2026.** Production #111 could use browser history to leave a shared card for an unrelated previous page. Before releasing #114, verify the explicit seller link from a filtered grid, homepage shelf, direct product URL and after switching chart ranges. Check the original tile position and focus on phone and desktop. No database changes.
 
 **Collector review follow-up · 28 December 2026.** Previous production #111 verified at 260b6bc. No migration. Check cold home and return from Help, all three preview buttons with keyboard and touch, and the verification frame in both tab directions. The item loading view uses the selected card and its last displayed price until the server verifies availability. No purchase controls appear in the preview. Chart changes use elapsed UTC dates, with the range selector limiting the query. Recheck sparse history, the store script size, sales, auction uploads and vendor navigation. Verify the deployed revision before a fresh blind review. Evidence stays local in .jury/tcgmart.app.

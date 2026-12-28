@@ -390,18 +390,18 @@
     z-index: 4;
   }
   .back {
-    width: 40%;
-    top: 19%;
+    width: 36%;
+    top: 21%;
     transform: rotate(var(--angle));
   }
   .left {
-    left: 3%;
+    left: 1.5%;
     --angle: -15deg;
     --dx: 60%;
     --delay: 60ms;
   }
   .end {
-    right: 3%;
+    right: 1.5%;
     --angle: 15deg;
     --dx: -63%;
     --delay: 210ms;

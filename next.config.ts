@@ -61,6 +61,8 @@ const nextConfig: NextConfig = {
   images: {
     // Card art never changes at a URL, so optimised copies live a month.
     minimumCacheTTL: 2_592_000,
+    // Sizes between the default steps cover the fan and the mobile card at 2x.
+    imageSizes: [32, 48, 64, 96, 128, 256, 320, 384, 512],
     qualities: [70, 75],
     remotePatterns: [
       ...(photoHost

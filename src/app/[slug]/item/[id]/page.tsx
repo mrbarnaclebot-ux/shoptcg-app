@@ -143,7 +143,7 @@ export default async function ItemPage({
     <Art
       it={item}
       eager
-      sizes="(min-width: 560px) 420px, calc(80vw - 26px)"
+      sizes="(min-width: 640px) 420px, min(80vw, max(200px, 28svh))"
       dim={!item.qty}
       morph={`art-${item.id}`}
     />
@@ -162,7 +162,7 @@ export default async function ItemPage({
       <ProductData store={store} item={item} />
       <BackToStore slug={slug} id={id} />
       <SellerLine store={store} />
-      <div className="mx-auto mt-3 w-4/5 max-w-[420px] lg:sticky lg:top-8 lg:w-full lg:self-start">
+      <div className="mx-auto mt-3 w-4/5 max-w-[420px] max-sm:max-w-[max(200px,28svh)] lg:sticky lg:top-8 lg:w-full lg:self-start">
         {item.imageUrl ? (
           <ArtZoom
             itemId={item.id}
