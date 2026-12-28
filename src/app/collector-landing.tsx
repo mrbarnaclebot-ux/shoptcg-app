@@ -50,11 +50,13 @@ function badge(s: Store, hidden = false) {
 export function CollectorLanding({
   stores,
   auctions,
+  stock,
   signed,
   seller,
 }: {
   stores: Store[];
   auctions: PublicLot[];
+  stock: React.ReactNode;
   signed: boolean;
   seller: boolean;
 }) {
@@ -323,18 +325,28 @@ export function CollectorLanding({
                 in live auctions.
               </p>
               <div className="actions">
-                <a className="primary" href="#auctions">
-                  Explore auctions{" "}
-                  <svg>
-                    <use href="#arrow" />
-                  </svg>
-                </a>
-                <button className="secondary" onClick={directory}>
+                {rows.length > 0 ? (
+                  <a className="primary" href="#auctions">
+                    Explore auctions{" "}
+                    <svg>
+                      <use href="#arrow" />
+                    </svg>
+                  </a>
+                ) : null}
+                <button
+                  className={rows.length ? "secondary" : "primary"}
+                  onClick={directory}
+                >
                   <svg>
                     <use href="#store" />
                   </svg>
                   Browse stores
                 </button>
+                {!rows.length && stock && (
+                  <a className="secondary" href="#auctions">
+                    Shop cards
+                  </a>
+                )}
               </div>
             </div>
             <div className="stage">
@@ -509,9 +521,15 @@ export function CollectorLanding({
           </section>
         )}
         <section className="paper" id="auctions">
-          <div className="wrap live">
+          <div className={rows.length ? "wrap live" : "wrap market-rest"}>
             <div className="sectionhead">
-              <h2>Live auctions</h2>
+              <h2>
+                {rows.length
+                  ? "Live auctions"
+                  : stock
+                    ? "Shop cards"
+                    : "Auctions"}
+              </h2>
               {rows.length > 1 && (
                 <label className="sort">
                   Sort by
@@ -545,14 +563,17 @@ export function CollectorLanding({
                 )}
               />
             ) : (
-              <div className="empty">
-                <p>
-                  No auctions are open right now. Check back for the next drop.
-                </p>
-                <button className="primary" onClick={directory}>
-                  Browse stores
-                </button>
-              </div>
+              <>
+                <div className="empty">
+                  <p>No auctions are open right now.</p>
+                  {!stock && (
+                    <button className="primary" onClick={directory}>
+                      Browse stores
+                    </button>
+                  )}
+                </div>
+                {stock}
+              </>
             )}
           </div>
         </section>
@@ -605,7 +626,7 @@ export function CollectorLanding({
         {menu ? (
           <nav aria-label="Main menu">
             <a href="#auctions" onClick={() => dialog.current?.close()}>
-              Explore auctions
+              {rows.length ? "Explore auctions" : "Auction status"}
             </a>
             <button type="button" className="min-h-11" onClick={directory}>
               Browse stores

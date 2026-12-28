@@ -101,6 +101,7 @@ export function Art(props: {
           // Vendor photos are already stored small, on a host not in remotePatterns.
           unoptimized={!isCardArt(it.imageUrl)}
           loading={props.eager ? "eager" : "lazy"}
+          fetchPriority={props.eager ? "high" : "auto"}
           className={cn(
             fills(it) ? "object-cover" : "object-contain p-3",
             props.dim && DIM,
@@ -174,18 +175,10 @@ export function Tile(props: {
       dim={soldOut}
       morph={`art-${it.id}`}
     >
-      {it.originalPrice != null ? (
+      {it.originalPrice == null && it.underPct !== null && !soldOut && (
         <Stamp className="absolute bottom-2 left-2 bg-bg">
-          Sale · was{" "}
-          <s>{pricePair(it.originalPrice, props.currency, props.rate).main}</s>
+          {it.underPct}% under market
         </Stamp>
-      ) : (
-        it.underPct !== null &&
-        !soldOut && (
-          <Stamp className="absolute bottom-2 left-2 bg-bg">
-            {it.underPct}% under market
-          </Stamp>
-        )
       )}
       {it.isNew && !soldOut && (
         <span className="absolute top-1.5 right-1.5 bg-brand px-1.5 py-0.5 text-xs font-bold tracking-wide text-on-brand uppercase">
@@ -214,7 +207,7 @@ export function Tile(props: {
       <TileLink
         id={it.id}
         href={`/${props.slug}/item/${it.id}`}
-        className="group flex flex-col"
+        className="group flex flex-col focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand motion-safe:[&_[data-art]]:transition-transform motion-safe:hover:[&_[data-art]]:-translate-y-1 hover:[&_[data-art]]:ring-2 hover:[&_[data-art]]:ring-brand"
       >
         {onHold ? (
           <TapeHatch label="On hold" className="block">
@@ -225,19 +218,30 @@ export function Tile(props: {
         )}
         {/* Room for a two-line name, kept below the set line so a short
             name's set still sits right under it and the row stays level. */}
-        <div className="mt-2 h-[calc(2lh+1.225rem)] text-[0.96875rem] leading-tight">
+        <div className="mt-2 h-[calc(2lh+2.35rem)] text-[0.96875rem] leading-tight">
           <h2
             lang={HTML_LANG[it.language]}
             className="line-clamp-2 font-semibold group-hover:underline"
           >
             {it.name}
           </h2>
-          <span className="num mt-0.5 block truncate text-xs text-muted-foreground">
-            {metaLine(it)}
+          <span className="num mt-0.5 block text-xs text-muted-foreground">
+            <span className="block truncate">
+              {it.setName || (it.kind === "other" ? "Other" : "")}
+            </span>
+            <span className="block truncate font-semibold text-text">
+              {[it.number, gradeLabel(it)].filter(Boolean).join(" · ")}
+            </span>
           </span>
         </div>
       </TileLink>
-      <div className="mt-2 flex h-14 items-end justify-between gap-2">
+      {it.originalPrice != null && (
+        <span className="num mt-1 text-xs font-semibold text-brand-text">
+          Sale · was{" "}
+          <s>{pricePair(it.originalPrice, props.currency, props.rate).main}</s>
+        </span>
+      )}
+      <div className="mt-auto flex h-16 items-end justify-between gap-2">
         {soldOut ? (
           <span />
         ) : (
@@ -330,7 +334,7 @@ export function TileSkeleton() {
   return (
     <div aria-hidden className="flex flex-col">
       <span className="skeleton block aspect-[63/88]" />
-      <span className="mt-2 block h-[calc(2lh+1.225rem)] text-[0.96875rem] leading-tight">
+      <span className="mt-2 block h-[calc(2lh+2.35rem)] text-[0.96875rem] leading-tight">
         <span className="block h-4 w-3/4 bg-surface" />
         <span className="mt-1.5 block h-3 w-1/2 bg-surface" />
       </span>

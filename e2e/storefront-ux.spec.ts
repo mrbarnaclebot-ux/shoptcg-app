@@ -44,10 +44,16 @@ test("desktop item page: the action sits by the price, the seller under the way 
   const slug = await openVendor(page);
   await saveSettings(page, { table: "B14" });
   const buyer = await newBuyer(browser, slug);
-  // A slab's grade leads its tile; two at one grade differ by card.
+  // The card number and grade stay legible independently of the set name.
+  const slab = buyer.locator("[data-tile]").filter({ hasText: "Umbreon VMAX" });
   await expect(
-    buyer.locator("[data-tile]").filter({ hasText: "Umbreon VMAX" }),
-  ).toContainText("PSA 10 · Evolving Skies 215");
+    slab.getByText("Evolving Skies", { exact: true }).last(),
+  ).toBeVisible();
+  const grade = slab.getByText("215 · PSA 10", { exact: true });
+  await expect(grade).toBeVisible();
+  expect(await grade.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
 
   await buyer
     .getByRole("link", { name: /Charizard ex/ })
