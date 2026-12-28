@@ -115,6 +115,14 @@ for (const [width, lang, tag] of [
         await visitor.getByRole("link", { name: "Back to store" }).click();
         await expect(visitor).toHaveURL(new RegExp("/" + slug + "$"));
         await expect(source).toBeVisible();
+        await visitor.goBack();
+        await expect(visitor).toHaveURL(
+          new URL(path + "?range=90", visitor.url()).href,
+        );
+        await expect(trigger).toBeVisible();
+        const backLink = visitor.getByRole("link", { name: "Back to store" });
+        await expect(backLink).toBeVisible();
+        expect((await backLink.boundingBox())!.width).toBeLessThan(210);
       } finally {
         await context.close();
       }

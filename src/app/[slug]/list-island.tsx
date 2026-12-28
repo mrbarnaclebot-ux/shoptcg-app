@@ -233,9 +233,11 @@ export function BackToStore({ slug, id }: { slug: string; id: string }) {
   return (
     <Link
       href={origin ?? `/${slug}`}
-      replace
+      // A shared card is a real history entry. Keep it reachable with
+      // browser Back. Only collapse the detour from a matching store grid.
+      replace={Boolean(origin)}
       scroll={!origin}
-      className="shop-action shop-back flex min-h-11 items-center gap-2 self-start font-semibold lg:col-span-2"
+      className="shop-action shop-back inline-flex w-fit min-h-11 items-center gap-2 self-start rounded-md px-2 font-semibold lg:col-span-2"
     >
       <ArrowLeft aria-hidden className="size-5" />
       Back to store

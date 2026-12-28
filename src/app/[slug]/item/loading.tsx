@@ -16,7 +16,7 @@ export default function Loading() {
       <span aria-hidden className="h-[5.5rem] lg:col-span-2" />
       <div
         aria-hidden
-        className="mx-auto mt-3 w-4/5 max-w-[420px] lg:w-full lg:self-start"
+        className="mx-auto mt-3 w-4/5 max-w-[420px] max-sm:max-w-[max(200px,28svh)] lg:w-full lg:self-start"
       >
         <LoadingArt />
       </div>

@@ -401,7 +401,7 @@ export function CollectorLanding({
                     alt=""
                     width={360}
                     height={504}
-                    sizes="(max-width: 600px) 35vw, (max-width: 900px) 180px, 280px"
+                    sizes="(max-width: 600px) 32vw, (max-width: 900px) 160px, 256px"
                     quality={70}
                     loading="eager"
                   />
@@ -425,7 +425,7 @@ export function CollectorLanding({
                     alt=""
                     width={360}
                     height={504}
-                    sizes="(max-width: 600px) 35vw, (max-width: 900px) 180px, 280px"
+                    sizes="(max-width: 600px) 32vw, (max-width: 900px) 160px, 256px"
                     quality={70}
                     loading="eager"
                   />
