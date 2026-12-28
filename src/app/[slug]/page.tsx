@@ -201,8 +201,8 @@ async function Grid({ store, f }: { store: PublicStore; f: PublicFilter }) {
             rate={store.fxRate}
             canAdd={store.isOpen}
             askPrice={modeCopy(store.sellingMode).askPrice}
-            // One row on desktop, two on phones: the art above the fold.
-            eager={i < 4}
+            // Prioritize the two leading scans. Let the browser fetch the rest as they enter view.
+            eager={i < 2}
             index={i}
           />
         ))}

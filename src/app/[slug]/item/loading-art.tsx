@@ -3,10 +3,17 @@
 import { useParams } from "next/navigation";
 import { ViewTransition, type ReactNode, useState } from "react";
 import Link from "next/link";
+import { HangTag } from "@/components/hang-tag";
 
 // Keep just the last decoded thumbnail for the next loading boundary.
 // Never persist store images or reuse a preview for a different item.
-let preview: { id: string; src: string } | undefined;
+type Snapshot = {
+  name: string;
+  language?: string;
+  meta: string;
+  tag: { main: string; sub: string | null } | null;
+};
+let preview: (Snapshot & { id: string; src?: string }) | undefined;
 export function previousScan(id: string) {
   return preview?.id === id ? preview.src : undefined;
 }
@@ -45,11 +52,13 @@ export function restoreCardFocus() {
 
 export function TileLink({
   id,
+  details,
   href,
   className,
   children,
 }: {
   id: string;
+  details: Snapshot;
   href: string;
   className: string;
   children: ReactNode;
@@ -71,9 +80,11 @@ export function TileLink({
         returnTo = { id, path: location.pathname };
         const image =
           event.currentTarget.querySelector<HTMLImageElement>("[data-art] img");
-        preview = image?.naturalWidth
-          ? { id, src: image.currentSrc }
-          : undefined;
+        preview = {
+          ...details,
+          id,
+          src: image?.naturalWidth ? image.currentSrc : undefined,
+        };
       }}
     >
       {children}
@@ -90,7 +101,7 @@ export function LoadingArt() {
   const { id } = useParams<{ id?: string }>();
   const [thumb] = useState(() => preview);
   const box =
-    thumb && thumb.id === id ? (
+    thumb?.src && thumb.id === id ? (
       // The browser already has this precise srcset candidate.
       // eslint-disable-next-line @next/next/no-img-element
       <img
@@ -108,5 +119,36 @@ export function LoadingArt() {
     <ViewTransition name={`art-${id}`} share="morph" default="none">
       {box}
     </ViewTransition>
+  );
+}
+
+export function LoadingDetails() {
+  const { id } = useParams<{ id?: string }>();
+  const [selected] = useState(() => preview);
+  if (!selected || selected.id !== id)
+    return <p className="text-muted-foreground">Loading card details…</p>;
+  return (
+    <>
+      <div data-card-preview>
+        <p
+          lang={selected.language}
+          className="font-display text-3xl font-black text-balance md:text-[3.25rem]"
+        >
+          {selected.name}
+        </p>
+        <p className="num mt-2 text-muted-foreground">{selected.meta}</p>
+      </div>
+      {selected.tag && (
+        <HangTag
+          className="self-start"
+          price={selected.tag.main}
+          sub={selected.tag.sub}
+        />
+      )}
+      <p className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+        <span className="size-2 rounded-full bg-brand motion-safe:animate-pulse" />
+        Checking price and availability…
+      </p>
+    </>
   );
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import { cn } from "cn";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { stillWaiting } from "./cart/actions";
@@ -66,10 +65,7 @@ export function SentStub(props: {
   return (
     <Link
       href={`/${slug}/request/${sent.id}`}
-      className={cn(
-        "paper flex min-h-12 items-center justify-between gap-3 px-4 py-2.5",
-        props.className,
-      )}
+      className={`paper flex min-h-12 items-center justify-between gap-3 px-4 py-2.5 ${props.className ?? ""}`}
     >
       <span>
         {props.word}{" "}

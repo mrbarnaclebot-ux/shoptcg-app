@@ -21,7 +21,7 @@ export function PublicHeader(props: {
     >
       <Wordmark />
       {props.signIn !== false && (
-        <SellerLink className="inline-flex min-h-11 items-center text-md font-medium underline decoration-[oklch(1_0_0/0.35)] decoration-[1.5px] underline-offset-[6px] transition-[text-decoration-color] duration-200 hover:decoration-brand" />
+        <SellerLink className="shop-action inline-flex min-h-11 items-center rounded-lg border border-border-strong px-4 font-semibold" />
       )}
     </header>
   );
