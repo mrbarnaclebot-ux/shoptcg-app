@@ -100,11 +100,20 @@ test("a buyer browses, filters and opens an item", async ({
   await expect(
     buyer.getByRole("heading", { name: "Charizard ex" }),
   ).toBeVisible();
-  await expect(
-    buyer.getByText(/(Up|Down) \d+% in 30 days|Flat over 30 days/),
-  ).toBeVisible();
+  const dates = buyer.locator("figure time");
+  await expect(dates).toHaveCount(2);
+  const firstDate = await dates.first().getAttribute("datetime");
+  await expect(buyer.getByRole("link", { name: "30 days" })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
   await buyer.getByRole("link", { name: "90 days" }).click();
-  await expect(buyer.getByText(/in 90 days|over 90 days/)).toBeVisible();
+  await expect(buyer.getByRole("link", { name: "90 days" })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await expect(buyer.getByText(/recorded prices/)).toBeVisible();
+  await expect(dates.first()).not.toHaveAttribute("datetime", firstDate!);
   await buyer.goto(`/${slug}/item/${ids.thin}`);
   await expect(
     buyer.getByText("Not enough price history yet.", { exact: false }),

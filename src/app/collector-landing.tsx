@@ -48,12 +48,14 @@ function badge(s: Store, hidden = false) {
   );
 }
 export function CollectorLanding({
+  pending = false,
   stores,
   auctions,
   stock,
   signed,
   seller,
 }: {
+  pending?: boolean;
   stores: Store[];
   auctions: PublicLot[];
   stock: React.ReactNode;
@@ -68,6 +70,7 @@ export function CollectorLanding({
   const [saved, setSaved] = useState<Record<string, boolean>>({}),
     [busy, setBusy] = useState<Record<string, boolean>>({}),
     [menu, setMenu] = useState(false);
+  const [highlight, setHighlight] = useState(0);
   const [notice, toast] = useState("");
   const accountLink = (path: string) =>
     signed ? path : "/join?next=" + encodeURIComponent(path);
@@ -117,6 +120,7 @@ export function CollectorLanding({
   }, [notice]);
 
   useEffect(() => {
+    if (pending) return;
     // A native skip can land before the streamed market replaces its shell.
     // Honour that fragment once, unless the visitor already moved elsewhere.
     if (
@@ -139,7 +143,7 @@ export function CollectorLanding({
       frame = 0;
       if (!motion.matches) {
         hero.style.removeProperty("--y");
-        photo.style.removeProperty("background-position-y");
+        photo.style.removeProperty("--photo-y");
         return;
       }
       const top = hero.getBoundingClientRect().top;
@@ -147,14 +151,16 @@ export function CollectorLanding({
         "--y",
         String(Math.max(0, Math.min(1, -top / hero.offsetHeight))),
       );
-      photo.style.backgroundPositionY =
+      photo.style.setProperty(
+        "--photo-y",
         40 +
-        Math.max(
-          0,
-          Math.min(1, photo.getBoundingClientRect().top / innerHeight),
-        ) *
-          25 +
-        "%";
+          Math.max(
+            0,
+            Math.min(1, photo.getBoundingClientRect().top / innerHeight),
+          ) *
+            25 +
+          "%",
+      );
     };
     const scroll = () => {
       if (motion.matches && !frame) frame = requestAnimationFrame(update);
@@ -192,9 +198,18 @@ export function CollectorLanding({
       window.removeEventListener("scroll", scroll);
       motion.removeEventListener("change", update);
     };
-  }, [auctions]);
+  }, [auctions, pending]);
+  // Streaming sends both the placeholder and the final markup. Only the
+  // resolved market owns the document landmarks and interactive controls.
+  const Main = pending ? "div" : "main";
+  const Title = pending ? "div" : "h1";
   return (
-    <div className="collector" id="top">
+    <div
+      className="collector"
+      id={pending ? undefined : "top"}
+      inert={pending}
+      aria-busy={pending}
+    >
       <svg
         className="defs"
         xmlns="http://www.w3.org/2000/svg"
@@ -314,13 +329,13 @@ export function CollectorLanding({
           </div>
         </div>
       </header>
-      <main id="main" tabIndex={-1}>
-        <section className="hero dealing">
+      <Main id={pending ? undefined : "main"} tabIndex={-1}>
+        <section className={pending ? "hero awaiting" : "hero dealing"}>
           <div className="wrap inner">
             <div className="pitch">
-              <h1 className="chase-title">
+              <Title className="chase-title">
                 <span>Find your</span> <em>chase card.</em>
-              </h1>
+              </Title>
               <p>
                 Discover verified TCG stores, watch your favorite cards and bid
                 in live auctions.
@@ -343,14 +358,27 @@ export function CollectorLanding({
                   </svg>
                   Browse stores
                 </button>
-                {!rows.length && stock && (
+                {!rows.length && (pending || stock) && (
                   <a className="secondary" href="#auctions">
                     Shop cards
                   </a>
                 )}
               </div>
             </div>
-            <div className="stage">
+            <div
+              className="stage"
+              onPointerLeave={(event) => {
+                if (
+                  event.pointerType === "mouse" &&
+                  !event.currentTarget.matches(":has(:focus-visible)")
+                )
+                  setHighlight(0);
+              }}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget))
+                  setHighlight(0);
+              }}
+            >
               <div className="print" aria-hidden="true">
                 <div className="sun"></div>
                 <svg className="speed" viewBox="0 0 800 680">
@@ -362,6 +390,10 @@ export function CollectorLanding({
                 <button
                   className="back left art"
                   aria-label="Preview Blastoise ex #200"
+                  onFocus={() => setHighlight(1)}
+                  onPointerEnter={(event) => {
+                    if (event.pointerType === "mouse") setHighlight(1);
+                  }}
                   onClick={(event) => openDialog(event, 1)}
                 >
                   <Image
@@ -369,7 +401,7 @@ export function CollectorLanding({
                     alt=""
                     width={360}
                     height={504}
-                    sizes="(max-width: 600px) 43vw, (max-width: 900px) 240px, 330px"
+                    sizes="(max-width: 600px) 35vw, (max-width: 900px) 180px, 280px"
                     quality={70}
                     loading="eager"
                   />
@@ -382,6 +414,10 @@ export function CollectorLanding({
                 <button
                   className="back end art"
                   aria-label="Preview Umbreon VMAX #215"
+                  onFocus={() => setHighlight(3)}
+                  onPointerEnter={(event) => {
+                    if (event.pointerType === "mouse") setHighlight(3);
+                  }}
                   onClick={(event) => openDialog(event, 3)}
                 >
                   <Image
@@ -389,7 +425,7 @@ export function CollectorLanding({
                     alt=""
                     width={360}
                     height={504}
-                    sizes="(max-width: 600px) 43vw, (max-width: 900px) 240px, 330px"
+                    sizes="(max-width: 600px) 35vw, (max-width: 900px) 180px, 280px"
                     quality={70}
                     loading="eager"
                   />
@@ -402,6 +438,10 @@ export function CollectorLanding({
                 <button
                   className="front art"
                   aria-label="Preview Charizard ex #199"
+                  onFocus={() => setHighlight(0)}
+                  onPointerEnter={(event) => {
+                    if (event.pointerType === "mouse") setHighlight(0);
+                  }}
                   onClick={(event) => openDialog(event, 0)}
                 >
                   <Image
@@ -409,7 +449,7 @@ export function CollectorLanding({
                     alt=""
                     width={360}
                     height={504}
-                    sizes="(max-width: 600px) 43vw, (max-width: 900px) 240px, 330px"
+                    sizes="(max-width: 600px) 40vw, (max-width: 900px) 196px, 320px"
                     preload
                     quality={70}
                   />
@@ -434,7 +474,7 @@ export function CollectorLanding({
               </svg>
               <button
                 className="label"
-                onClick={(event) => openDialog(event, 0)}
+                onClick={(event) => openDialog(event, highlight)}
               >
                 <span>
                   <svg>
@@ -443,7 +483,7 @@ export function CollectorLanding({
                 </span>
                 <span>
                   <small>Card preview · display only</small>
-                  <b>Charizard ex #199</b>
+                  <b key={highlight}>{cards[highlight][1]}</b>
                 </span>
                 <svg>
                   <use href="#arrow" />
@@ -476,6 +516,11 @@ export function CollectorLanding({
             </svg>
           </button>
         </section>
+        {pending && (
+          <div className="strip" aria-hidden>
+            <div className="wrap stripline" />
+          </div>
+        )}
         {!!stores.length && (
           <section className="strip" aria-label="Verified stores" id="stores">
             <div className="wrap stripline">
@@ -523,165 +568,189 @@ export function CollectorLanding({
             </div>
           </section>
         )}
-        <section className="paper" id="auctions">
-          <div className={rows.length ? "wrap live" : "wrap market-rest"}>
-            <div className="sectionhead">
-              <h2>
-                {rows.length
-                  ? "Live auctions"
-                  : stock
-                    ? "Shop cards"
-                    : "Auctions"}
-              </h2>
-              {rows.length > 1 && (
-                <label className="sort">
-                  Sort by
-                  <select
-                    id="sort"
-                    value={sort}
-                    onChange={(e) => setSort(e.target.value)}
-                  >
-                    <option value="end">Ending soon</option>
-                    <option value="count">Most bids</option>
-                  </select>
-                </label>
-              )}
-            </div>
-            {rows.length ? (
-              <AuctionCards
-                lots={rows}
-                watch={(a) => (
-                  <button
-                    className="watch"
-                    aria-label={"Watch " + a.title}
-                    aria-pressed={saved[a.id] ?? a.saved}
-                    aria-busy={!!busy[a.id]}
-                    disabled={busy[a.id]}
-                    onClick={() => save(a)}
-                  >
-                    <svg>
-                      <use href="#heart" />
-                    </svg>
-                  </button>
-                )}
-              />
-            ) : (
-              <>
-                <div className="empty">
-                  <p>No auctions are open right now.</p>
-                  {!stock && (
-                    <button className="primary" onClick={directory}>
-                      Browse stores
-                    </button>
-                  )}
-                </div>
-                {stock}
-              </>
-            )}
-          </div>
-        </section>
-        <section className="sell">
-          <div className="wrap sellIn">
-            <div
-              className="photo"
-              role="img"
-              aria-label="A card vendor at a show table"
-            ></div>
-            <div>
-              <h2>
-                Bring your
-                <br />
-                <em>trade binder.</em>
-              </h2>
-              <p>
-                Open a store, run auctions or do both. Apply for verification
-                with your collector account.
-              </p>
-              <Link
-                className="primary"
-                href={accountLink("/account?tab=apply")}
-              >
-                Request vendor access{" "}
-                <svg>
-                  <use href="#arrow" />
-                </svg>
-              </Link>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <dialog ref={dialog} id="directory" aria-labelledby="directory-name">
-        <div className="row">
-          <strong id="directory-name">
-            {menu ? "Menu" : card === null ? "Verified stores" : cards[card][1]}
-          </strong>
-          <button
-            aria-label="Close"
-            className="plain"
-            onClick={() => dialog.current?.close()}
-          >
-            <svg>
-              <use href="#cross" />
-            </svg>
-          </button>
-        </div>
-        {menu ? (
-          <nav aria-label="Main menu">
-            <a href="#auctions" onClick={() => dialog.current?.close()}>
-              {rows.length ? "Explore auctions" : "Auction status"}
-            </a>
-            <button type="button" className="min-h-11" onClick={directory}>
-              Browse stores
-            </button>
-            <Link href={accountLink("/account")}>My account</Link>
-            <Link href={accountLink("/account?tab=watchlist")}>Watchlist</Link>
-            {seller ? (
-              <Link href="/dashboard">Dashboard</Link>
-            ) : (
-              <Link href={accountLink("/account?tab=apply")}>
-                Request vendor access
-              </Link>
-            )}
-          </nav>
-        ) : card === null ? (
-          <>
-            {stores.length ? (
-              stores.map((s) => badge(s))
-            ) : (
-              <p>New stores appear here once verified.</p>
-            )}
-            {seller ? (
-              <Link href="/dashboard">Dashboard</Link>
-            ) : (
-              <Link href={accountLink("/account?tab=apply")}>
-                Request vendor access
-              </Link>
-            )}
-            <Link href={accountLink("/account")}>My account</Link>
-          </>
+        {pending ? (
+          <section
+            className="paper min-h-96"
+            aria-label="Loading marketplace"
+          />
         ) : (
           <>
-            <Image
-              src={"/collector/" + cards[card][0] + ".png"}
-              width={360}
-              height={504}
-              alt={cards[card][1]}
-              className="mx-auto"
-            />
-            <p>
-              Gallery card · Image via{" "}
-              <a href="https://pokemontcg.io/">Pokémon TCG API</a>
-            </p>
-            <button
-              className="primary"
-              onClick={() => select((card + 1) % cards.length)}
-            >
-              Next card →
-            </button>
+            <section className="paper" id="auctions">
+              <div className={rows.length ? "wrap live" : "wrap market-rest"}>
+                <div className="sectionhead">
+                  <h2>
+                    {rows.length
+                      ? "Live auctions"
+                      : stock
+                        ? "Shop cards"
+                        : "Auctions"}
+                  </h2>
+                  {rows.length > 1 && (
+                    <label className="sort">
+                      Sort by
+                      <select
+                        id="sort"
+                        value={sort}
+                        onChange={(e) => setSort(e.target.value)}
+                      >
+                        <option value="end">Ending soon</option>
+                        <option value="count">Most bids</option>
+                      </select>
+                    </label>
+                  )}
+                </div>
+                {rows.length ? (
+                  <AuctionCards
+                    lots={rows}
+                    watch={(a) => (
+                      <button
+                        className="watch"
+                        aria-label={"Watch " + a.title}
+                        aria-pressed={saved[a.id] ?? a.saved}
+                        aria-busy={!!busy[a.id]}
+                        disabled={busy[a.id]}
+                        onClick={() => save(a)}
+                      >
+                        <svg>
+                          <use href="#heart" />
+                        </svg>
+                      </button>
+                    )}
+                  />
+                ) : (
+                  <>
+                    <div className="empty">
+                      <p>No auctions are open right now.</p>
+                      {!stock && (
+                        <button className="primary" onClick={directory}>
+                          Browse stores
+                        </button>
+                      )}
+                    </div>
+                    {stock}
+                  </>
+                )}
+              </div>
+            </section>
+            <section className="sell">
+              <div className="wrap sellIn">
+                <div className="photo">
+                  <Image
+                    src="/media/table.jpg"
+                    alt="A card vendor at a show table"
+                    fill
+                    sizes="(max-width: 767px) 90vw, 540px"
+                    quality={70}
+                    loading="lazy"
+                    fetchPriority="low"
+                    className="object-cover"
+                  />
+                </div>
+                <div>
+                  <h2>
+                    Bring your
+                    <br />
+                    <em>trade binder.</em>
+                  </h2>
+                  <p>
+                    Open a store, run auctions or do both. Apply for
+                    verification with your collector account.
+                  </p>
+                  <Link
+                    className="primary"
+                    href={accountLink("/account?tab=apply")}
+                  >
+                    Request vendor access{" "}
+                    <svg>
+                      <use href="#arrow" />
+                    </svg>
+                  </Link>
+                </div>
+              </div>
+            </section>
           </>
         )}
-      </dialog>
+      </Main>
+
+      {!pending && (
+        <dialog ref={dialog} id="directory" aria-labelledby="directory-name">
+          <div className="row">
+            <strong id="directory-name">
+              {menu
+                ? "Menu"
+                : card === null
+                  ? "Verified stores"
+                  : cards[card][1]}
+            </strong>
+            <button
+              aria-label="Close"
+              className="plain"
+              onClick={() => dialog.current?.close()}
+            >
+              <svg>
+                <use href="#cross" />
+              </svg>
+            </button>
+          </div>
+          {menu ? (
+            <nav aria-label="Main menu">
+              <a href="#auctions" onClick={() => dialog.current?.close()}>
+                {rows.length ? "Explore auctions" : "Auction status"}
+              </a>
+              <button type="button" className="min-h-11" onClick={directory}>
+                Browse stores
+              </button>
+              <Link href={accountLink("/account")}>My account</Link>
+              <Link href={accountLink("/account?tab=watchlist")}>
+                Watchlist
+              </Link>
+              {seller ? (
+                <Link href="/dashboard">Dashboard</Link>
+              ) : (
+                <Link href={accountLink("/account?tab=apply")}>
+                  Request vendor access
+                </Link>
+              )}
+            </nav>
+          ) : card === null ? (
+            <>
+              {stores.length ? (
+                stores.map((s) => badge(s))
+              ) : (
+                <p>New stores appear here once verified.</p>
+              )}
+              {seller ? (
+                <Link href="/dashboard">Dashboard</Link>
+              ) : (
+                <Link href={accountLink("/account?tab=apply")}>
+                  Request vendor access
+                </Link>
+              )}
+              <Link href={accountLink("/account")}>My account</Link>
+            </>
+          ) : (
+            <>
+              <Image
+                src={"/collector/" + cards[card][0] + ".png"}
+                width={360}
+                height={504}
+                alt={cards[card][1]}
+                className="mx-auto"
+              />
+              <p>
+                Gallery card · Image via{" "}
+                <a href="https://pokemontcg.io/">Pokémon TCG API</a>
+              </p>
+              <button
+                className="primary"
+                onClick={() => select((card + 1) % cards.length)}
+              >
+                Next card →
+              </button>
+            </>
+          )}
+        </dialog>
+      )}
       {notice && (
         <div id="feedback" role="status">
           {notice}

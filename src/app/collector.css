@@ -374,20 +374,35 @@
       filter 0.3s,
       scale 0.25s;
   }
+  .fan .art:focus-visible {
+    z-index: 3;
+    outline: 3px solid var(--paper);
+    outline-offset: 5px;
+    box-shadow: 0 0 0 6px var(--ink);
+  }
+  .fan:focus-within .sleeve {
+    display: none;
+  }
+  .fan:focus-within .art {
+    animation: none !important;
+  }
+  .label {
+    z-index: 4;
+  }
   .back {
     width: 40%;
     top: 19%;
     transform: rotate(var(--angle));
   }
   .left {
-    left: 6%;
-    --angle: -17deg;
+    left: 3%;
+    --angle: -15deg;
     --dx: 60%;
     --delay: 60ms;
   }
   .end {
-    right: 5%;
-    --angle: 20deg;
+    right: 3%;
+    --angle: 15deg;
     --dx: -63%;
     --delay: 210ms;
   }
@@ -607,7 +622,12 @@
   }
   .photo {
     height: 450px;
-    background: url(/media/table.jpg) center 50% / cover;
+    position: relative;
+    overflow: hidden;
+    background-color: var(--ink);
+    img {
+      object-position: center var(--photo-y, 50%);
+    }
     transform: rotate(-4deg);
     border: 9px solid var(--paper);
     box-shadow: 0 15px 40px #0005;
@@ -638,8 +658,16 @@
       transform: translateY(-2px);
     }
     .stage .art:hover {
-      translate: 0 -5px;
-      filter: brightness(1.06);
+      z-index: 2;
+      filter: brightness(1.08);
+      box-shadow:
+        0 0 0 3px var(--paper),
+        0 22px 40px #0009;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .stage .art:hover {
+        translate: 0 -6px;
+      }
     }
     .label:hover {
       transform: rotate(-3deg) scale(1.04);
@@ -814,6 +842,7 @@
       font-size: 11px;
     }
     .stripline {
+      min-height: 120px;
       height: auto;
       display: grid;
       grid-template-columns: 1fr auto;
@@ -1023,19 +1052,10 @@
       --spring: cubic-bezier(0.2, 1.45, 0.35, 1);
       --glide: cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .dealing .chase-title span,
-    .dealing .chase-title em {
-      animation: collector-slam 640ms var(--glide) backwards;
-    }
-    .dealing .chase-title em {
-      animation-delay: 125ms;
-    }
-    .dealing .pitch p,
-    .dealing .actions {
-      animation: collector-rise 0.55s 0.32s var(--glide) backwards;
-    }
-    .dealing .actions {
-      animation-delay: 450ms;
+    @media (min-width: 901px) {
+      .awaiting .stage {
+        visibility: hidden;
+      }
     }
     .dealing .sun {
       animation: collector-pop 0.74s 0.16s var(--spring) backwards;
@@ -1137,6 +1157,11 @@
   }
   .mask.stationary .marquee {
     animation: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .stage:has(.fan :is(:hover, :focus-visible)) .label b {
+      animation: collector-ticket 180ms var(--glide);
+    }
   }
   .label b {
     font-size: clamp(16px, 2vw, 28px);
@@ -1268,14 +1293,14 @@
     transform: translateX(-50%);
   }
 }
-@keyframes collector-slam {
+@keyframes collector-ticket {
   from {
-    opacity: 0;
-    translate: -65px 18px;
-    scale: 1.12;
+    transform: translateY(3px);
+    opacity: 0.6;
   }
-  62% {
-    scale: 0.985;
+  to {
+    transform: translateY(0);
+    opacity: 1;
   }
 }
 @keyframes collector-rise {

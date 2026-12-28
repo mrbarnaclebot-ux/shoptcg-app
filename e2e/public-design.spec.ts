@@ -46,6 +46,20 @@ for (const width of [390, 1440]) {
           expect(
             await visitor.evaluate(() => document.documentElement.scrollWidth),
           ).toBeLessThanOrEqual(width);
+          if (path === "/join") {
+            const password = visitor.getByRole("link", {
+              name: "Use a password",
+            });
+            const code = visitor.getByRole("button", {
+              name: "Email me a code",
+            });
+            await password.hover();
+            const box = await code.boundingBox();
+            const alternate = await password.boundingBox();
+            expect(alternate!.y - box!.y - box!.height).toBeGreaterThanOrEqual(
+              12,
+            );
+          }
           if (path === "/") {
             // The store shelf streams after the hero. Check its final layout, too.
             const shelfCard = visitor.locator(".shelf-card").first();
@@ -80,9 +94,24 @@ for (const width of [390, 1440]) {
               await visitor.screenshot({
                 path: ".data/jhero-" + width + ".jpg",
               });
-            await visitor.locator(".front").click();
-            await expect(visitor.getByRole("dialog")).toBeVisible();
-            await visitor.keyboard.press("Escape");
+            for (const name of [
+              "Blastoise ex #200",
+              "Umbreon VMAX #215",
+              "Charizard ex #199",
+            ]) {
+              const trigger = visitor.getByRole("button", {
+                name: "Preview " + name,
+              });
+              await trigger.focus();
+              await expect(visitor.locator(".stage .label b")).toHaveText(name);
+              await trigger.click();
+              await expect(visitor.getByRole("dialog")).toContainText(name);
+              await visitor.keyboard.press("Escape");
+              await expect(trigger).toBeFocused();
+              await trigger.press("Enter");
+              await expect(visitor.getByRole("dialog")).toContainText(name);
+              await visitor.keyboard.press("Escape");
+            }
           }
         }
         const item = visitor.locator("[data-tile] a").first();

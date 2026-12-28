@@ -1,4 +1,4 @@
-import { LoadingArt } from "./loading-art";
+import { LoadingArt, LoadingDetails } from "./loading-art";
 
 /**
  * The item page's shape while it reads, in the store grid's loading art box,
@@ -21,10 +21,7 @@ export default function Loading() {
         <LoadingArt />
       </div>
       <div aria-hidden className="mt-6 flex flex-col gap-4 lg:mt-3">
-        <span className="h-10 w-3/4 bg-surface md:h-12" />
-        <span className="h-4 w-1/2 bg-surface" />
-        <span className="h-12 w-28 bg-surface" />
-        <span className="h-12 w-full max-w-sm bg-surface" />
+        <LoadingDetails />
       </div>
     </main>
   );

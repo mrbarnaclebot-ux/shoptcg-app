@@ -214,6 +214,15 @@ export function Tile(props: {
     >
       <TileLink
         id={it.id}
+        details={{
+          name: it.name,
+          meta: metaLine(it),
+          language: it.kind === "other" ? undefined : HTML_LANG[it.language],
+          tag:
+            !soldOut && it.price !== null
+              ? pricePair(it.price, props.currency, props.rate)
+              : null,
+        }}
         href={`/${props.slug}/item/${it.id}`}
         className="group flex flex-col focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand motion-safe:[&_[data-art]]:transition-transform motion-safe:hover:[&_[data-art]]:-translate-y-1 hover:[&_[data-art]]:ring-2 hover:[&_[data-art]]:ring-brand"
       >

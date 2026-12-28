@@ -1,3 +1,5 @@
+import { daysBetween } from "@/lib/format";
+
 export type Point = { date: string; market: number };
 
 /**
@@ -12,25 +14,33 @@ export function scale(points: Point[], w: number, h: number, extra?: number) {
   const pad = (hi - lo || hi || 1) * 0.1;
   const min = lo - pad;
   const max = hi + pad;
-  const last = Math.max(1, points.length - 1);
+  const duration = daysBetween(points[0].date, points.at(-1)!.date);
   return {
     min,
     max,
-    x: (i: number) => (points.length === 1 ? w / 2 : (i / last) * w),
+    x: (i: number) =>
+      duration === 0
+        ? w / 2
+        : (daysBetween(points[0].date, points[i].date) / duration) * w,
     y: (v: number) => h - ((v - min) / (max - min)) * h,
   };
 }
 
-/** "Up 8% in 30 days": whole percent, first point to last. */
-export function trend(points: Point[], days: number) {
+/** Only compare observed quotes. A range button is a lookback limit. */
+export function trend(points: Point[]) {
   if (points.length < 2) return null;
-  const first = points[0].market;
-  const pct = Math.round(((points.at(-1)!.market - first) / first) * 100);
-  if (pct === 0)
-    return { dir: "flat" as const, text: `Flat over ${days} days` };
-  const dir = pct > 0 ? ("up" as const) : ("down" as const);
+  const first = points[0],
+    last = points.at(-1)!;
+  const days = daysBetween(first.date, last.date);
+  if (days <= 0 || first.market <= 0) return null;
+  const pct = Math.round(((last.market - first.market) / first.market) * 100);
+  const interval = days === 1 ? "1 day" : days + " days";
+  const dir = pct > 0 ? "up" : pct < 0 ? "down" : "flat";
   return {
     dir,
-    text: `${pct > 0 ? "Up" : "Down"} ${Math.abs(pct)}% in ${days} days`,
-  };
+    text:
+      pct === 0
+        ? "Flat over " + interval
+        : (pct > 0 ? "Up " : "Down ") + Math.abs(pct) + "% in " + interval,
+  } as const;
 }

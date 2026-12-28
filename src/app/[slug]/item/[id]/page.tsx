@@ -143,7 +143,7 @@ export default async function ItemPage({
     <Art
       it={item}
       eager
-      sizes="(min-width:1024px) 420px, 80vw"
+      sizes="(min-width: 560px) 420px, calc(80vw - 26px)"
       dim={!item.qty}
       morph={`art-${item.id}`}
     />
@@ -427,12 +427,7 @@ async function Chart(props: {
           market: Math.round(p.market * props.pct) / 100,
         }));
   return (
-    <PriceChart
-      points={points}
-      days={props.days}
-      price={props.price}
-      source={props.source}
-    />
+    <PriceChart points={points} price={props.price} source={props.source} />
   );
 }
 
