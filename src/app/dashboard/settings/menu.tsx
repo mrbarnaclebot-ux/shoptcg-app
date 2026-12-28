@@ -2,6 +2,7 @@
 
 import { cn } from "cn";
 import {
+  BadgePercent,
   BookOpen,
   CalendarClock,
   CircleUserRound,
@@ -33,6 +34,12 @@ type Row = {
 
 // Settings: forms that change how the store works. Each saves on its own.
 const SETTINGS: Row[] = [
+  {
+    href: `${HOME}/promotions`,
+    label: "Promotions",
+    icon: BadgePercent,
+    hint: "Start, pause or end a storewide sale",
+  },
   {
     href: `${HOME}/store`,
     label: "Store profile",

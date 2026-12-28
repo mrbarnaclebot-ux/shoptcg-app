@@ -1,3 +1,4 @@
+import { workspaceRail, workspaceTab } from "@/components/workspace-rail";
 import type { Profile } from "@/lib/collector-profile";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -24,7 +25,7 @@ import type { access } from "@/lib/access";
 export const sections = {
   bids: { label: "My bids", icon: Gavel },
   watchlist: { label: "Watchlist", icon: Heart },
-  orders: { label: "Orders", icon: Package },
+  orders: { label: "Purchases", icon: Package },
   settings: { label: "Settings", icon: Settings2 },
 };
 export type Tab = keyof typeof sections | "apply";
@@ -178,95 +179,70 @@ export function AccountShell({
   return (
     <>
       <WorkspaceHeader vendor={!!grant?.vendor} admin={admin} setup={!shop} />
-      <main className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-8 [overflow-wrap:anywhere]">
-        <div className="flex flex-wrap items-center gap-3 py-4 sm:gap-5 sm:py-7">
-          <Link
-            href="/account?tab=settings"
-            className="grid size-12 shrink-0 place-content-center overflow-hidden rounded-full border border-brand/25 bg-brand/10 text-lg font-bold text-brand-text sm:size-16 sm:text-xl"
-          >
-            <span className="sr-only">Edit collector profile </span>
-            {profile?.photo ? (
-              <Image
-                unoptimized
-                alt=""
-                width={64}
-                height={64}
-                src={profile.photo}
-                className="size-full object-cover"
-              />
-            ) : profile ? (
-              <span>
-                {profile.displayName
-                  .split(" ")
-                  .slice(0, 2)
-                  .map((w) => Array.from(w)[0])
-                  .join("")
-                  .toUpperCase()}
-              </span>
-            ) : (
-              <CircleUserRound aria-hidden size={34} strokeWidth={1.5} />
-            )}
-          </Link>
-          <div className="min-w-0 flex-1">
-            <h1 className="font-display text-[clamp(2rem,8vw,2.5rem)] leading-none font-black sm:text-5xl">
-              My account
-            </h1>
-            {profile && (
-              <p className="mt-1.5 text-sm font-semibold">
-                <bdi>{profile.displayName}</bdi>{" "}
-                <span className="text-brand-text">@{profile.username}</span>
-              </p>
-            )}
-            <p className="mt-1 text-sm text-muted-foreground">{email}</p>
-          </div>
-        </div>
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8">
-          <div
-            className={!shop && tab === "apply" ? "hidden lg:block" : "min-w-0"}
-          >
-            {shop && (
-              <details
-                className="lg:hidden rounded-xl border border-border bg-surface"
-                open={tab === "apply"}
-              >
-                <summary className="cursor-pointer px-3 py-3 font-semibold">
-                  {shop.name} · Store tools
-                  {shop.waiting > 0 && " (" + shop.waiting + " waiting)"}
-                </summary>
-                <SellerMenu
-                  shop={shop}
-                  grant={grant}
-                  tab={tab}
-                  pending={pending}
-                />
-              </details>
-            )}
-            <div className={shop ? "hidden lg:block" : undefined}>
-              <SellerMenu
-                shop={shop}
-                grant={grant}
-                tab={tab}
-                pending={pending}
-              />
-            </div>
-          </div>
-          <div className="grid min-w-0 gap-5">
-            <nav
-              aria-label="Collector"
-              className="grid grid-cols-4 gap-1 rounded-[14px] border border-white/10 bg-surface p-1.5"
+      <div className="flex flex-1 flex-col lg:flex-row">
+        <nav aria-label="Collector" className={workspaceRail} data-tab-bar>
+          {Object.entries(sections).map(([key, { label, icon: Icon }]) => (
+            <Link
+              key={key}
+              href={"/account?tab=" + key}
+              className={workspaceTab}
+              aria-current={
+                key === tab || (key === "settings" && tab === "apply")
+                  ? "page"
+                  : undefined
+              }
             >
-              {Object.entries(sections).map(([key, { label, icon: Icon }]) => (
-                <Link
-                  key={key}
-                  href={"/account?tab=" + key}
-                  aria-current={key === tab ? "page" : undefined}
-                  className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-[9px] py-2 text-[clamp(0.75rem,3.4vw,0.875rem)] font-semibold text-muted-foreground transition-colors hover:bg-white/5 hover:text-text aria-[current=page]:bg-brand aria-[current=page]:text-bg sm:flex-row sm:gap-2"
-                >
-                  <Icon aria-hidden size={18} />
-                  {key === "orders" && shop ? "Purchases" : label}
-                </Link>
-              ))}
-            </nav>
+              <Icon aria-hidden size={22} />
+              <span className="relative pb-1 after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] group-aria-[current=page]:after:bg-brand xl:after:hidden">
+                {label}
+              </span>
+            </Link>
+          ))}
+        </nav>
+        <main className="min-w-0 flex-1 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:border-l lg:border-border">
+          <div className="mx-auto max-w-5xl px-4 sm:px-8 [overflow-wrap:anywhere]">
+            <div className="flex flex-wrap items-center gap-3 py-4 sm:gap-5 sm:py-7">
+              <Link
+                href="/account?tab=settings"
+                className="grid size-12 shrink-0 place-content-center overflow-hidden rounded-full border border-brand/25 bg-brand/10 text-lg font-bold text-brand-text sm:size-16 sm:text-xl"
+              >
+                <span className="sr-only">Edit collector profile </span>
+                {profile?.photo ? (
+                  <Image
+                    unoptimized
+                    alt=""
+                    width={64}
+                    height={64}
+                    src={profile.photo}
+                    className="size-full object-cover"
+                  />
+                ) : profile ? (
+                  <span>
+                    {profile.displayName
+                      .split(" ")
+                      .slice(0, 2)
+                      .map((w) => Array.from(w)[0])
+                      .join("")
+                      .toUpperCase()}
+                  </span>
+                ) : (
+                  <CircleUserRound aria-hidden size={34} strokeWidth={1.5} />
+                )}
+              </Link>
+              <div className="min-w-0 flex-1">
+                <h1 className="font-display text-[clamp(2rem,8vw,2.5rem)] leading-none font-black sm:text-5xl">
+                  My account
+                </h1>
+                {profile && (
+                  <p className="mt-1.5 text-sm font-semibold">
+                    <bdi>{profile.displayName}</bdi>{" "}
+                    <span className="text-brand-text">@{profile.username}</span>
+                  </p>
+                )}
+                <p className="mt-1 text-sm text-muted-foreground">{email}</p>
+              </div>
+            </div>
+
             <section
               aria-label={
                 tab === "apply" ? "Vendor access" : sections[tab].label
@@ -275,9 +251,19 @@ export function AccountShell({
             >
               {children}
             </section>
+            {(tab === "settings" || tab === "apply") && (
+              <div className="mt-6">
+                <SellerMenu
+                  shop={shop}
+                  grant={grant}
+                  tab={tab}
+                  pending={pending}
+                />
+              </div>
+            )}
           </div>
-        </div>
-      </main>
+        </main>
+      </div>
     </>
   );
 }

@@ -17,7 +17,9 @@ import { getPublicStore } from "@/lib/storefront";
 import { addressHash } from "../address-hash";
 
 export type SendResult =
+  | { paymentChanged: true }
   | { accountChanged: true }
+  | { repriced: true }
   | { ok: true; id: string; code: string }
   | { fieldErrors: { name?: string; email?: string } & CheckoutErrors }
   | { taken: string[] }
@@ -30,6 +32,7 @@ const linesSchema = z
   .array(
     z.object({
       listingId: z.uuid(),
+      expectedCents: z.number().int().nonnegative(),
       qty: z.number().int().min(1).max(99),
     }),
   )
@@ -89,6 +92,11 @@ export async function sendRequest(
       },
     };
   }
+  if (
+    checkout?.value &&
+    (checkout.value.payWith ?? "") !== String(raw.payWith ?? "")
+  )
+    return { paymentChanged: true };
   if (!lines.success) return { empty: true };
   // The owner's preview sends a test request, open or not.
   const isTest = Boolean(store) && (await previewing(slug));
@@ -127,6 +135,7 @@ export async function sendRequest(
     throw new Error("Request not sent");
   }
   if (!r.ok) {
+    if ("repriced" in r) return { repriced: true };
     if ("closed" in r) return { closed: true };
     if ("reservations" in r)
       return { reservations: r.reservations, duplicate: r.duplicate };

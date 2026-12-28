@@ -175,13 +175,26 @@ export function QueueTicket({ t }: { t: TicketView }) {
               isNew && <Stamp>New</Stamp>
             )}
             {age(t.createdAt, now)}
-            {t.onlineOrder && " · Reserved"}
+            {t.onlineOrder &&
+              (t.expiresAt ? (
+                <strong className="tabular-nums">
+                  {" "}
+                  · {over ? "Released" : clock(t.expiresAt, now) + " to pay"}
+                </strong>
+              ) : (
+                " · Reserved"
+              ))}
           </span>
         </div>
         <RequestLines lines={t.lines} />
-        <div className="mt-4 flex flex-col gap-3">
+        <div className="mt-2 flex flex-col gap-3">
           {t.onlineOrder ? (
-            <OrderActions id={t.id} accepted={t.accepted} lines={t.lines} />
+            <OrderActions
+              disabled={over}
+              id={t.id}
+              accepted={t.accepted}
+              lines={t.lines}
+            />
           ) : asking ? (
             <>
               <p className="font-semibold">Decline and release items?</p>

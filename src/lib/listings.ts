@@ -190,6 +190,7 @@ function columns(latest: ReturnType<typeof latestPrices>) {
     removedAt: listing.removedAt,
     inEvent: inOpenEvent,
     inAuction: auctionReserved,
+    fullyHeld: sql<boolean>`${listing.qty}<=coalesce((select sum(${activeHold.qty}) from ${activeHold} where ${activeHold.listingId}=${listing.id}),0)`,
     held: sql<boolean>`exists(select 1 from ${activeHold} where ${activeHold.listingId} = ${listing.id})`,
     createdAt: listing.createdAt,
     // At this listing's condition; nmMarket is the provider's Near Mint price.
@@ -931,4 +932,43 @@ export async function countListings(db: Db, storeId: string) {
     .from(listing)
     .where(eq(listing.storeId, storeId));
   return n;
+}
+
+/** Count all eligible retail listings in Postgres, but only load a handful of names and prices. */
+export async function promotionPreview(db: Db, storeId: string) {
+  const latest = latestPrices(db, storeId);
+  const { name, where } = filterConds(storeId, {
+    forSale: true,
+    inStock: true,
+  });
+  const price = priceSql(conditionMarket(latest.market));
+  const [total, rows] = await Promise.all([
+    countStock(db, storeId, {}),
+    db
+      .select({
+        name,
+        price: sql<number>`${price}`.mapWith(Number),
+        fixed: sql<boolean>`${listing.overridePrice} is not null`,
+        total: sql<number>`count(*) over()`.mapWith(Number),
+      })
+      .from(listing)
+      .innerJoin(store, eq(store.id, listing.storeId))
+      .leftJoin(catalogItem, eq(catalogItem.id, listing.catalogItemId))
+      .leftJoin(latest, eq(latest.catalogItemId, listing.catalogItemId))
+      .where(
+        and(
+          where,
+          sql`${price}>0 and ${listing.qty}>coalesce((select sum(${activeHold.qty}) from ${activeHold} where ${activeHold.listingId}=${listing.id}),0)`,
+        ),
+      )
+      .orderBy(desc(listing.createdAt), listing.id)
+      .limit(4),
+  ]);
+  const count = rows[0]?.total ?? 0;
+  return {
+    count,
+    excluded: Math.max(0, total - count),
+    examples: rows,
+    now: Date.now(),
+  };
 }

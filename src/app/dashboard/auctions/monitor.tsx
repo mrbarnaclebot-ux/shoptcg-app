@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { auctionClock } from "@/lib/bid-money";
 import { useLive } from "@/lib/use-live";
 export function Remaining({ now, end }: { now: number; end: number }) {
   const [elapsed, tick] = useState(0);
@@ -11,7 +12,7 @@ export function Remaining({ now, end }: { now: number; end: number }) {
   const seconds = Math.max(0, Math.ceil((end - now - elapsed) / 1000));
   return (
     <span className="font-semibold tabular-nums">
-      {Math.floor(seconds / 60)}m {seconds % 60}s left
+      {auctionClock(seconds)} left
     </span>
   );
 }

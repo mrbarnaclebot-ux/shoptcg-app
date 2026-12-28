@@ -139,6 +139,7 @@ test("a customer needs an independent seller review before opening a store", asy
   await expect(
     page.getByRole("link", { name: /^(Admin|Dashboard|Inventory)$/ }),
   ).toHaveCount(0);
+  await page.getByLabel("Account menu").click();
   await page.getByRole("link", { name: "Request vendor access" }).click();
   await expect(
     page.getByRole("heading", { name: "Vendor access", exact: true }),
@@ -182,6 +183,7 @@ test("a customer needs an independent seller review before opening a store", asy
   await expect(page.getByText(/Pending review/)).toBeVisible();
   const reviewer = await browser.newPage();
   await collector(reviewer, admin(5));
+  await reviewer.getByLabel("Account menu").click();
   await reviewer.getByRole("link", { name: "Admin", exact: true }).click();
   await expect(
     reviewer.getByRole("heading", { name: "Admin", exact: true }),

@@ -13,6 +13,7 @@ import {
   MISSING_HEADER,
   type Missing,
   publicItemExists,
+  publicAuctionForItem,
   UUID,
 } from "@/lib/storefront";
 import { movedSlug } from "@/lib/stores";
@@ -25,7 +26,7 @@ async function missing(
   slug: string,
   page?: string,
   id = "",
-): Promise<Missing | { moved: string } | null> {
+): Promise<Missing | { moved: string } | { auction: string } | null> {
   if (!slugSchema.safeParse(slug).success) return "store";
   const db = getDb();
   const store = await getPublicStore(db, slug);
@@ -34,8 +35,11 @@ async function missing(
     return moved ? { moved } : "store";
   }
   // Link prefetches land here too, so this stays a single-row lookup.
-  if (page === "item")
-    return (await publicItemExists(db, store.id, id)) ? null : "item";
+  if (page === "item") {
+    if (await publicItemExists(db, store.id, id)) return null;
+    const auction = await publicAuctionForItem(db, store.id, id);
+    return auction ? { auction } : "item";
+  }
   if (page === "claim")
     return UUID.test(id) && (await eventExists(db, store.id, id))
       ? null
@@ -105,6 +109,11 @@ export async function proxy(req: NextRequest) {
     );
   const gone = await missing(req, slug, page, id);
   if (typeof gone === "object" && gone) {
+    if ("auction" in gone)
+      return NextResponse.redirect(
+        new URL("/account/auction/" + gone.auction, req.url),
+        307,
+      );
     const to = req.nextUrl.clone();
     to.pathname = `/${gone.moved}${req.nextUrl.pathname.slice(slug.length + 1)}`;
     return NextResponse.redirect(to, 308);

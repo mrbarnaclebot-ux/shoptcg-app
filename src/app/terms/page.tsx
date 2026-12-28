@@ -3,7 +3,9 @@ import { PublicFooter, PublicHeader } from "@/components/public-chrome";
 import { TERMS_VERSION } from "@/lib/requests";
 
 export const metadata: Metadata = {
-  title: "Terms",
+  title: "Terms and privacy",
+  description:
+    "How orders, storewide sales, auctions, payments and personal data work on TCGmart.",
   alternates: { canonical: "/terms" },
 };
 
@@ -29,12 +31,67 @@ export default function TermsPage() {
           </h1>
           <p className="text-sm">Last updated {updated}.</p>
           <p>
-            tcgmart is a hobby project run for a small group of card vendors, at
-            shows and online. It is provided as is, with no guarantee of uptime
-            or accuracy. Prices shown are guides; the vendor sets the final
-            price.
+            TCGmart helps collectors and independent sellers trade cards. The
+            seller is responsible for the listing, condition, authenticity,
+            price, delivery and resolving purchase issues. Check the seller’s
+            policies and the total cost before ordering. Market values and
+            converted prices are estimates.
           </p>
-          <h2>What we collect</h2>
+          <nav
+            aria-label="Terms sections"
+            className="flex flex-wrap gap-x-5 font-bold underline [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center"
+          >
+            <a href="#orders">Orders</a>
+            <a href="#auctions">Auctions</a>
+            <a href="#privacy">Privacy</a>
+            <a href="#returns">Returns</a>
+            <a href="#contact">Contact</a>
+          </nav>
+          <h2 id="orders">Online orders and payment deadlines</h2>
+          <p>
+            Bank transfers are prepayments. The 24-hour payment window begins
+            when you place your order. Acceptance by the seller does not restart
+            it. Pay promptly and ask the seller to confirm receipt. If the
+            seller has not marked the order paid by the displayed deadline, the
+            reservation expires automatically and the cards return to available
+            stock. TCGmart cannot detect an external payment.
+          </p>
+          <p>
+            If you paid and the order expired, contact the seller with your
+            order code and payment reference before ordering again. Do not send
+            a second payment. The seller must check the transfer and arrange
+            fulfillment or a refund as appropriate.
+          </p>
+          <p>
+            Cash on delivery, cash at pickup and orders with no prepayment
+            selection have no automatic payment deadline. A buyer can cancel a
+            pending order and the seller can release an unpaid order. The
+            deadline shown on an existing order still applies. Table requests,
+            claims and auction handoffs have separate rules.
+          </p>
+          <h2>Storewide sales</h2>
+          <p>
+            One promotion can apply to available retail listings, including
+            fixed prices and newly added stock. We calculate the discount from
+            each current regular price, round each unit to cents and then total
+            the order. A regular price may change with the market. Reserved
+            units, auctions and claim events are excluded. Adding to your cart
+            does not reserve a price. Review any changes before sending.
+            Starting, pausing or ending a sale does not change a submitted
+            quote. Promotional prices cannot be combined with another order
+            discount.
+          </p>
+          <h2 id="returns">Delivery, returns and disputes</h2>
+          <p>
+            Agree on shipping charges, delivery timing, pickup and return
+            arrangements with the seller. If an item is missing, damaged,
+            counterfeit or materially different from its listing, keep your
+            receipt, packaging and photos. Contact the seller promptly to
+            request a solution. Report suspected fraud or unresolved concerns to
+            support. Nothing in these terms limits any consumer rights that
+            apply to you.
+          </p>
+          <h2 id="privacy">Privacy and personal data</h2>
           <ul className="list-disc pl-6">
             <li>
               Vendors: your email address and password, used to sign you in.
@@ -63,7 +120,7 @@ export default function TermsPage() {
               from any promo email.
             </li>
           </ul>
-          <h2>Auctions</h2>
+          <h2 id="auctions">Auctions</h2>
           <p>
             Vendors must upload their own public photos of the front and back of
             the exact item offered, including any damage. Stock images are not
@@ -92,12 +149,14 @@ export default function TermsPage() {
             @username is your public bidder name across auctions. Everyone
             viewing the auction can see it with your new bids. Usernames are
             self-selected and do not verify identity. Your profile photo and
-            display name stay in your account. If you placed bids before setting
-            up your profile, you must confirm that your public username will
-            replace your earlier bidder numbers or auction names. Earlier bids
-            keep their original labels until then, except where bidders have
-            explicitly agreed to display their email prefix temporarily.
-            Deleting your account removes your bidder names.
+            display name are private by default. We suggest your display name at
+            checkout. You can edit it before sending your order to the seller.
+            If you placed bids before setting up your profile, you must confirm
+            that your public username will replace your earlier bidder numbers
+            or auction names. Earlier bids keep their original labels until
+            then, except where bidders have explicitly agreed to display their
+            email prefix temporarily. Deleting your account removes your bidder
+            names.
           </p>
           <p>
             We use a hashed network address to check for related bids for up to
@@ -124,14 +183,13 @@ export default function TermsPage() {
             send a cart, the vendor sees your name, your email, what you asked
             for and, at an online store, how you chose to get it and pay, with
             any phone and delivery address you gave. The items are held for 15
-            minutes at a table. Online orders stay reserved until paid,
-            cancelled or released by the seller. If the request doesn&apos;t end
-            in a sale, your details are deleted after 30 days. Your phone and
-            address are deleted after 30 days either way. To limit how many
-            requests one place can send, we keep a one-way hash of your network
-            address with each request, deleted along with your name and email.
-            Promo emails are separate: they need the optional box, which starts
-            unticked.
+            minutes at a table. Bank transfer orders follow the 24-hour rule
+            above. If the request doesn&apos;t end in a sale, your details are
+            deleted after 30 days. Your phone and address are deleted after 30
+            days either way. To limit how many requests one place can send, we
+            keep a one-way hash of your network address with each request,
+            deleted along with your name and email. Promo emails are separate:
+            they need the optional box, which starts unticked.
           </p>
           <h2 id="claim-events">Claim events</h2>
           <p>
@@ -191,10 +249,20 @@ export default function TermsPage() {
             bank transfer to the account the vendor shows you after you order.
             The vendor books any courier; tcgmart doesn&apos;t ship.
           </p>
-          <h2>Contact</h2>
+          <h2 id="contact">Contact and privacy requests</h2>
           <p>
-            Questions about a purchase or your data go to the vendor you dealt
-            with. They can ask us to delete your details.
+            Contact your seller about payment or delivery. For account issues,
+            abuse reports, access to your personal data, corrections or deletion
+            requests, email{" "}
+            <a
+              href="mailto:mrbarnclebot@gmail.com"
+              className="underline [overflow-wrap:anywhere]"
+            >
+              mrbarnclebot@gmail.com
+            </a>
+            . Include the store name and order code if relevant. Never email
+            passwords, ID photos or full bank details. We may ask you to verify
+            account ownership.
           </p>
         </article>
       </main>

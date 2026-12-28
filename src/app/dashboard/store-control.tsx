@@ -76,7 +76,7 @@ export function StoreControl(props: {
       aria-label="Your store"
       data-state={shown}
       aria-busy={pending}
-      className={`flex flex-col gap-4 px-5 py-4 ${
+      className={`${props.online && open && !asking ? "flex flex-wrap justify-between gap-1 rounded-xl p-3" : "flex flex-col gap-4 px-5 py-4"} ${
         open
           ? "paper bg-surface text-text"
           : "shadow-[inset_0_0_0_1.5px_var(--border-strong)]"
@@ -90,7 +90,7 @@ export function StoreControl(props: {
         <h2
           ref={heading}
           tabIndex={-1}
-          className="font-display text-[2rem] leading-none font-black outline-none"
+          className={`font-display ${props.online ? "text-2xl" : "text-[2rem]"} leading-none font-black outline-none`}
         >
           {COPY[shown].title}
         </h2>

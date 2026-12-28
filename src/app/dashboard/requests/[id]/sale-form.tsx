@@ -49,6 +49,7 @@ import {
 } from "./actions";
 
 export type DraftLine = {
+  promotionPct?: number | null;
   listingId: string;
   name: string;
   meta: string;
@@ -181,6 +182,7 @@ function LineRow(props: {
           </div>
           <Input
             id={priceId}
+            readOnly={!!l.promotionPct}
             ref={price}
             inputMode="decimal"
             autoComplete="off"
@@ -544,7 +546,10 @@ export function SaleForm(props: {
           items back.
         </p>
       )}
-      {over && !r.isTest && (
+      {over && r.onlineOrder && (
+        <p role="status">Payment window expired. Cards released.</p>
+      )}
+      {over && !r.onlineOrder && !r.isTest && (
         <p role="status" className="font-semibold">
           The hold ended, but nothing has sold. You can still confirm if the
           items are here.
@@ -569,6 +574,12 @@ export function SaleForm(props: {
       </div>
       {r.onlineOrder && !over && (
         <div className="grid gap-3">
+          {r.expiresAt && (
+            <p>
+              Mark paid by <LocalTime value={new Date(r.expiresAt)} /> or the
+              cards return to stock.
+            </p>
+          )}
           <OrderActions
             detail
             id={r.id}
@@ -579,8 +590,7 @@ export function SaleForm(props: {
           {r.email && (
             <p className="text-sm">
               Contact and delivery details are cleared on{" "}
-              <LocalTime value={new Date(r.createdAt + 30 * 86400000)} />. The
-              cards stay reserved.
+              <LocalTime value={new Date(r.createdAt + 30 * 86400000)} />.
             </p>
           )}
           {r.email ? (
@@ -676,13 +686,17 @@ export function SaleForm(props: {
             </button>
           ))}
       </Ticket>
-      <Segmented
-        label="Discount"
-        name="discount"
-        value={discountKind}
-        options={DISCOUNTS}
-        onChange={setKind}
-      />
+      {lines.some((l) => l.promotionPct) ? (
+        <p>Storewide sale applied. Discounts cannot be combined.</p>
+      ) : (
+        <Segmented
+          label="Discount"
+          name="discount"
+          value={discountKind}
+          options={DISCOUNTS}
+          onChange={setKind}
+        />
+      )}
       {discountKind !== "none" && (
         <div className="flex w-36 flex-col gap-2">
           <Label htmlFor="discount-value">
@@ -772,7 +786,10 @@ export function SaleForm(props: {
                 Saved on this phone. It sends when you&apos;re back online.
               </p>
             ))}
-          <TicketButton disabled={!ready || pending} onClick={confirm}>
+          <TicketButton
+            disabled={!ready || pending || (r.onlineOrder && over)}
+            onClick={confirm}
+          >
             {saved && !saved.refused
               ? "Waiting to send"
               : pending
@@ -784,7 +801,7 @@ export function SaleForm(props: {
           </p>
         </div>
       )}
-      {(!r.onlineOrder || over) && <DeclineRequest id={r.id} />}
+      {!r.onlineOrder && <DeclineRequest id={r.id} />}
     </>
   );
 }

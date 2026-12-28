@@ -1,5 +1,6 @@
 "use client";
 
+import { salePrice } from "@/lib/vendor-price";
 import { useEffect, useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
 import { Gavel } from "lucide-react";
@@ -30,6 +31,7 @@ export function StockRow(props: {
   row: Row;
   canAuction: boolean;
   price: number | null;
+  discount: number | null;
   /** Just added from the catalog; its market price is on the way. */
   awaiting: boolean;
   today: string;
@@ -65,7 +67,18 @@ export function StockRow(props: {
         </div>
         <div className="grid min-w-0 flex-1 grid-cols-[44px_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-3 pr-4 pl-2 lg:grid-cols-[44px_minmax(0,1fr)_3rem_minmax(12.5rem,max-content)_9rem_10rem] lg:items-center lg:gap-x-5">
           {off ? <TapeHatch label={off}>{thumb}</TapeHatch> : thumb}
-          <Name row={row} price={price} />
+          <div className="min-w-0">
+            <Name row={row} price={price} />
+            {props.discount &&
+              price &&
+              !off &&
+              !row.inEvent &&
+              !row.fullyHeld && (
+                <p className="text-sm font-bold text-brand-text">
+                  Sale · USD {salePrice(price, props.discount)!.toFixed(2)}
+                </p>
+              )}
+          </div>
           <span className="font-display hidden text-[0.95rem] font-extrabold tracking-[0.06em] text-muted-foreground lg:block">
             {LANGUAGE_LABEL[row.language]}
           </span>

@@ -1,3 +1,4 @@
+import { expireTransfers } from "./db";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import {
@@ -115,6 +116,7 @@ test("online checkout rechecks the account after sign-out", async ({
   await fillForm(buyer);
   const account = await buyer.context().newPage();
   await account.goto("/account");
+  await account.getByLabel("Account menu").click();
   await account.getByRole("button", { name: "Sign out" }).click();
   await expect(account.getByRole("button", { name: "Sign out" })).toHaveCount(
     0,
@@ -170,6 +172,7 @@ test("an online buyer picks delivery and bank transfer, then sees where to pay",
   await expect(buyer.getByText("Choose how you'll pay.")).toBeVisible();
   await buyer.getByText("Delivery", { exact: true }).click();
   await buyer.getByText("Bank transfer", { exact: true }).click();
+  await expect(buyer.getByText(/Pay within 24 hours/)).toBeVisible();
   await buyer.getByRole("button", { name: "Send to seller" }).click();
   await expect(buyer.locator("#phone-error")).toBeVisible();
   await expect(buyer.locator("#address-error")).toBeVisible();
@@ -178,6 +181,8 @@ test("an online buyer picks delivery and bank transfer, then sees where to pay",
   await buyer.getByRole("button", { name: "Send to seller" }).click();
   await sent(buyer);
   const code = (await buyer.getByTestId("request-code").textContent())!;
+  await expect(buyer.getByText("24-hour payment deadline")).toBeVisible();
+  await expect(buyer.getByTestId("hold-clock")).toBeVisible();
   await expect(buyer.getByText("Delivery · Bank transfer")).toBeVisible();
   await expect(buyer.getByTestId("bank-details")).toHaveText(BANK);
   await expect(buyer.getByText(`Use ${code} as the reference.`)).toBeVisible();
@@ -261,3 +266,56 @@ test("a pickup and cash buyer sees no bank details, and a table store asks nothi
   await expect(walkIn.getByText("Pickup only")).toHaveCount(0);
   await expect(walkIn.getByText("How will you pay?")).toHaveCount(0);
 });
+for (const width of [390, 1440])
+  test(
+    "unpaid transfer expires and releases the listing at " + width,
+    async ({ page, browser }) => {
+      test.setTimeout(80000);
+      const slug = await openVendor(page);
+      await saveSettings(page, { mode: "Online store" });
+      await page
+        .getByRole("group", { name: "Online orders" })
+        .getByLabel(/^Bank transfer/)
+        .check();
+      await page.getByLabel("Bank details").fill(BANK);
+      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+      const viewport = { width, height: width === 390 ? 844 : 900 };
+      await page.setViewportSize(viewport);
+      const buyer = await browser.newPage({ viewport });
+      await collector(buyer, buyerEmail());
+      await buyer.goto("/" + slug);
+      await add(buyer, "Mew ex");
+      await reviewList(buyer);
+      await expect(buyer.getByText(/Pay within 24 hours/)).toBeVisible();
+      await fillForm(buyer);
+      await buyer.getByRole("button", { name: "Send to seller" }).click();
+      await sent(buyer);
+      await expect(buyer.getByText("24-hour payment deadline")).toBeVisible();
+      if (process.env.ACCOUNT_SHOTS)
+        await buyer.screenshot({ path: ".data/deadline-" + width + ".png" });
+      await page.goto("/dashboard");
+      await page.getByRole("button", { name: "Accept order" }).click();
+      await expect(
+        page.getByRole("button", { name: "Accept order" }),
+      ).toHaveCount(0);
+      await expect
+        .poll(() => expireTransfers(slug), { intervals: [500] })
+        .toBe(1);
+      await buyer.reload();
+      await expect(
+        buyer.getByText(/24-hour payment window ended/),
+      ).toBeVisible();
+      await page.reload();
+      await expect(
+        page.getByRole("region", { name: "Recent orders" }),
+      ).toContainText(/expired/i);
+      await expect(page.getByRole("link", { name: "Mark paid" })).toHaveCount(
+        0,
+      );
+      await buyer.goto("/" + slug);
+      await expect(
+        buyer.getByRole("button", { name: "Add Mew ex to your cart" }),
+      ).toBeEnabled();
+    },
+  );

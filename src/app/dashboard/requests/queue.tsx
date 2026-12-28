@@ -92,7 +92,7 @@ export async function RequestQueue({
                 className="inline-flex min-h-11 items-center gap-1 px-2 underline"
                 href="#recent"
               >
-                Recent orders
+                History
               </Link>
             </nav>
           )}

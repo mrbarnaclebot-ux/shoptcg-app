@@ -36,6 +36,7 @@ export type ReviewItem = {
   kind: "raw" | "graded" | "sealed" | "other";
   imageUrl: string | null;
   price: number | null;
+  originalPrice?: number | null;
   available: number;
 };
 
@@ -121,6 +122,7 @@ function CartSkeleton({ rows }: { rows: number }) {
 export function CartReview(props: {
   gate: PurchaseGate;
   accountEmail?: string;
+  suggestedName?: string;
   store: ReviewStore;
   items: ReviewItem[];
   loaded: string[];
@@ -196,11 +198,29 @@ export function CartReview(props: {
       const data = new FormData(form);
       data.set(
         "lines",
-        JSON.stringify(sendable.map((r) => ({ listingId: r.id, qty: r.qty }))),
+        JSON.stringify(
+          sendable.map((r) => ({
+            listingId: r.id,
+            qty: r.qty,
+            expectedCents: Math.round(r.price! * 100),
+          })),
+        ),
       );
       const res = await sendRequest(store.slug, data).catch(() => null);
       if (!res)
         return setBanner("Couldn't send. Check your connection and try again.");
+      if ("paymentChanged" in res) {
+        setBanner(
+          "The store changed its payment options. Review the payment method and try again.",
+        );
+        router.refresh();
+        return;
+      }
+      if ("repriced" in res) {
+        setBanner("Prices changed. Review your updated total and send again.");
+        router.refresh();
+        return;
+      }
       if ("accountChanged" in res) {
         setBanner("Your sign-in changed. Review your account before sending.");
         router.refresh();
@@ -299,6 +319,11 @@ export function CartReview(props: {
                 <X aria-hidden className="size-5" />
               </button>
               <span className="num font-semibold">
+                {!r.gone && r.originalPrice && (
+                  <s className="mr-2 text-sm">
+                    {usdTag(r.originalPrice * r.qty)}
+                  </s>
+                )}
                 {usdTag(r.gone ? 0 : r.price! * r.qty)}
               </span>
             </div>
@@ -351,7 +376,7 @@ export function CartReview(props: {
         <PurchasePrompt gate={props.gate} next={"/" + store.slug + "/cart"} />
       ) : (
         <form
-          key={props.accountEmail}
+          key={props.accountEmail + ":" + store.pays.join(",")}
           ref={form}
           noValidate
           className="flex flex-col gap-4"
@@ -379,7 +404,7 @@ export function CartReview(props: {
               name="name"
               autoComplete="name"
               maxLength={80}
-              defaultValue={saved.name}
+              defaultValue={props.suggestedName ?? saved.name}
               aria-invalid={errors.name ? true : undefined}
               aria-describedby="name-help name-error"
             />
@@ -449,7 +474,9 @@ export function CartReview(props: {
                 ? "Send without it"
                 : "Send to seller"}
           </TicketButton>
-          <p className="text-sm text-muted-foreground">{copy.holdNote}</p>
+          {store.mode === "table" && (
+            <p className="text-sm text-muted-foreground">{copy.holdNote}</p>
+          )}
         </form>
       )}
     </div>

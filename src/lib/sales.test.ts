@@ -118,6 +118,77 @@ function suite(name: string, open: () => Promise<Db>) {
       db = await open();
     });
 
+    test("transfer holds expire 24 hours from checkout even when accepted, with no late payment or double restock", async () => {
+      const s = await shop(db, 1);
+      await db
+        .update(store)
+        .set({ sellingMode: "online" })
+        .where(eq(store.id, s.storeId));
+      const transfer = {
+        holdMs: null,
+        checkout: {
+          payWith: "transfer" as const,
+          fulfil: null,
+          buyerPhone: null,
+          deliveryAddress: null,
+        },
+      };
+      const id = await ask(db, s, transfer);
+      const [r] = await db.select().from(request).where(eq(request.id, id));
+      expect(+r.expiresAt! - +r.createdAt).toBe(86400000);
+      expect(await acceptOrder(db, s.storeId, id)).toBe(true);
+      const [accepted] = await db
+        .select()
+        .from(request)
+        .where(eq(request.id, id));
+      expect(accepted.expiresAt).toEqual(r.expiresAt);
+      await lapse(db, id);
+      expect((await heldByListing(db, s.storeId)).size).toBe(0);
+      expect(await confirmSale(db, s.storeId, input(s, id))).toEqual({
+        gone: true,
+      });
+      expect(await unclaimOrder(db, s.storeId, id)).toBe(false);
+      expect(await qtyOf(db, s.listingId)).toBe(1);
+      const id2 = await ask(db, s, transfer);
+      await lapse(db, id2);
+      expect(await acceptOrder(db, s.storeId, id2)).toBe(false);
+      const cash = await ask(db, s, {
+        ...transfer,
+        checkout: { ...transfer.checkout, payWith: "cash" },
+      });
+      expect((await storeQueue(db, s.storeId, "UTC")).pending[0]).toMatchObject(
+        { id: cash, expiresAt: null },
+      );
+    });
+    test("sale quotes survive ending a promotion and reject stacked discounts", async () => {
+      const s = await shop(db, 1, "48.10");
+      await db
+        .update(store)
+        .set({
+          sellingMode: "online",
+          promotionPct: 15,
+          promotionEnds: sql`now()+interval '1 hour'`,
+        })
+        .where(eq(store.id, s.storeId));
+      const id = await ask(db, s, { holdMs: null });
+      await db
+        .update(store)
+        .set({ promotionPaused: true })
+        .where(eq(store.id, s.storeId));
+      const order = input(s, id, {
+        lines: [{ listingId: s.listingId, qty: 1, unitPrice: "40.89" }],
+      });
+      expect(
+        await confirmSale(db, s.storeId, {
+          ...order,
+          discount: { kind: "percent", value: "5" },
+        }),
+      ).toEqual({ invalid: true });
+      expect(await confirmSale(db, s.storeId, order)).toMatchObject({
+        ok: true,
+        total: "40.89",
+      });
+    });
     test("online reservations outlast a day and a mode change, unclaimed restores availability exactly once", async () => {
       const s = await shop(db, 2);
       const other = await shop(db);

@@ -42,6 +42,15 @@ export function PublicFooter({ className }: { className?: string }) {
       <Link href="/terms" className={quiet}>
         Terms
       </Link>
+      <Link href="/terms#privacy" className={quiet}>
+        Privacy
+      </Link>
+      <Link href="/terms#returns" className={quiet}>
+        Returns
+      </Link>
+      <Link href="/terms#contact" className={quiet}>
+        Support
+      </Link>
       <p className="self-center md:ml-auto">
         Not affiliated with Nintendo, Creatures, GAME FREAK or The Pokemon
         Company.

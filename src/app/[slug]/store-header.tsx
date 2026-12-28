@@ -73,7 +73,6 @@ export function StoreHeader(props: {
             className="absolute inset-x-0 bottom-0 h-2/5 bg-linear-to-t from-bg to-transparent"
           />
           <div className="absolute top-3 right-3 flex flex-wrap justify-end gap-2 md:top-4 md:right-4">
-            {props.visitors}
             <OpenSign store={store} />
           </div>
         </div>
@@ -125,17 +124,16 @@ function StoreTitle(props: {
       <p className="col-span-full flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm leading-snug text-muted-foreground">
         {/* With a banner the sign hangs on it; without one it leads this line. */}
         {!banner && <OpenSign store={store} className="mr-1" />}
-        {!banner && props.visitors}
+        {props.visitors}
         {store.verified && <VerifiedStore />}
         {props.items !== undefined && (
           <span>
             <span className="num font-semibold text-text">{props.items}</span>{" "}
-            {props.items === 1 ? "item" : "items"}
+            retail {props.items === 1 ? "item" : "items"}
           </span>
         )}
         {!!props.fresh && (
           <>
-            <span aria-hidden>·</span>
             <Link
               href={`/${store.slug}?sort=new`}
               scroll={false}
@@ -147,14 +145,14 @@ function StoreTitle(props: {
         )}
         {props.updatedOn && (
           <>
-            <span aria-hidden>·</span>
-            <span>Prices updated {shortDate(props.updatedOn)}</span>
+            <span className="basis-full sm:basis-auto">
+              Prices updated {shortDate(props.updatedOn)}
+            </span>
           </>
         )}
         {/* The converted prices are ≈: say at which rate. */}
         {props.items !== undefined && store.secondCurrency && store.fxRate && (
           <>
-            <span aria-hidden>·</span>
             <span>
               <span className="num">
                 {store.secondCurrency} {store.fxRate.toLocaleString("en-US")}
