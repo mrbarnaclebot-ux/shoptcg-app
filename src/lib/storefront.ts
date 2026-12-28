@@ -269,9 +269,8 @@ export async function publicAuctionForItem(
         isNull(store.suspendedAt),
         eq(sellerAccess.vendor, true),
         eq(sellerAccess.auctioneer, true),
+        // Match auctionReserved through winner pickup and any runner-up offer.
         isNull(auction.released),
-        isNull(auction.result),
-        sql`${auction.ends}>now()`,
       ),
     )
     .limit(1);

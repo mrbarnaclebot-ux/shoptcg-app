@@ -65,7 +65,7 @@ async function createAuction(page: Page) {
   expect(new URL(oldLink.headers().location, page.url()).pathname).toBe(
     new URL(page.url()).pathname,
   );
-  return storeSlug;
+  return { storeSlug, itemPath: "/" + storeSlug + "/item/" + id };
 }
 test("a returning bidder reviews earlier bids before linking their username", async ({
   page,
@@ -133,7 +133,7 @@ test("local currency, signed-in watch, confirmation and public bidder names", as
   browser,
 }) => {
   test.setTimeout(process.env.AUCTION_LOAD ? 180000 : 90000);
-  const storeSlug = await createAuction(page);
+  const { storeSlug, itemPath } = await createAuction(page);
   const buyerContext = await browser.newContext({
     viewport: { width: 390, height: 844 },
   });
@@ -347,6 +347,12 @@ test("local currency, signed-in watch, confirmation and public bidder names", as
     await expect(
       buyer.getByRole("button", { name: "Accept offer" }),
     ).toBeVisible();
+    // The retail URL still leads to the room while the card is reserved.
+    const pending = await request.get(itemPath, { maxRedirects: 0 });
+    expect(pending.status()).toBe(307);
+    expect(new URL(pending.headers().location, page.url()).pathname).toBe(
+      auctionPath,
+    );
     await buyer.getByRole("button", { name: "Accept offer" }).click();
     await buyer.getByRole("button", { name: "Confirm acceptance" }).click();
     await expect(buyer.getByText("You won", { exact: true })).toBeVisible();
@@ -356,6 +362,8 @@ test("local currency, signed-in watch, confirmation and public bidder names", as
       .getByRole("button", { name: "Confirm mark handed over" })
       .click();
     await expect(buyer.getByText(/Handed over/)).toBeVisible();
+    const released = await request.get(itemPath, { maxRedirects: 0 });
+    expect(released.status()).toBe(200);
   }
   await rival.close();
   await buyerContext.close();
