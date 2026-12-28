@@ -1,8 +1,9 @@
-import { ne } from "drizzle-orm";
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { getDb } from "@/db";
-import { store } from "@/db/schema";
+import { listing, store } from "@/db/schema";
+import { canSellFixed, inOpenEvent } from "@/lib/listings";
 import { appUrl } from "@/lib/deployed";
 import { storeState } from "@/lib/store-state";
 
@@ -14,10 +15,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .select({ slug: store.slug })
     .from(store)
     .where(ne(storeState, "off"));
+  const stock = await getDb()
+    .select({ slug: store.slug, id: listing.id })
+    .from(listing)
+    .innerJoin(store, eq(store.id, listing.storeId))
+    .where(
+      and(
+        ne(storeState, "off"),
+        eq(listing.active, true),
+        isNull(listing.removedAt),
+        canSellFixed,
+        sql`not ${inOpenEvent}`,
+      ),
+    )
+    .orderBy(store.slug, listing.id)
+    .limit(Math.max(0, 50000 - stores.length - 3));
   return [
     { url: new URL("/", base).href },
     { url: new URL("/help", base).href },
     { url: new URL("/terms", base).href },
+    ...stock.map((s) => ({
+      url: new URL(`/${s.slug}/item/${s.id}`, base).href,
+    })),
     ...stores.map((s) => ({ url: new URL(`/${s.slug}`, base).href })),
   ];
 }

@@ -60,6 +60,22 @@ for (const width of [390, 1440])
       await collector(buyer, buyerEmail());
       await buyer.goto("/" + slug);
       await expect(buyer.getByText(/15% off available/)).toBeVisible();
+      const productLink = await buyer
+        .locator("[data-tile] a")
+        .filter({ hasText: "Mew ex" })
+        .first()
+        .getAttribute("href");
+      const offer = async () => {
+        const response = await buyer.request.get(productLink!);
+        const match = (await response.text()).match(
+          /<script type="application\/ld\+json">([^<]+)<\/script>/,
+        );
+        return JSON.parse(match![1]).offers;
+      };
+      expect(await offer()).toMatchObject({
+        price: "40.89",
+        priceCurrency: "USD",
+      });
       await add(buyer, "Mew ex");
       await reviewList(buyer);
       await expect(
@@ -70,6 +86,7 @@ for (const width of [390, 1440])
       await expect(
         page.getByRole("button", { name: "Resume sale" }),
       ).toBeVisible();
+      expect(await offer()).toMatchObject({ price: "48.10" });
       await buyer.getByRole("button", { name: "Send to seller" }).click();
       await expect(buyer.getByText(/Prices changed/)).toBeVisible();
       await expect(
@@ -96,6 +113,7 @@ for (const width of [390, 1440])
         page.getByRole("button", { name: "Accept order" }),
       ).toBeVisible();
       await capture("new-order");
+      expect(await offer()).toBeUndefined();
       await page.getByRole("link", { name: "Mark paid" }).first().click();
       await expect(page.getByText(/Storewide sale applied/)).toBeVisible();
       await expect(

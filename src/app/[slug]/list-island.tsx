@@ -1,5 +1,6 @@
 "use client";
 
+import { restoreCardFocus } from "./item/loading-art";
 import { ArrowLeft, Check, Copy, Plus, Share } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -227,6 +228,7 @@ export function RememberStore(props: { slug: string; href: string }) {
     try {
       sessionStorage.setItem(backKey(props.slug), props.href);
     } catch {}
+    return restoreCardFocus();
   }, [props.slug, props.href]);
   return null;
 }
@@ -262,7 +264,7 @@ export function BackToStore({ slug }: { slug: string }) {
           router.back();
         }
       }}
-      className="flex min-h-11 items-center gap-2 self-start font-semibold lg:col-span-2"
+      className="shop-action shop-back flex min-h-11 items-center gap-2 self-start font-semibold lg:col-span-2"
     >
       <ArrowLeft aria-hidden className="size-5" />
       Back to store
@@ -281,11 +283,11 @@ const copyText = (text: string) =>
     );
 
 const linkButton =
-  "inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold underline decoration-brand decoration-[1.5px] underline-offset-[5px]";
+  "shop-action inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold underline decoration-brand decoration-[1.5px] underline-offset-[5px]";
 
 /** The phone's share sheet, or a copied link where there is none. */
 export function ShareItem(props: { title: string }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<boolean | null>(null);
   const share = async () => {
     const url = location.href.split("?")[0];
     if (navigator.share)
@@ -295,7 +297,13 @@ export function ShareItem(props: { title: string }) {
   return (
     <button type="button" onClick={share} className={linkButton}>
       <Share aria-hidden className="size-4" />
-      <span aria-live="polite">{copied ? "Link copied" : "Share"}</span>
+      <span aria-live="polite">
+        {copied
+          ? "Link copied"
+          : copied === false
+            ? "Couldn’t copy link"
+            : "Share"}
+      </span>
     </button>
   );
 }

@@ -202,3 +202,17 @@ export async function expireTransfers(slug: string) {
     await sql.end();
   }
 }
+
+/** Make the single seeded art-backed Charizard a non-English printing. */
+export async function foreignPrinting(slug: string, language: "ja" | "zh") {
+  const sql = localDb();
+  try {
+    await sql`update store set second_currency='LKR', fx_rate=300 where slug=${slug}`;
+    const rows =
+      await sql`update listing set language=${language} where store_id=(select id from store where slug=${slug}) and override_price=265.50 returning id`;
+    if (rows.length !== 1) throw Error("Missing test printing");
+    return String(rows[0].id);
+  } finally {
+    await sql.end();
+  }
+}

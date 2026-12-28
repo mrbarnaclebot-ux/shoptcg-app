@@ -8,6 +8,7 @@ import { destination } from "@/lib/access";
 import { CodeForm } from "./code-form";
 export const metadata = {
   title: "Join or sign in",
+  robots: { index: false },
   alternates: { canonical: "/join" },
 };
 export default function Join(props: PageProps<"/join">) {

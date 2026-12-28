@@ -226,8 +226,9 @@ export function CollectorLanding({
               d="M20 0C22 16 24 18 40 20 24 22 22 24 20 40 18 24 16 22 0 20 16 18 18 16 20 0Z"
             />
           </symbol>
-          <symbol id="hammer" viewBox="0 0 24 24">
-            <path d="m2 22 12-12M8 6l5-5 10 10-5 5zM10 8l5-5m1 11 5-5M14 22h8" />
+          <symbol id="inspect" viewBox="0 0 24 24">
+            <circle cx="10" cy="10" r="7" />
+            <path d="M15 15l6 6M7 10h6M10 7v6" />
           </symbol>
           <symbol id="store" viewBox="0 0 24 24">
             <path d="M3 10v11h18V10M5 3h14l3 5a3.3 3.3 0 0 1-6.6 0 3.4 3.4 0 0 1-6.8 0A3.3 3.3 0 0 1 2 8Zm4 18v-6h6v6" />
@@ -370,6 +371,7 @@ export function CollectorLanding({
                     height={504}
                     sizes="(max-width: 600px) 43vw, (max-width: 900px) 240px, 330px"
                     quality={70}
+                    loading="eager"
                   />
                 </button>
                 <span aria-hidden="true" className="sleeve back left">
@@ -389,6 +391,7 @@ export function CollectorLanding({
                     height={504}
                     sizes="(max-width: 600px) 43vw, (max-width: 900px) 240px, 330px"
                     quality={70}
+                    loading="eager"
                   />
                 </button>
                 <span aria-hidden="true" className="sleeve back end">
@@ -435,7 +438,7 @@ export function CollectorLanding({
               >
                 <span>
                   <svg>
-                    <use href="#hammer" />
+                    <use href="#inspect" />
                   </svg>
                 </span>
                 <span>

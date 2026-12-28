@@ -176,7 +176,7 @@ export function Room({
         <div className="flex flex-wrap items-center justify-between gap-x-2">
           <Link
             href={"/" + lot.slug}
-            className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold hover:underline"
+            className="shop-action inline-flex min-h-11 items-center gap-1 text-sm font-semibold hover:underline"
           >
             {lot.name}{" "}
             <BadgeCheck aria-hidden size={17} className="text-green-400" />
@@ -203,6 +203,7 @@ export function Room({
         <ConditionGallery
           id={lot.id}
           title={lot.title}
+          details={lot.description}
           front={lot.image}
           back={lot.backImage}
         />

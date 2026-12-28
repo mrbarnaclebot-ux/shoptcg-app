@@ -49,10 +49,14 @@ function toggle<T>(list: T[] = [], v: T) {
 
 export function Controls(props: { slug: string; f: PublicFilter }) {
   const { slug } = props;
+  const selected =
+    Number(Boolean(props.f.type)) +
+    (props.f.langs?.length ?? 0) +
+    Number(Boolean(props.f.q));
   // A new filter or search starts again at the first page.
   const f = { ...props.f, page: undefined };
   return (
-    <div className="sticky top-0 z-10 -mx-4 border-b border-border bg-surface px-4 pt-3 pb-2.5 md:-mx-6 md:px-6 lg:mx-0 lg:flex lg:items-center lg:gap-4 lg:px-4">
+    <div className="store-toolbar sticky top-0 z-10 -mx-4 border-b border-border bg-surface px-4 pt-3 pb-2.5 md:-mx-6 md:px-6 lg:mx-0 lg:flex lg:items-center lg:gap-4 lg:px-4">
       {/* A plain GET form until hydrated, then a client navigation. */}
       <Form
         action={`/${slug}`}
@@ -88,7 +92,10 @@ export function Controls(props: { slug: string; f: PublicFilter }) {
         {TYPES.map(([type, label]) => (
           <Chip
             key={label}
-            href={filterHref(slug, { ...f, type })}
+            href={filterHref(slug, {
+              ...f,
+              type: f.type === type ? undefined : type,
+            })}
             on={f.type === type}
           >
             {label}
@@ -107,6 +114,16 @@ export function Controls(props: { slug: string; f: PublicFilter }) {
             {label}
           </Chip>
         ))}
+        {selected > 0 && (
+          <Link
+            href={filterHref(slug, { sort: f.sort })}
+            scroll={false}
+            className="shop-action inline-flex min-h-11 items-center gap-1 rounded px-2 text-sm font-semibold text-brand-text"
+          >
+            <X aria-hidden size={16} />
+            Clear {selected} {selected === 1 ? "filter" : "filters"}
+          </Link>
+        )}
       </nav>
     </div>
   );
