@@ -1,4 +1,5 @@
 "use client";
+import { ScanViewer } from "@/components/scan-viewer";
 import { AuctionPhoto } from "@/components/auction-photo";
 import Image from "next/image";
 import { useRef, useState } from "react";
@@ -8,11 +9,13 @@ import { AuctionArt } from "@/components/auction-art";
 export function ConditionGallery({
   id,
   title,
+  details,
   front,
   back,
 }: {
   id: string;
   title: string;
+  details?: string | null;
   front: string | null;
   back: string | null;
 }) {
@@ -51,19 +54,25 @@ export function ConditionGallery({
     <div
       role="group"
       aria-label="Photo side"
-      className="flex justify-center gap-1 rounded-xl bg-bg p-1"
+      className="flex flex-1 justify-center gap-2 rounded-xl bg-bg p-1"
     >
       {["Front", "Back"].map((name) => (
         <button
           type="button"
           key={name}
           aria-pressed={name === side}
-          className="min-h-11 min-w-20 flex-1 rounded-lg px-4 text-sm font-semibold whitespace-nowrap aria-pressed:bg-brand/15 aria-pressed:text-brand-text"
+          className="inspect-control inline-flex min-h-12 min-w-20 flex-1 items-center justify-center gap-2 rounded-lg px-2 py-1 text-sm font-semibold whitespace-nowrap aria-pressed:bg-brand/15 aria-pressed:text-brand-text aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-brand"
           onClick={() => {
             setRear(name === "Back");
-            setZoom(false);
           }}
         >
+          <AuctionPhoto
+            alt=""
+            src={name === "Front" ? front : back}
+            sizes="28px"
+            className="h-10 w-7 rounded-sm object-contain"
+            onError={() => {}}
+          />
           {name}
         </button>
       ))}
@@ -97,6 +106,15 @@ export function ConditionGallery({
           className="absolute right-2 bottom-2 rounded-lg bg-bg/90 p-2 text-text"
         />
       </button>
+      {back && (
+        <p className="flex flex-wrap items-center justify-between gap-1 px-1 text-xs font-semibold text-muted-foreground">
+          <span>Seller photos · Exact card</span>
+          <span className="inline-flex items-center gap-1 text-brand-text">
+            <ZoomIn aria-hidden size={15} />
+            Select to inspect
+          </span>
+        </p>
+      )}
       {recovery}
       {controls || (
         <p className="text-sm text-muted-foreground">
@@ -109,10 +127,14 @@ export function ConditionGallery({
         aria-label={"Inspect " + title}
         className="m-auto max-h-[94dvh] w-[94vw] max-w-4xl rounded-xl bg-surface p-3 text-text backdrop:bg-black/80"
       >
+        <div className="mb-2 px-1">
+          <p className="text-lg font-bold leading-tight">{title}</p>
+          <p className="text-xs text-muted-foreground">{details}</p>
+        </div>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-1">
           {controls}
           <button
-            className="ml-auto inline-flex min-h-11 min-w-11 items-center justify-center gap-1 px-2"
+            className="inspect-control ml-auto inline-flex min-h-11 min-w-11 items-center justify-center gap-1 px-2"
             type="button"
             onClick={() => setZoom(!zoom)}
             aria-pressed={zoom}
@@ -123,34 +145,24 @@ export function ConditionGallery({
           <button
             type="button"
             aria-label="Close photo"
-            className="grid size-11 place-items-center"
+            className="inspect-control grid size-11 place-items-center"
             onClick={() => viewer.current?.close()}
           >
             <X aria-hidden />
           </button>
         </div>
-        <div
-          className="max-h-[72dvh] overflow-auto"
-          tabIndex={0}
-          role="region"
-          aria-label={alt}
-          key={side + zoom + attempt}
-        >
-          {inspect && (
+        {inspect && (
+          <ScanViewer label={alt} zoom={zoom}>
             <Image
               unoptimized
               alt={alt}
               {...imageProps}
+              key={side + attempt}
               width={1800}
               height={2520}
-              className={
-                zoom
-                  ? "h-auto w-[max(160%,60rem)] max-w-none"
-                  : "mx-auto max-h-[72dvh] w-auto object-contain"
-              }
             />
-          )}
-        </div>
+          </ScanViewer>
+        )}
         {recovery}
       </dialog>
     </div>

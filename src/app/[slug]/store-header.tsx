@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { VerifiedStore } from "@/components/verified-store";
 import { cn } from "cn";
 import Link from "next/link";
@@ -36,133 +37,96 @@ export function StoreHeader(props: {
 }) {
   const { store } = props;
   return (
-    <header>
-      {store.bannerUrl && (
-        <div
-          className={cn(
-            "relative -mx-4 aspect-[3/1] overflow-hidden bg-surface md:mx-0 md:mt-6 lg:aspect-[4/1]",
-            store.state === "off" && "grayscale",
-          )}
-        >
-          {/* Banners are stored 3:1, so the wider desktop frame shows the whole
-              banner and lets a blurred copy of it fill the sides. Already 1500 x
-              500 WebP, so no optimiser pass. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+    <header className="store-mast">
+      <div className="flex items-center gap-3 sm:gap-5">
+        {store.avatarUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={store.bannerUrl}
             alt=""
-            width={1500}
-            height={500}
-            aria-hidden
-            className="absolute inset-0 hidden size-full scale-125 object-cover opacity-70 blur-3xl lg:block"
+            width={400}
+            height={400}
+            src={store.avatarUrl}
+            className="relative size-14 shrink-0 rounded-xl bg-surface object-cover ring-1 ring-white/10 md:size-20"
           />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={store.bannerUrl}
-            alt=""
-            width={1500}
-            height={500}
-            fetchPriority="high"
-            // At 4:1 the 3:1 banner spans the middle 75%: its edges feather
-            // into the blurred copy instead of meeting it in a seam.
-            className="relative size-full object-cover lg:object-contain lg:[mask-image:linear-gradient(to_right,transparent_12.5%,#000_21%,#000_79%,transparent_87.5%)]"
-          />
-          {/* Fades into the page, so the profile picture sits on one surface. */}
-          <span
-            aria-hidden
-            className="absolute inset-x-0 bottom-0 h-2/5 bg-linear-to-t from-bg to-transparent"
-          />
-          <div className="absolute top-3 right-3 flex flex-wrap justify-end gap-2 md:top-4 md:right-4">
-            <OpenSign store={store} />
-          </div>
+        )}
+        <div className="relative min-w-0 flex-1">
+          {store.verified && <VerifiedStore />}
+          <h1 className="font-display text-[2.125rem] font-black leading-none [overflow-wrap:anywhere] sm:text-5xl lg:text-6xl">
+            {store.name}
+          </h1>
         </div>
-      )}
-      <StoreTitle {...props} />
-    </header>
-  );
-}
-
-function StoreTitle(props: {
-  store: PublicStore;
-  items?: number;
-  fresh?: number;
-  updatedOn?: string | null;
-  visitors?: React.ReactNode;
-}) {
-  const { store } = props;
-  const banner = Boolean(store.bannerUrl);
-  const table = store.tableLabel && modeCopy(store.sellingMode).showTable;
-  return (
-    <div
-      className={cn(
-        "grid items-end gap-x-4 gap-y-3 pb-5",
-        store.avatarUrl
-          ? "grid-cols-[auto_minmax(0,1fr)_auto]"
-          : "grid-cols-[minmax(0,1fr)_auto]",
-        banner ? "pt-0" : "pt-6 md:pt-10",
-      )}
-    >
-      {store.avatarUrl && (
-        // Square and level, cut out of the banner by a ring of page colour.
-        // Stored at 400 px already, so no optimiser pass.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={store.avatarUrl}
-          alt=""
-          width={400}
-          height={400}
-          className={cn(
-            "relative z-[1] size-20 border-[3px] border-bg bg-surface object-cover shadow-[0_10px_30px_-10px_oklch(0_0_0/0.7)] lg:size-28",
-            banner && "-mt-10 lg:-mt-14",
-          )}
-        />
-      )}
-      <h1 className="pb-1 font-display text-3xl font-black text-balance md:text-5xl lg:text-[4rem]">
-        {store.name}
-      </h1>
-      {table && <TableNumber label="Table" value={store.tableLabel!} />}
-      <p className="col-span-full flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm leading-snug text-muted-foreground">
-        {/* With a banner the sign hangs on it; without one it leads this line. */}
-        {!banner && <OpenSign store={store} className="mr-1" />}
-        {props.visitors}
-        {store.verified && <VerifiedStore />}
+        {store.bannerUrl && (!store.avatarUrl || props.items === undefined) && (
+          // A banner stands in for the crest when a store has no separate icon.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={store.bannerUrl}
+            width={1500}
+            height={500}
+            alt=""
+            className="w-1/3 max-w-60 rounded-lg object-contain"
+          />
+        )}
+        <OpenSign store={store} />
+      </div>
+      <div className="mt-1 flex flex-wrap items-center gap-x-4 text-sm text-muted-foreground">
+        {store.tableLabel && modeCopy(store.sellingMode).showTable && (
+          <TableNumber label="Table" value={store.tableLabel} />
+        )}
         {props.items !== undefined && (
           <span>
-            <span className="num font-semibold text-text">{props.items}</span>{" "}
-            retail {props.items === 1 ? "item" : "items"}
+            <b className="num text-text">{props.items}</b> retail{" "}
+            {props.items === 1 ? "item" : "items"}
           </span>
         )}
         {!!props.fresh && (
-          <>
-            <Link
-              href={`/${store.slug}?sort=new`}
-              scroll={false}
-              className="inline-flex items-center min-h-11 font-semibold text-brand-text underline decoration-brand/50 underline-offset-4 hover:decoration-brand"
-            >
-              <span className="num">{props.fresh}</span> new this week
-            </Link>
-          </>
+          <Link
+            href={`/${store.slug}?sort=new`}
+            scroll={false}
+            className="shop-action inline-flex min-h-11 items-center gap-1 font-semibold text-brand-text underline underline-offset-4"
+          >
+            <span className="num">{props.fresh}</span> new this week
+          </Link>
         )}
-        {props.updatedOn && (
-          <>
-            <span className="basis-full sm:basis-auto">
-              Prices updated {shortDate(props.updatedOn)}
-            </span>
-          </>
+        {props.items !== undefined && (
+          <details className="group ml-auto open:w-full">
+            <summary className="shop-action ml-auto flex w-fit min-h-11 cursor-pointer list-none items-center gap-1 font-semibold text-text">
+              Store info{" "}
+              <ChevronDown
+                aria-hidden
+                className="size-4 group-open:rotate-180"
+              />
+            </summary>
+            <div className="store-info grid grid-cols-1 items-center gap-3 rounded-xl border border-border bg-surface p-4 md:grid-cols-2">
+              {store.avatarUrl && store.bannerUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  alt=""
+                  width={1500}
+                  height={500}
+                  className="w-full max-w-72 rounded-md md:row-span-3"
+                  src={store.bannerUrl}
+                />
+              )}
+              <span className="text-text">
+                {store.sellingMode === "online"
+                  ? "Online store"
+                  : "In-person table"}
+              </span>
+              {props.updatedOn && (
+                <span>Prices updated {shortDate(props.updatedOn)}</span>
+              )}
+              {store.secondCurrency && store.fxRate && (
+                <span className="num">
+                  Seller’s exchange rate · US$1 ≈ {store.secondCurrency}{" "}
+                  {store.fxRate.toLocaleString("en-US")}
+                </span>
+              )}
+              {props.visitors}
+            </div>
+          </details>
         )}
-        {/* The converted prices are ≈: say at which rate. */}
-        {props.items !== undefined && store.secondCurrency && store.fxRate && (
-          <>
-            <span>
-              <span className="num">
-                {store.secondCurrency} {store.fxRate.toLocaleString("en-US")}
-              </span>{" "}
-              to US$1
-            </span>
-          </>
-        )}
-      </p>
-    </div>
+      </div>
+    </header>
   );
 }
 

@@ -86,6 +86,9 @@ test("a buyer browses, filters and opens an item", async ({
   // The buyer's own visit is counted, once the ping lands.
   await expect(async () => {
     await buyer.reload();
+    const info = buyer.getByText("Store info", { exact: true });
+    if (!(await info.evaluate((e) => e.closest("details")?.open)))
+      await info.click();
     await expect(buyer.getByText(/^\d+ visitors? today$/)).toBeVisible({
       timeout: 1000,
     });

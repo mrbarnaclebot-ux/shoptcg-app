@@ -89,11 +89,14 @@ test("on a phone, More is a menu and its pages lead back to it", async ({
   await page.goto("/dashboard/settings");
   const menu = page.getByRole("navigation", { name: "Settings" });
   await menu.getByRole("link", { name: /^Account settings/ }).click();
-  await page.getByLabel("Account menu").click();
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  // Both workspaces have an account menu. Wait for the collector header.
+  await expect(page).toHaveURL(/\/account\?tab=settings$/);
   await expect(
     page.getByRole("heading", { name: "Account settings" }),
   ).toBeVisible();
+  const header = page.getByRole("banner");
+  await header.getByLabel("Account menu").click();
+  await expect(header.getByRole("button", { name: "Sign out" })).toBeVisible();
   await page.goBack();
   await menu.getByRole("link", { name: /^How you sell/ }).click();
   await expect(page.getByLabel("Table number")).toBeVisible();

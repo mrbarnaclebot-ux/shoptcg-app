@@ -16,6 +16,13 @@ export async function generateMetadata({ params }: Props) {
     : [];
   return {
     title: lot ? lot.title + " auction · " + lot.name : "Card auction",
+    ...(lot?.image?.startsWith("https://") && {
+      openGraph: {
+        title: lot.title + " auction · " + lot.name,
+        description: lot.description || "Auction at " + lot.name,
+        images: [{ url: lot.image, alt: lot.title }],
+      },
+    }),
     description: lot
       ? [lot.title, lot.description, "Auction at " + lot.name]
           .filter(Boolean)

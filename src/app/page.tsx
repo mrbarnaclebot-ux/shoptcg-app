@@ -79,6 +79,22 @@ export default function Home() {
                         preload
                       />
                     </div>
+                    {["sv3pt5-200", "swsh7-215"].map((card, i) => (
+                      <div
+                        key={card}
+                        className={i === 0 ? "back left art" : "back end art"}
+                      >
+                        <Image
+                          src={`/collector/${card}.png`}
+                          alt=""
+                          width={360}
+                          height={504}
+                          sizes="(max-width: 600px) 43vw, (max-width: 900px) 240px, 330px"
+                          quality={70}
+                          loading="eager"
+                        />
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>

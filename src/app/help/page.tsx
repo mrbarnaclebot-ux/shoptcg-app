@@ -4,6 +4,7 @@ import {
   BookOpen,
   CircleHelp,
   Flag,
+  Gavel,
   HandCoins,
   type LucideIcon,
   PackagePlus,
@@ -66,6 +67,7 @@ type Shot = keyof typeof SHOT;
 
 const SECTIONS: [id: string, title: string, icon: LucideIcon][] = [
   ["start", "Getting started", Flag],
+  ["auctions", "Auctions", Gavel],
   ["stock", "Adding stock", PackagePlus],
   ["pricing", "Pricing", Tag],
   ["selling", "Online or at a table", ShoppingBag],
@@ -187,7 +189,44 @@ export default function HelpPage() {
           className={`mt-10 text-muted-foreground lg:mt-0 [&_h2]:scroll-mt-6 [&_h2]:border-t-[1.5px] [&_h2]:border-text [&_h2]:pt-3 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-foreground lg:[&_h2]:border-t-0 lg:[&_h2]:pt-0 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 ${bento}`}
         >
           <AskGuide />
-          <section className="my-6 grid gap-3 lg:col-span-2 lg:grid-cols-2 lg:gap-x-8">
+          <Section id="start" wide>
+            <ol>
+              <li>
+                Sign in with an email code. In My account, request vendor access
+                with your Instagram profile and photos of your ID front and
+                back. Approval covers store sales and auctions. Open your
+                dashboard after approval. Existing sellers can keep using their
+                password.
+              </li>
+              <li>
+                Name your store and pick its address (tcgmart.app/your-name).
+                You can change it later under{" "}
+                <strong>More → Store profile → Link</strong>; old links keep
+                working and send buyers to the new one.
+              </li>
+            </ol>
+            <p>
+              Then your dashboard shows a short checklist, in this order, until
+              you hide it:
+            </p>
+            <ol>
+              <li>Add your stock.</li>
+              <li>Choose whether you sell online or at a table.</li>
+              <li>Set your price rule.</li>
+              <li>
+                Under <strong>More → Store profile</strong>, add a banner or a
+                profile image. Buyers see them at the top of your store.
+              </li>
+              <li>Turn on alerts.</li>
+              <li>Share your link, or print your table sign.</li>
+              <li>Open your store.</li>
+            </ol>
+            <p>This page stays here for later.</p>
+          </Section>
+          <section
+            id="auctions"
+            className="my-6 grid gap-3 lg:col-span-2 lg:grid-cols-2 lg:gap-x-8"
+          >
             <h2 className="font-display text-4xl font-black lg:col-span-2">
               Auctions
             </h2>
@@ -226,40 +265,6 @@ export default function HelpPage() {
               </p>
             </div>
           </section>
-          <Section id="start" wide>
-            <ol>
-              <li>
-                Sign in with an email code. In My account, request vendor access
-                with your Instagram profile and photos of your ID front and
-                back. Approval covers store sales and auctions. Open your
-                dashboard after approval. Existing sellers can keep using their
-                password.
-              </li>
-              <li>
-                Name your store and pick its address (tcgmart.app/your-name).
-                You can change it later under{" "}
-                <strong>More → Store profile → Link</strong>; old links keep
-                working and send buyers to the new one.
-              </li>
-            </ol>
-            <p>
-              Then your dashboard shows a short checklist, in this order, until
-              you hide it:
-            </p>
-            <ol>
-              <li>Add your stock.</li>
-              <li>Choose whether you sell online or at a table.</li>
-              <li>Set your price rule.</li>
-              <li>
-                Under <strong>More → Store profile</strong>, add a banner or a
-                profile image. Buyers see them at the top of your store.
-              </li>
-              <li>Turn on alerts.</li>
-              <li>Share your link, or print your table sign.</li>
-              <li>Open your store.</li>
-            </ol>
-            <p>This page stays here for later.</p>
-          </Section>
 
           <Section id="stock" wide shots={["add-stock"]}>
             <p>

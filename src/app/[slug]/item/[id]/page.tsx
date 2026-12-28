@@ -10,7 +10,7 @@ import { Stamp } from "@/components/stamp";
 import { getDb } from "@/db";
 import { modeCopy } from "@/lib/selling-mode";
 import { pricePair, usdTag } from "@/lib/fx";
-import { gradeLabel, shortDate, usd } from "@/lib/format";
+import { gradeLabel, LANGUAGE_LABEL, shortDate, usd } from "@/lib/format";
 import {
   getPublicItem,
   type PublicItem,
@@ -47,6 +47,61 @@ const itemOr404 = cache(async (slug: string, id: string) => {
   return { store, item };
 });
 
+function itemTitle(item: PublicItem) {
+  const name = [item.name, item.number].filter(Boolean).join(" ");
+  return [
+    name,
+    item.kind !== "other" && LANGUAGE_LABEL[item.language],
+    item.kind === "graded" && gradeLabel(item),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+// Match the retail quote. The alternate currency is an estimate, and the
+// market price is a comparison. Neither is the price of a purchasable unit.
+function ProductData({
+  store,
+  item,
+}: {
+  store: PublicStore;
+  item: PublicItem;
+}) {
+  const url = new URL(`/${store.slug}/item/${item.id}`, appUrl()).href;
+  const product = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: itemTitle(item),
+    url,
+    sku: item.id,
+    description: metaLine(item),
+    image: item.imageUrl?.startsWith("https://") ? item.imageUrl : undefined,
+    offers:
+      store.isOpen && item.available > 0 && item.price !== null
+        ? {
+            "@type": "Offer",
+            url,
+            availability: "https://schema.org/InStock",
+            price: item.price.toFixed(2),
+            priceCurrency: "USD",
+            seller: {
+              "@type": "Organization",
+              name: store.name,
+              url: new URL("/" + store.slug, appUrl()).href,
+            },
+          }
+        : undefined,
+  };
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify(product).replace(/</g, "\\u003c"),
+      }}
+    />
+  );
+}
+
 export async function generateMetadata({
   params,
 }: PageProps<"/[slug]/item/[id]">): Promise<Metadata> {
@@ -54,7 +109,7 @@ export async function generateMetadata({
   const { store, item } = await itemOr404(slug, id);
   if (store.state === "off")
     return { title: store.name, robots: { index: false } };
-  const title = `${item.name} – ${store.name}`;
+  const title = itemTitle(item) + " – " + store.name;
   const price = item.qty && item.price !== null ? `${usd(item.price)}. ` : "";
   const description = `${price}${metaLine(item)}. ${stockLine(item)}.`;
   // A shared link shows the card, else the store's banner. Data URLs (local
@@ -104,11 +159,23 @@ export default async function ItemPage({
         inMs={store.changesInMs}
         everyMs={store.isOpen ? undefined : 60_000}
       />
+      <ProductData store={store} item={item} />
       <BackToStore slug={slug} />
       <SellerLine store={store} />
       <div className="mx-auto mt-3 w-4/5 max-w-[420px] lg:sticky lg:top-8 lg:w-full lg:self-start">
         {item.imageUrl ? (
-          <ArtZoom src={item.imageUrl} name={item.name} className="w-full">
+          <ArtZoom
+            itemId={item.id}
+            src={item.imageUrl}
+            name={item.name}
+            language={
+              item.kind !== "other" && item.language !== "en"
+                ? LANGUAGE_LABEL[item.language]
+                : undefined
+            }
+            catalog={Boolean(item.catalogItemId)}
+            className="w-full"
+          >
             {art}
           </ArtZoom>
         ) : (
@@ -180,6 +247,17 @@ function Details({ item, store }: { item: PublicItem; store: PublicStore }) {
           price={tag.main}
           sub={tag.sub ?? undefined}
         />
+      )}
+      {item.market === null && item.originalPrice !== null && (
+        <Stamp>
+          Sale · was{" "}
+          <s>
+            {
+              pricePair(item.originalPrice, store.secondCurrency, store.fxRate)
+                .main
+            }
+          </s>
+        </Stamp>
       )}
       {item.market !== null && (
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
@@ -258,7 +336,7 @@ function Details({ item, store }: { item: PublicItem; store: PublicStore }) {
             )}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-2 font-semibold underline decoration-brand decoration-[1.5px] underline-offset-[5px]"
+            className="shop-action inline-flex min-h-11 items-center gap-2 font-semibold underline decoration-brand decoration-[1.5px] underline-offset-[5px]"
           >
             <MessageCircle aria-hidden className="size-5" />
             Ask on WhatsApp
@@ -300,7 +378,7 @@ function facts(it: PublicItem, slug: string): [string, ReactNode][] {
       it.setName && (
         <Link
           href={filterHref(slug, { q: it.setName })}
-          className="-my-3 inline-flex min-h-11 items-center underline decoration-brand decoration-[1.5px] underline-offset-[5px]"
+          className="shop-action -my-3 inline-flex min-h-11 items-center underline decoration-brand decoration-[1.5px] underline-offset-[5px]"
         >
           {it.setName}
         </Link>
@@ -322,7 +400,7 @@ function RangeLinks({ base, days }: { base: string; days: number }) {
           scroll={false}
           replace
           aria-current={d === days ? "true" : undefined}
-          className="num grid h-11 min-w-14 place-items-center px-3 text-sm font-semibold text-muted-foreground shadow-[inset_0_0_0_1px_var(--border-strong)] aria-[current=true]:bg-text aria-[current=true]:text-bg"
+          className="shop-range num grid h-11 min-w-14 place-items-center px-3 text-sm font-semibold text-muted-foreground shadow-[inset_0_0_0_1px_var(--border-strong)] aria-[current=true]:bg-text aria-[current=true]:text-bg"
         >
           {d} days
         </Link>
