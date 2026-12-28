@@ -47,6 +47,16 @@ for (const width of [390, 1440]) {
             await visitor.evaluate(() => document.documentElement.scrollWidth),
           ).toBeLessThanOrEqual(width);
           if (path === "/") {
+            // The store shelf streams after the hero. Check its final layout, too.
+            const shelfCard = visitor.locator(".shelf-card").first();
+            if (await shelfCard.count()) {
+              await expect(shelfCard).toHaveCSS("display", "block");
+              expect(
+                await visitor.evaluate(
+                  () => document.documentElement.scrollWidth,
+                ),
+              ).toBeLessThanOrEqual(width);
+            }
             const schema = await visitor
               .locator('script[type="application/ld+json"]')
               .textContent();

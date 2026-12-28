@@ -1180,8 +1180,51 @@
   #directory .row {
     margin-bottom: 12px;
   }
+  .market-rest {
+    padding: clamp(32px, 5vw, 68px) 0;
+  }
+  .shelf {
+    display: grid;
+    gap: 18px;
+  }
+  .shelf-card {
+    display: block;
+    text-align: center;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .shelf-card img {
+    display: block;
+    width: 100%;
+    max-width: 220px;
+    aspect-ratio: 5/7;
+    object-fit: contain;
+    margin: 0 auto 16px;
+    transition: transform 0.2s ease;
+  }
+  .shelf-card:is(:hover, :focus-visible) img {
+    transform: translateY(-5px) rotate(-1deg);
+  }
+  .shelf > div:first-child a {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    flex: none;
+  }
+  .shelf > div:first-child strong {
+    overflow-wrap: anywhere;
+  }
+  .shelf a:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 4px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .shelf-card:is(:hover, :focus-visible) img {
+      transform: none;
+      transition: none;
+    }
+  }
   .empty {
-    padding: 32px 0;
+    padding: 14px 0 22px;
     display: flex;
     flex-direction: column;
     gap: 16px;

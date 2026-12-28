@@ -18,7 +18,14 @@ export function AuthShell(props: {
 }) {
   return (
     <div className="grid flex-1 md:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
-      <figure className="grain relative hidden md:block">
+      <figure
+        className="grain relative hidden bg-cover bg-center md:block"
+        style={{
+          backgroundImage: table.blurDataURL
+            ? `url(${table.blurDataURL})`
+            : undefined,
+        }}
+      >
         {/* getImageProps: no client image component in the login bundle. */}
         {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text -- alt is in the props */}
         <img
@@ -26,6 +33,7 @@ export function AuthShell(props: {
             src: table,
             alt: "A vendor table under a clamp lamp: toploaders in rows, slabs and a cash box",
             sizes: "50vw",
+            fetchPriority: "high",
           }).props}
           className="absolute inset-0 size-full object-cover"
         />
