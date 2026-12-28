@@ -67,6 +67,9 @@ export const store = pgTable(
     pausedUntil: timestamp("paused_until", { withTimezone: true }),
     // An open store pauses itself 14 hours after this, so nobody pings a vendor who went home.
     openedAt: timestamp("opened_at", { withTimezone: true }),
+    promotionPct: integer("promotion_pct"),
+    promotionEnds: timestamp("promotion_ends", { withTimezone: true }),
+    promotionPaused: boolean("promotion_paused").notNull().default(false),
     priceRulePct: integer("price_rule_pct").notNull().default(0),
     // A played raw card's market, as a percent of the Near Mint market
     // (src/lib/condition.ts). NM is always 100.
@@ -107,6 +110,10 @@ export const store = pgTable(
       sql`char_length(${t.checkoutNote}) <= 300`,
     ),
     check("store_whatsapp_format", sql`${t.whatsapp} ~ '^[0-9]{8,15}$'`),
+    check(
+      "store_promotion_valid",
+      sql`(${t.promotionPct} is null and ${t.promotionEnds} is null and not ${t.promotionPaused}) or (${t.promotionPct} is not null and ${t.promotionPct} between 1 and 90 and ${t.promotionEnds} is not null)`,
+    ),
     check("store_price_rule_range", sql`${t.priceRulePct} between -90 and 500`),
     // A second currency is useless without the vendor rate, and vice versa.
     check(

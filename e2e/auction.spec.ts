@@ -58,7 +58,14 @@ async function createAuction(page: Page) {
     .first()
     .click();
   await expect(page.getByText("Manage auction")).toBeVisible();
-  return storeSlug;
+  const oldLink = await page.request.get("/" + storeSlug + "/item/" + id, {
+    maxRedirects: 0,
+  });
+  expect(oldLink.status()).toBe(307);
+  expect(new URL(oldLink.headers().location, page.url()).pathname).toBe(
+    new URL(page.url()).pathname,
+  );
+  return { storeSlug, itemPath: "/" + storeSlug + "/item/" + id };
 }
 test("a returning bidder reviews earlier bids before linking their username", async ({
   page,
@@ -126,7 +133,7 @@ test("local currency, signed-in watch, confirmation and public bidder names", as
   browser,
 }) => {
   test.setTimeout(process.env.AUCTION_LOAD ? 180000 : 90000);
-  const storeSlug = await createAuction(page);
+  const { storeSlug, itemPath } = await createAuction(page);
   const buyerContext = await browser.newContext({
     viewport: { width: 390, height: 844 },
   });
@@ -303,6 +310,7 @@ test("local currency, signed-in watch, confirmation and public bidder names", as
     await simulateSharedNetwork(lotId);
     const adminPage = await browser.newPage();
     await collector(adminPage, admin(3));
+    await adminPage.getByLabel("Account menu").click();
     await adminPage.getByRole("link", { name: "Admin", exact: true }).click();
     await adminPage
       .locator("summary")
@@ -339,6 +347,12 @@ test("local currency, signed-in watch, confirmation and public bidder names", as
     await expect(
       buyer.getByRole("button", { name: "Accept offer" }),
     ).toBeVisible();
+    // The retail URL still leads to the room while the card is reserved.
+    const pending = await request.get(itemPath, { maxRedirects: 0 });
+    expect(pending.status()).toBe(307);
+    expect(new URL(pending.headers().location, page.url()).pathname).toBe(
+      auctionPath,
+    );
     await buyer.getByRole("button", { name: "Accept offer" }).click();
     await buyer.getByRole("button", { name: "Confirm acceptance" }).click();
     await expect(buyer.getByText("You won", { exact: true })).toBeVisible();
@@ -348,6 +362,8 @@ test("local currency, signed-in watch, confirmation and public bidder names", as
       .getByRole("button", { name: "Confirm mark handed over" })
       .click();
     await expect(buyer.getByText(/Handed over/)).toBeVisible();
+    const released = await request.get(itemPath, { maxRedirects: 0 });
+    expect(released.status()).toBe(200);
   }
   await rival.close();
   await buyerContext.close();
@@ -374,10 +390,11 @@ test("a signed-in order is private across sessions and follows the buyer", async
   await confirmAndView(page);
   const device = await browser.newPage();
   await collector(device, email);
-  await device.getByRole("link", { name: "Orders" }).click();
+  await device.getByRole("link", { name: "Purchases" }).click();
   await expect(device.getByText(/1 × Mew ex/)).toBeVisible();
   expect((await device.request.get(ticket)).status()).toBe(200);
   expect((await page.request.get(ticket)).status()).toBe(404);
+  await device.getByLabel("Account menu").click();
   await device.getByRole("button", { name: "Sign out" }).click();
   await expect(device).toHaveURL(/\/$/);
   expect((await device.request.get(ticket)).status()).toBe(404);

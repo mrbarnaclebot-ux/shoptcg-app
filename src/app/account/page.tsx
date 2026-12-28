@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { waitingCount, linesFor } from "@/lib/request-reads";
+import { effectiveStatus, waitingCount, linesFor } from "@/lib/request-reads";
 import { LocalTime } from "@/components/local-time";
 import { redirect } from "next/navigation";
 import { desc, eq, and, sql } from "drizzle-orm";
@@ -102,7 +102,8 @@ async function Collector({ searchParams }: Props) {
           .select({
             id: request.id,
             code: request.code,
-            status: request.status,
+            status: effectiveStatus,
+            expiresAt: request.expiresAt,
             accepted: request.acceptedAt,
             online: request.onlineOrder,
             date: request.createdAt,
@@ -238,6 +239,52 @@ async function Collector({ searchParams }: Props) {
         </>
       ) : (
         <>
+          {orders.length > 0 && (
+            <h2 className="text-xl font-bold">My purchases</h2>
+          )}
+          {orders.slice(0, 40).map((o) => (
+            <section key={o.id} className={panel}>
+              <Link
+                href={"/" + o.slug + "/request/" + o.id}
+                className="inline-flex items-center gap-2 font-bold hover:underline"
+              >
+                <ReceiptText
+                  aria-hidden
+                  size={18}
+                  className="shrink-0 text-brand-text"
+                />
+                {o.original ?? o.name} · {o.receipt ?? o.code}{" "}
+                <span className="text-brand-text underline">View order</span>
+              </Link>
+              <p>
+                <LocalTime value={o.date} dateOnly /> ·{" "}
+                {o.voided
+                  ? "Voided"
+                  : o.status === "confirmed"
+                    ? "Paid"
+                    : o.status === "pending" && o.online
+                      ? o.accepted
+                        ? "Awaiting payment"
+                        : "Awaiting store review"
+                      : o.status}{" "}
+                {o.total && (
+                  <span className="tabular-nums"> · USD {o.total}</span>
+                )}
+              </p>
+              <p>
+                {o.online && o.status === "pending" && o.expiresAt && (
+                  <strong className="block">
+                    Payment due <LocalTime value={o.expiresAt} />
+                  </strong>
+                )}
+                {o.items ??
+                  lines
+                    .get(o.id)
+                    ?.map((l) => l.qty + " × " + l.name)
+                    .join(", ")}
+              </p>
+            </section>
+          ))}
           {tab === "orders" && (
             <>
               <details
@@ -299,46 +346,6 @@ async function Collector({ searchParams }: Props) {
               </details>
             </>
           )}
-          {orders.length > 0 && (
-            <h2 className="text-xl font-bold">My purchases</h2>
-          )}
-          {orders.slice(0, 40).map((o) => (
-            <section key={o.id} className={panel}>
-              <Link
-                href={"/" + o.slug + "/request/" + o.id}
-                className="inline-flex items-center gap-2 font-bold hover:underline"
-              >
-                <ReceiptText
-                  aria-hidden
-                  size={18}
-                  className="shrink-0 text-brand-text"
-                />
-                {o.original ?? o.name} · {o.receipt ?? o.code}
-              </Link>
-              <p>
-                <LocalTime value={o.date} dateOnly /> ·{" "}
-                {o.voided
-                  ? "Voided"
-                  : o.status === "confirmed"
-                    ? "Paid"
-                    : o.status === "pending" && o.online
-                      ? o.accepted
-                        ? "Awaiting payment"
-                        : "Awaiting store review"
-                      : o.status}{" "}
-                {o.total && (
-                  <span className="tabular-nums"> · USD {o.total}</span>
-                )}
-              </p>
-              <p>
-                {o.items ??
-                  lines
-                    .get(o.id)
-                    ?.map((l) => l.qty + " × " + l.name)
-                    .join(", ")}
-              </p>
-            </section>
-          ))}
           {tab === "orders" && rows.length > 0 && (
             <h2 className="text-xl font-bold">Auction wins</h2>
           )}

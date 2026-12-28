@@ -6,6 +6,7 @@ import { TicketButton } from "@/components/ticket-button";
 import { getDb } from "@/db";
 import { getPublicStore, MISSING_HEADER, type Missing } from "@/lib/storefront";
 
+export const metadata = { title: "Page not found", robots: { index: false } };
 const SAYS: Record<Missing, [title: string, hint: string]> = {
   store: ["We can't find that store.", "Check the link on the table sign."],
   item: [

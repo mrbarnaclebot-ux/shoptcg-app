@@ -1,3 +1,4 @@
+import { getProfile } from "@/lib/collector-profile";
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -44,9 +45,11 @@ export default async function CartPage({
       kind: it.kind,
       imageUrl: it.imageUrl,
       price: it.price,
+      originalPrice: it.originalPrice,
       available: it.available,
     }),
   );
+  const customer = preview ? null : await getCurrentUser();
   return (
     <main className="mx-auto flex w-full max-w-[560px] flex-1 flex-col px-4 pt-4 pb-16 md:pt-8">
       {/* Re-reads when a timer flips the state; closed pages also poll. */}
@@ -75,7 +78,12 @@ export default async function CartPage({
             ? await purchaseGate()
             : null
         }
-        accountEmail={preview ? undefined : (await getCurrentUser())?.email}
+        accountEmail={customer?.email}
+        suggestedName={
+          customer && store.sellingMode === "online"
+            ? (await getProfile(getDb(), customer.id))?.displayName
+            : undefined
+        }
         store={{
           slug: store.slug,
           name: store.name,

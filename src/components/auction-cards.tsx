@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowRight, BadgeCheck, Clock3, ImageOff } from "lucide-react";
 import type { PublicLot } from "@/lib/auctions";
-import { price } from "@/lib/bid-money";
+import { auctionClock, price } from "@/lib/bid-money";
 import { AuctionArt } from "./auction-art";
 import "./auction-cards.css";
 
@@ -34,12 +34,7 @@ function remaining(lot: Preview, now: number) {
   const end = upcoming ? lot.starts : lot.ends;
   const seconds = Math.ceil((+new Date(end) - now) / 1000);
   if (seconds <= 0) return upcoming ? "Starting" : "Closing";
-  return (
-    (upcoming ? "Starts in " : "Ends in ") +
-    [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
-      .map((n) => String(n).padStart(2, "0"))
-      .join(":")
-  );
+  return (upcoming ? "Starts in " : "Ends in ") + auctionClock(seconds);
 }
 
 function Photo({ lot }: { lot: Preview }) {

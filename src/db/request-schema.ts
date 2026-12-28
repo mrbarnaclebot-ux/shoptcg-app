@@ -162,7 +162,7 @@ export const request = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'`),
-    // Only online store orders have no deadline. Never infer the policy from later store changes.
+    // Online prepayments expire in 24 hours. Other online orders can be untimed. Never infer the policy from later store changes.
     onlineOrder: boolean("online_order").notNull().default(false),
     acceptedAt: timestamp("accepted_at", { withTimezone: true }),
     expiresAt: timestamp("expires_at", { withTimezone: true }),
@@ -247,6 +247,7 @@ export const requestLine = pgTable(
       .notNull()
       .references(() => listing.id, { onDelete: "cascade" }),
     qty: integer("qty").notNull(),
+    promotionPct: integer("promotion_pct"),
     quotedPrice: numeric("quoted_price", { precision: 12, scale: 2 }).notNull(),
   },
   (t) => [

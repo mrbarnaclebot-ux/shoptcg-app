@@ -261,7 +261,8 @@ async function confirmTx(
       .where(eq(sale.requestId, input.requestId));
     return { ok: true, ...done, retry: true };
   }
-  const open = r.status === "pending" || r.status === "expired";
+  const open =
+    r.status === "pending" || (!r.onlineOrder && r.status === "expired");
   if (
     !open ||
     r.isTest ||
@@ -274,9 +275,23 @@ async function confirmTx(
       listingId: requestLine.listingId,
       qty: requestLine.qty,
       quotedPrice: requestLine.quotedPrice,
+      promotionPct: requestLine.promotionPct,
     })
     .from(requestLine)
     .where(eq(requestLine.requestId, input.requestId));
+  if (
+    asked.some(
+      (l) =>
+        l.promotionPct &&
+        (input.discount.kind !== "none" ||
+          input.lines.some(
+            (x) =>
+              x.listingId === l.listingId &&
+              toCents(x.unitPrice) !== toCents(l.quotedPrice),
+          )),
+    )
+  )
+    return { invalid: true };
   if (!validLines(input, asked) || !priceSale(input.lines, input.discount))
     return { invalid: true };
 

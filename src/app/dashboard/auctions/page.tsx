@@ -7,7 +7,8 @@ import { access } from "@/lib/access";
 import { lots, winnerContact } from "@/lib/auctions";
 import { z } from "zod";
 import { auctionOptions } from "./options";
-import { ChevronLeft, Plus } from "lucide-react";
+import Image from "next/image";
+import { Plus } from "lucide-react";
 import { price } from "@/lib/bid-money";
 import { lineButton } from "@/components/ticket-button";
 import { AuctionForm } from "./auction-form";
@@ -15,14 +16,7 @@ import { AuctionResolution } from "./resolution";
 type Props = PageProps<"/dashboard/auctions">;
 export default function Auctions(props: Props) {
   return (
-    <main className="w-full min-w-0 max-w-3xl mx-auto px-4 py-6 grid grid-cols-[minmax(0,1fr)] gap-5 [overflow-wrap:anywhere]">
-      <Link
-        className="inline-flex min-h-11 items-center gap-1 justify-self-start text-sm font-semibold hover:underline"
-        href="/dashboard/inventory"
-      >
-        <ChevronLeft aria-hidden size={17} />
-        Inventory
-      </Link>
+    <main className="w-full min-w-0 max-w-6xl mx-auto px-4 py-6 grid grid-cols-[minmax(0,1fr)] gap-5 [overflow-wrap:anywhere]">
       <h1 className="font-display text-5xl font-black">Auctions</h1>
       <Suspense fallback={<p>Checking inventory…</p>}>
         <Manager {...props} />
@@ -39,13 +33,22 @@ async function Manager({ searchParams }: Props) {
         Request vendor access
       </Link>
     );
-  const { error, published, page, item, expired } = await searchParams;
+  const {
+    error,
+    published,
+    page,
+    item,
+    expired,
+    stage: raw,
+  } = await searchParams;
+  const stage =
+    raw === "live" || raw === "scheduled" || raw === "ended" ? raw : undefined;
   const chosen = z.uuid().safeParse(item);
   const offset = Math.max(0, Math.min(10000, Number(page) | 0)) * 40;
   const [inventory, selection, auctions, timeZone] = await Promise.all([
     auctionOptions(db, store.id),
     chosen.success ? auctionOptions(db, store.id, { id: chosen.data }) : [],
-    lots(db, { owner: user.id, viewer: user.id, offset, limit: 41 }),
+    lots(db, { owner: user.id, viewer: user.id, stage, offset, limit: 41 }),
     sellerTimeZone(),
   ]);
   const date = (d: Date) =>
@@ -140,8 +143,29 @@ async function Manager({ searchParams }: Props) {
           .
         </p>
       )}
-      {auctions.length > 0 && (
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-bold">Your auctions</h2>
+        <nav aria-label="Filter auctions" className="flex flex-wrap gap-1">
+          {["all", "live", "scheduled", "ended"].map((v) => (
+            <Link
+              key={v}
+              href={v === "all" ? "/dashboard/auctions" : "?stage=" + v}
+              aria-current={(stage ?? "all") === v ? "page" : undefined}
+              className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold capitalize hover:bg-surface aria-[current=page]:bg-brand/15 aria-[current=page]:text-brand-text"
+            >
+              {v}
+            </Link>
+          ))}
+        </nav>
+      </div>
+      {!auctions.length && (
+        <p>
+          No {stage} auctions here yet. Choose an item from{" "}
+          <Link href="/dashboard/inventory" className="underline">
+            Inventory
+          </Link>{" "}
+          to get started.
+        </p>
       )}
       {auctions.slice(0, 40).map(async (a) => {
         const contact =
@@ -153,35 +177,72 @@ async function Manager({ searchParams }: Props) {
             key={a.id}
             className="grid min-w-0 gap-3 rounded-xl border border-border bg-surface p-4 tabular-nums"
           >
-            <Link
-              className="underline text-xl font-bold"
-              href={"/account/auction/" + a.id}
-            >
-              {a.title} ↗
-            </Link>
-            <p>
-              {a.pendingOffer
-                ? "Awaiting runner-up"
-                : a.resolution === "released"
-                  ? "Unclaimed"
-                  : (a.resolution ?? a.phase)}{" "}
-              · {price(a, a.amount ?? a.opening)} · {a.seq ?? 0} bids ·{" "}
-              {a.result ? "Ended" : "Ends"} {date(a.ends)}
-              {a.phase === "live" && (
-                <>
-                  {" "}
-                  · <Remaining key={a.now} now={a.now} end={+a.ends} />
-                </>
-              )}
-            </p>
-            {a.phase === "live" && a.highBidderName && (
-              <p className="text-sm">
-                Leading bidder ·{" "}
-                <bdi className="font-semibold [overflow-wrap:anywhere]">
-                  {a.highBidderName}
-                </bdi>
-              </p>
-            )}
+            <div className="grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
+              <div className="flex items-center gap-4">
+                {a.image && (
+                  <Image
+                    unoptimized
+                    src={a.image}
+                    alt=""
+                    width={90}
+                    height={120}
+                    className="aspect-[3/4] w-20 shrink-0 rounded-lg bg-bg object-contain md:w-24"
+                  />
+                )}
+                <div className="min-w-0">
+                  <p className="flex flex-wrap gap-2 text-sm font-semibold capitalize text-brand-text">
+                    {a.pendingOffer
+                      ? "Awaiting runner-up"
+                      : a.resolution === "released"
+                        ? "Unclaimed"
+                        : (a.resolution ?? a.phase)}
+                    {a.phase === "live" && (
+                      <Remaining key={a.now} now={a.now} end={+a.ends} />
+                    )}
+                  </p>
+                  <Link
+                    className="block py-1 text-xl font-bold hover:underline"
+                    href={"/account/auction/" + a.id}
+                  >
+                    {a.title} ↗
+                  </Link>
+                  <p className="text-sm text-muted-foreground">
+                    {a.description}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {a.phase === "scheduled"
+                      ? "Starts"
+                      : a.result
+                        ? "Ended"
+                        : "Ends"}{" "}
+                    {date(a.phase === "scheduled" ? a.starts : a.ends)}
+                  </p>
+                  {a.phase === "live" && a.highBidderName && (
+                    <p className="mt-1 text-sm">
+                      Leading bidder ·{" "}
+                      <bdi className="font-semibold">{a.highBidderName}</bdi>
+                    </p>
+                  )}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 md:border-t-0 md:pt-0">
+                <div>
+                  <p className="text-sm text-muted-foreground">
+                    {a.seq ? "High bid" : "Starting bid"} · {a.seq ?? 0}{" "}
+                    {a.seq === 1 ? "bid" : "bids"}
+                  </p>
+                  <strong className="font-display text-2xl font-black">
+                    {price(a, a.amount ?? a.opening)}
+                  </strong>
+                </div>
+                <Link
+                  href={"/account/auction/" + a.id}
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand px-4 font-semibold text-on-brand hover:underline"
+                >
+                  View auction →
+                </Link>
+              </div>
+            </div>
             {a.pendingOffer && a.deadline && (
               <p>Offer expires {date(a.deadline)}</p>
             )}
@@ -223,9 +284,19 @@ async function Manager({ searchParams }: Props) {
         );
       })}
 
-      {offset > 0 && <Link href={"?page=" + (offset / 40 - 1)}>Previous</Link>}
+      {offset > 0 && (
+        <Link
+          href={"?stage=" + (stage ?? "all") + "&page=" + (offset / 40 - 1)}
+        >
+          Previous
+        </Link>
+      )}
       {auctions.length > 40 && (
-        <Link href={"?page=" + (offset / 40 + 1)}>Next</Link>
+        <Link
+          href={"?stage=" + (stage ?? "all") + "&page=" + (offset / 40 + 1)}
+        >
+          Next
+        </Link>
       )}
     </>
   );

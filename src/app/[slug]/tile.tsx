@@ -174,10 +174,18 @@ export function Tile(props: {
       dim={soldOut}
       morph={`art-${it.id}`}
     >
-      {it.underPct !== null && !soldOut && (
+      {it.originalPrice != null ? (
         <Stamp className="absolute bottom-2 left-2 bg-bg">
-          {it.underPct}% under market
+          Sale · was{" "}
+          <s>{pricePair(it.originalPrice, props.currency, props.rate).main}</s>
         </Stamp>
+      ) : (
+        it.underPct !== null &&
+        !soldOut && (
+          <Stamp className="absolute bottom-2 left-2 bg-bg">
+            {it.underPct}% under market
+          </Stamp>
+        )
       )}
       {it.isNew && !soldOut && (
         <span className="absolute top-1.5 right-1.5 bg-brand px-1.5 py-0.5 text-xs font-bold tracking-wide text-on-brand uppercase">

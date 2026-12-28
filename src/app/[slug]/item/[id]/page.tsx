@@ -208,8 +208,22 @@ function Details({ item, store }: { item: PublicItem; store: PublicStore }) {
               </span>
             )}
           </span>
-          {item.underPct !== null && item.qty > 0 && (
-            <Stamp>{item.underPct}% under market</Stamp>
+          {item.originalPrice != null ? (
+            <Stamp>
+              Sale · was{" "}
+              <s>
+                {
+                  pricePair(
+                    item.originalPrice,
+                    store.secondCurrency,
+                    store.fxRate,
+                  ).main
+                }
+              </s>
+            </Stamp>
+          ) : (
+            item.underPct !== null &&
+            item.qty > 0 && <Stamp>{item.underPct}% under market</Stamp>
           )}
         </p>
       )}

@@ -90,6 +90,12 @@ export default async function StorePage({
         inMs={store.changesInMs}
         everyMs={store.isOpen ? undefined : 60_000}
       />
+      {store.promotionPct && (
+        <p className="mb-4 rounded-xl border border-brand/40 bg-brand/10 p-4 font-bold text-brand-text">
+          {store.promotionPct}% off available retail stock · Prices shown
+          include the discount
+        </p>
+      )}
       <SentStub
         slug={store.slug}
         word={modeCopy(store.sellingMode).sentWord}
@@ -277,7 +283,12 @@ async function StoreAuctions({ id }: { id: string }) {
   const auctions = await lots(getDb(), { storeId: id });
   return auctions.length ? (
     <section className="my-6 grid gap-3">
-      <h2 className="text-3xl font-display font-black">Auctions</h2>
+      <h2 className="text-3xl font-display font-black">
+        Auctions{" "}
+        <span aria-hidden className="ml-1 text-xl text-brand-text">
+          {auctions.length}
+        </span>
+      </h2>
       <AuctionCards lots={auctions} />
     </section>
   ) : null;

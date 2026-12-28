@@ -15,7 +15,11 @@ import {
 import { tableSale } from "@/lib/requests";
 import { access } from "@/lib/access";
 import { requireStore } from "@/lib/session";
-import { awaitingPrice, vendorPrice } from "@/lib/vendor-price";
+import {
+  activePromotion,
+  awaitingPrice,
+  vendorPrice,
+} from "@/lib/vendor-price";
 import { Bulk } from "./bulk";
 import { filterSchema, Filters, href, type Filter } from "./filters";
 import { StockRow } from "./stock-row";
@@ -49,6 +53,7 @@ async function Inventory({
   const today = new Date().toISOString().slice(0, 10);
   const filtered = Boolean(filter.q || filter.kind || filter.language);
   const rule = [store.priceRulePct, Number(store.rounding)] as const;
+  const discount = activePromotion(store);
   const synced = rows.reduce<string | null>(
     (max, r) => (r.asOf && (!max || r.asOf > max) ? r.asOf : max),
     null,
@@ -56,6 +61,12 @@ async function Inventory({
   return (
     <>
       <Header count={filtered ? null : total} synced={synced} />
+      <Link
+        className="inline-flex min-h-11 items-center self-start font-bold text-brand-text underline underline-offset-4"
+        href="/dashboard/settings/promotions"
+      >
+        {discount ? discount + "% off · Manage sale" : "Start a storewide sale"}
+      </Link>
       {/* Also with only hidden or removed stock, so those tabs stay reachable. */}
       {all || filtered ? <Filters filter={filter} /> : null}
       {selling && (
@@ -88,6 +99,7 @@ async function Inventory({
                   key={r.id}
                   row={r}
                   canAuction={!!grant?.auctioneer && !store.suspendedAt}
+                  discount={discount}
                   price={vendorPrice(r.market, ...rule, r.overridePrice)}
                   awaiting={awaitingPrice(r)}
                   today={today}

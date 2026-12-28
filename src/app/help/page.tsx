@@ -231,7 +231,7 @@ export default function HelpPage() {
               </p>
             </div>
           </section>
-          <Section id="start" wide shots={["tips"]}>
+          <Section id="start" wide>
             <ol>
               <li>
                 Sign in with an email code. In My account, request vendor access
@@ -314,6 +314,13 @@ export default function HelpPage() {
 
           <Section id="pricing" wide shots={["pricing"]}>
             <p>
+              Open <strong>More → Promotions</strong> to preview a storewide
+              sale, pick the percentage and local end time, then confirm. Fixed
+              prices are included. Existing reservations, auction lots and
+              claims are protected. Pause or end a sale to restore normal
+              prices.
+            </p>
+            <p>
               Cards are priced from the market as you add them and re-priced
               every night. On an item&apos;s page buyers see the price, its
               history (30 days, or 90 if they pick it) and recent market sales:
@@ -365,10 +372,13 @@ export default function HelpPage() {
               <li>
                 <strong>Online store:</strong> buyers order from your link. You
                 confirm, then get in touch to arrange payment and pickup or
-                delivery. Online orders stay reserved until paid, cancelled or
-                released. Accept an order to show Awaiting payment, or mark it
-                paid directly. Mark unclaimed releases the entire unpaid order.
-                tcgmart doesn&apos;t take payments or ship.
+                delivery. Bank transfer orders expire 24 hours after checkout
+                unless you mark them paid. Accepting an order does not reset the
+                deadline. Cash and other orders without prepayment remain
+                reserved until paid, cancelled or released. Accept an order to
+                show Awaiting payment, or mark it paid directly. Mark unclaimed
+                releases the entire unpaid order. tcgmart doesn&apos;t take
+                payments or ship.
               </li>
             </ul>
             <p>
@@ -424,7 +434,7 @@ export default function HelpPage() {
             </ul>
           </Section>
 
-          <Section id="open" shots={["store-control"]}>
+          <Section id="open">
             <p>The switch at the top of your dashboard sets what buyers get:</p>
             <ul>
               <li>
@@ -471,8 +481,9 @@ export default function HelpPage() {
                 can&apos;t be sold twice.
               </li>
               <li>
-                It lands under <strong>Requests</strong> on your dashboard and
-                your phone chimes.
+                It lands under <strong>Orders</strong> online or{" "}
+                <strong>Requests</strong> at a table on your dashboard and your
+                phone chimes.
               </li>
               <li>
                 Open it, adjust prices or add a discount if you agreed one, and

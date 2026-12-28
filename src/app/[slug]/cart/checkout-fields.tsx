@@ -112,13 +112,21 @@ export function CheckoutFields(props: {
       )}
       {pays.length === 1 && (
         <p className="font-semibold">
+          <input type="hidden" name="payWith" value={pays[0]} />
           Pay by {payLabel(pays[0], f).toLowerCase()}
         </p>
       )}
       {pay === "transfer" && (
-        <p className="text-sm text-muted-foreground">
-          You&apos;ll see the bank details after you send. The seller confirms
-          once the money arrives.
+        <p
+          role="status"
+          className="rounded-xl border border-current p-3 text-sm"
+        >
+          <strong className="block">
+            Pay within 24 hours of placing your order
+          </strong>
+          Bank details appear after checkout. Ask the seller to mark your
+          transfer paid before the deadline or the cards will automatically
+          return to the store.
         </p>
       )}
       {props.note && (

@@ -1,4 +1,5 @@
 "use client";
+import { auctionClock } from "@/lib/bid-money";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
 import { ConditionGallery } from "./condition-gallery";
@@ -136,7 +137,9 @@ export function Room({
         : lot.phase === "won"
           ? lot.leading
             ? "You won"
-            : "Sold"
+            : lot.resolution === "handed"
+              ? "Sold"
+              : "Awaiting handoff"
           : live
             ? lot.leading
               ? "You’re leading"
@@ -168,7 +171,7 @@ export function Room({
     });
   }
   return (
-    <article className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-3 [overflow-wrap:anywhere] md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-8">
+    <article className="grid pb-24 md:pb-0 min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-3 [overflow-wrap:anywhere] md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-8">
       <div className="grid min-w-0 gap-1 md:col-start-2">
         <div className="flex flex-wrap items-center justify-between gap-x-2">
           <Link
@@ -176,11 +179,12 @@ export function Room({
             className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold hover:underline"
           >
             {lot.name}{" "}
-            <BadgeCheck aria-hidden size={17} className="text-brand-text" />
+            <BadgeCheck aria-hidden size={17} className="text-green-400" />
+            <span className="sr-only">Verified store</span>
           </Link>
           <p
             role="status"
-            className="rounded-full bg-brand/15 px-3 py-1 text-sm font-bold text-brand-text capitalize"
+            className="rounded-full bg-brand/15 px-3 py-1 text-sm font-bold text-brand-text first-letter:uppercase"
           >
             {status} {lot.resolution === "handed" && " · Handed over"}
           </p>
@@ -204,7 +208,7 @@ export function Room({
         />
       </div>
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 md:col-start-2">
-        <div className="grid gap-2 rounded-2xl border border-border bg-surface p-4 tabular-nums md:p-5">
+        <div className="grid gap-2 rounded-2xl border border-border bg-linear-to-br from-brand/10 to-surface p-4 tabular-nums md:p-5">
           {extension > 0 && (
             <p className="auction-pop text-brand-text" role="status">
               Auction extended by {extension}s
@@ -217,9 +221,7 @@ export function Room({
                 size={16}
                 className="mr-1.5 inline text-brand-text"
               />
-              {upcoming ? "Starts" : "Ends"} in {Math.floor(seconds / 3600)}h{" "}
-              {String(Math.floor(seconds / 60) % 60).padStart(2, "0")}m{" "}
-              {String(seconds % 60).padStart(2, "0")}s
+              {upcoming ? "Starts" : "Ends"} in {auctionClock(seconds)}
               <span className="block text-xs text-muted-foreground font-normal mt-1">
                 <LocalTime value={upcoming ? lot.starts : lot.ends} />
               </span>
@@ -230,7 +232,9 @@ export function Room({
               {lot.secondChance
                 ? "Runner-up bid"
                 : lot.seq
-                  ? "High bid"
+                  ? live
+                    ? "High bid"
+                    : "Highest bid"
                   : "Starting bid"}{" "}
               · {lot.seq ?? 0} {lot.seq === 1 ? "bid" : "bids"}
             </p>
@@ -246,9 +250,28 @@ export function Room({
                 <bdi className="font-semibold">{lot.highBidderName}</bdi>
               </p>
             )}
-            <p className="text-sm">
-              Minimum increase {price(lot, lot.increment)}
-            </p>
+            {live || upcoming ? (
+              <p className="text-sm">
+                Minimum increase {price(lot, lot.increment)}
+              </p>
+            ) : (
+              <div className="mt-3 grid gap-2 text-sm">
+                <strong>Auction ended</strong>
+                {(lot.resolution === "released" ||
+                  lot.resolution === "expired") && (
+                  <p>
+                    This card was released back to the seller. The highest bid
+                    is not a completed sale.
+                  </p>
+                )}
+                <Link
+                  className="inline-flex min-h-11 items-center font-bold text-brand-text underline"
+                  href={"/" + lot.slug}
+                >
+                  Browse {lot.name} →
+                </Link>
+              </div>
+            )}
           </div>
         </div>
         {lot.offered && lot.deadline && (
@@ -345,7 +368,9 @@ export function Room({
         {(live || upcoming) && (
           <>
             {!lot.signed && (
-              <TicketButton href={link}>Sign in to bid</TicketButton>
+              <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-bg p-3 pb-[max(.75rem,env(safe-area-inset-bottom))] md:static md:border-0 md:p-0">
+                <TicketButton href={link}>Sign in to bid</TicketButton>
+              </div>
             )}
             <p className="text-sm text-muted-foreground">
               Bids are final. A late bid restores 30 seconds, up to{" "}
@@ -488,9 +513,16 @@ export function Room({
                     Bidding publicly as{" "}
                     <bdi className="font-bold">{lot.myBidderName}</bdi>
                   </p>
-                  <TicketButton type="submit" disabled={busy || disconnected}>
-                    Review bid
-                  </TicketButton>
+                  <div className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-[auto_1fr] items-center gap-3 border-t border-border bg-bg p-3 pb-[max(.75rem,env(safe-area-inset-bottom))] md:static md:block md:border-0 md:p-0">
+                    <span className="text-xs tabular-nums md:hidden">
+                      Minimum
+                      <br />
+                      <strong>{price(lot, lot.next)}</strong>
+                    </span>
+                    <TicketButton type="submit" disabled={busy || disconnected}>
+                      Review bid
+                    </TicketButton>
+                  </div>
                 </form>
               )
             ) : null}

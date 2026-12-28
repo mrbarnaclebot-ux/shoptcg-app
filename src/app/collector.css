@@ -21,7 +21,7 @@
     box-sizing: border-box;
   }
   &,
-  h1,
+  .chase-title,
   h2,
   h3,
   p {
@@ -194,14 +194,14 @@
     position: relative;
     padding: 58px 0 68px 1.7%;
   }
-  h1,
+  .chase-title,
   h2 {
     font-family: var(--font-poster), "Arial Narrow", sans-serif;
     text-transform: uppercase;
     font-weight: 900;
     font-variation-settings: "opsz" 72;
   }
-  h1,
+  .chase-title,
   h2 {
     font-size: clamp(92px, 9.55vw, 149px);
     line-height: 0.9;
@@ -209,7 +209,7 @@
     transform: skewX(-7deg);
     width: max-content;
   }
-  h1 {
+  .chase-title {
     margin-left: 7px;
   }
   em {
@@ -304,8 +304,8 @@
     stroke: none;
     overflow: visible;
   }
-  h1 span,
-  h1 em {
+  .chase-title span,
+  .chase-title em {
     display: block;
   }
   .art {
@@ -336,8 +336,8 @@
     }
     .hero.dealing:not(.replaying)
       :is(
-        h1 span,
-        h1 em,
+        .chase-title span,
+        .chase-title em,
         .pitch p,
         .actions,
         .sun,
@@ -717,7 +717,7 @@
       grid-template-columns: 47% 53%;
       min-height: 420px;
     }
-    h1 {
+    .chase-title {
       font-size: 9.9vw;
     }
     .actions .secondary {
@@ -788,7 +788,7 @@
       width: min(94%, 420px);
       margin: 12px 0 24px;
     }
-    h1 {
+    .chase-title {
       margin: auto;
       font-size: min(16.9vw, 88px);
       line-height: 0.91;
@@ -939,7 +939,7 @@
     }
   }
   @media (min-width: 721px) and (max-width: 1100px) {
-    h1 {
+    .chase-title {
       font-size: 9vw;
       margin-left: 2px;
     }
@@ -1023,11 +1023,11 @@
       --spring: cubic-bezier(0.2, 1.45, 0.35, 1);
       --glide: cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .dealing h1 span,
-    .dealing h1 em {
+    .dealing .chase-title span,
+    .dealing .chase-title em {
       animation: collector-slam 640ms var(--glide) backwards;
     }
-    .dealing h1 em {
+    .dealing .chase-title em {
       animation-delay: 125ms;
     }
     .dealing .pitch p,

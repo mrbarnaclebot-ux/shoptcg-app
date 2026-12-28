@@ -594,6 +594,7 @@ export async function lots(
     owner?: string;
     storeId?: string;
     viewer?: string;
+    stage?: "live" | "scheduled" | "ended";
     tab?: "bids" | "watchlist" | "orders";
     sort?: string;
     limit?: number;
@@ -718,6 +719,13 @@ export async function lots(
         filter.id ? eq(a.id, filter.id) : undefined,
         filter.storeId ? eq(a.storeId, filter.storeId) : undefined,
         filter.owner ? eq(store.ownerUserId, filter.owner) : undefined,
+        filter.stage === "live"
+          ? sql`${a.result} is null and ${a.starts}<=now() and ${a.ends}>now()`
+          : filter.stage === "scheduled"
+            ? sql`${a.result} is null and ${a.starts}>now()`
+            : filter.stage === "ended"
+              ? sql`(${a.result} is not null or ${a.ends}<=now())`
+              : undefined,
         publicFeed
           ? and(validSeller, isNull(a.result), sql`${a.ends}>now()`)
           : undefined,

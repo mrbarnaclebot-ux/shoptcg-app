@@ -1,3 +1,4 @@
+import { LocalTime } from "@/components/local-time";
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -103,7 +104,7 @@ export default async function RequestPage({
           <Ticket
             as="div"
             stub={
-              r.expiresAt ? (
+              r.expiresAt && !r.onlineOrder ? (
                 <>
                   {/* Where to walk to, from the first minute, not the last three. */}
                   {copy.showTable && r.tableLabel && (
@@ -123,6 +124,16 @@ export default async function RequestPage({
                 ? "Awaiting payment. The store accepted your order. Your items remain reserved."
                 : copy.sentNext}
             </p>
+            {r.onlineOrder && r.expiresAt && (
+              <div className="mb-4 grid gap-1 border-l-4 border-current pl-3 text-sm">
+                <strong>24-hour payment deadline</strong>
+                <LocalTime value={r.expiresAt} />
+                <HoldClock at={r.expiresAt.getTime()} soon={soon} />
+                The cards return to the store automatically unless the seller
+                marks this order paid by then. If you’ve transferred the money,
+                contact the seller now.
+              </div>
+            )}
             <p className="text-sm font-semibold">{copy.codeLabel}</p>
             <p
               data-testid="request-code"
@@ -166,7 +177,13 @@ export default async function RequestPage({
       ) : (
         <Ended
           {...COPY[r.status]}
-          sub={r.status === "declined" ? copy.declined : COPY[r.status].sub}
+          sub={
+            r.status === "expired" && r.onlineOrder
+              ? "The 24-hour payment window ended and the cards were released. If you already paid, contact the seller before placing another order."
+              : r.status === "declined"
+                ? copy.declined
+                : COPY[r.status].sub
+          }
           action={
             r.status === "expired" ? (
               <SendAgain slug={slug} lines={r.lines} />

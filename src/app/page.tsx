@@ -1,3 +1,5 @@
+import Link from "next/link";
+import Image from "next/image";
 import { appUrl } from "@/lib/deployed";
 import { Suspense } from "react";
 import { eq, and, isNull, ne } from "drizzle-orm";
@@ -27,22 +29,55 @@ export default function Home() {
       <Suspense
         fallback={
           <div
-            role="status"
-            className="min-h-screen px-[5%] py-8"
+            className="collector"
+            aria-busy="true"
             aria-label="Loading auctions"
           >
-            <p className="font-display text-3xl font-black">
-              tcgmart<span className="text-brand-text">.</span>app
-            </p>
-            <div className="grid gap-8 mt-16 md:grid-cols-2">
-              <div>
-                <p className="font-display font-black text-6xl uppercase md:text-8xl">
-                  Find your{" "}
-                  <span className="block text-brand-text">chase card.</span>
-                </p>
-                <p className="mt-6">Loading stores and auctions…</p>
+            <header>
+              <div className="wrap nav">
+                <Link className="brand" href="/">
+                  tcgmart<span>.</span>app
+                </Link>
+                <Link className="login" href="/account">
+                  Account
+                </Link>
               </div>
-              <div className="skeleton aspect-[1.14] rounded-xl" />
+            </header>
+            <div className="hero">
+              <div className="wrap inner">
+                <div className="pitch">
+                  <div className="chase-title" aria-hidden="true">
+                    <span>Find your</span> <em>chase card.</em>
+                  </div>
+                  <p>
+                    Discover verified TCG stores, watch your favorite cards and
+                    bid in live auctions.
+                  </p>
+                  <div className="actions">
+                    <a className="primary" href="#auctions">
+                      Explore auctions
+                    </a>
+                  </div>
+                </div>
+                <div className="stage">
+                  <div className="print">
+                    <div className="sun" />
+                  </div>
+                  <div className="fan">
+                    <div className="front art">
+                      <Image
+                        src="/collector/sv3pt5-199.png"
+                        alt=""
+                        width={360}
+                        height={504}
+                        sizes="(max-width: 600px) 43vw, (max-width: 900px) 240px, 330px"
+                        quality={70}
+                        preload
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         }

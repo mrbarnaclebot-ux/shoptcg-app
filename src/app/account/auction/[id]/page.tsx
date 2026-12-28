@@ -1,3 +1,4 @@
+import { Wordmark } from "@/components/wordmark";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,8 +11,16 @@ import { Room } from "./room";
 type Props = PageProps<"/account/auction/[id]">;
 export async function generateMetadata({ params }: Props) {
   const { id } = await params;
+  const [lot] = z.uuid().safeParse(id).success
+    ? await lots(getDb(), { id })
+    : [];
   return {
-    title: "Card auction",
+    title: lot ? lot.title + " auction · " + lot.name : "Card auction",
+    description: lot
+      ? [lot.title, lot.description, "Auction at " + lot.name]
+          .filter(Boolean)
+          .join(" · ")
+      : undefined,
     alternates: { canonical: "/account/auction/" + encodeURIComponent(id) },
   };
 }
@@ -23,10 +32,17 @@ export default function AuctionPage(props: Props) {
       className="bid-room mx-auto w-full max-w-5xl px-4 pt-3 pb-9 md:px-5 md:pt-6"
     >
       <div className="flex flex-wrap justify-between gap-2 font-bold mb-2 md:mb-6">
-        <Link className="inline-flex items-center min-h-11" href="/#auctions">
-          ← Auctions
+        <Wordmark href="/" />
+        <Link
+          className="inline-flex items-center min-h-11 text-sm hover:underline"
+          href="/#auctions"
+        >
+          Auctions
         </Link>
-        <Link className="inline-flex items-center min-h-11" href="/account">
+        <Link
+          className="inline-flex items-center min-h-11 text-sm hover:underline"
+          href="/account"
+        >
           My account
         </Link>
       </div>

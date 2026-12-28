@@ -92,3 +92,24 @@ export function underMarket(price: number | null, market: number | null) {
   const pct = Math.floor(((market - price) / market) * 100);
   return pct >= 5 ? pct : null;
 }
+
+/** Discount the final unit price once, including fixed prices. Never round a paid item to zero. */
+export function salePrice(base: number | null, pct: number | null) {
+  if (!pct || !base) return base;
+  return (
+    Math.max(1, Math.round((Math.round(base * 100) * (100 - pct)) / 100)) / 100
+  );
+}
+
+export function activePromotion(
+  s: {
+    promotionEnds: Date | null;
+    promotionPaused: boolean;
+    promotionPct: number | null;
+  },
+  now = Date.now(),
+) {
+  return s.promotionEnds && +s.promotionEnds > now && !s.promotionPaused
+    ? s.promotionPct
+    : null;
+}
