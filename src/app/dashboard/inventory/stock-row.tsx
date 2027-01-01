@@ -91,7 +91,9 @@ export function StockRow(props: {
                 {row.active &&
                   row.qty > 0 &&
                   price !== null &&
-                  (!row.inEvent || (row.inAuction && row.free > 0)) && <Sell row={row} />}
+                  (!row.inEvent || (row.inAuction && row.free > 0)) && (
+                    <Sell row={row} />
+                  )}
               </>
             )}
           </div>
@@ -108,7 +110,9 @@ export function StockRow(props: {
                 !off &&
                 (!row.inEvent || row.inAuction) &&
                 (!row.free ? (
-                  <span className="text-sm text-muted-foreground">{row.inAuction ? "All copies reserved" : "On hold"}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {row.inAuction ? "All copies reserved" : "On hold"}
+                  </span>
                 ) : (
                   <Link
                     href={"/dashboard/auctions?item=" + row.id + "#new-auction"}
@@ -120,17 +124,26 @@ export function StockRow(props: {
                     Auction
                   </Link>
                 ))}
-              {row.inAuction ? <Link href={"/dashboard/auctions?listing="+row.id} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline">Manage {row.auctionQty===1?"auction":"auctions"}</Link> : <button
-                type="button"
-                aria-expanded={editing}
-                onClick={() => {
-                  setFocusPrice(false);
-                  setEditing(!editing);
-                }}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 font-semibold underline decoration-brand decoration-[1.5px] underline-offset-[5px]"
-              >
-                {editing ? "Close" : "Edit"}
-              </button>}
+              {row.inAuction ? (
+                <Link
+                  href={"/dashboard/auctions?listing=" + row.id}
+                  className="inline-flex min-h-11 items-center font-semibold text-brand-text underline"
+                >
+                  Manage {row.auctionQty === 1 ? "auction" : "auctions"}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  aria-expanded={editing}
+                  onClick={() => {
+                    setFocusPrice(false);
+                    setEditing(!editing);
+                  }}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 font-semibold underline decoration-brand decoration-[1.5px] underline-offset-[5px]"
+                >
+                  {editing ? "Close" : "Edit"}
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -165,7 +178,9 @@ function Name({ row, price }: { row: Row; price: number | null }) {
       {!row.active && !row.removedAt && <HatchTag>Hidden from buyers</HatchTag>}
       {row.inEvent && (
         <HatchTag>
-          {row.inAuction ? `${row.qty} owned · ${row.auctionQty} at auction · ${row.heldQty} on hold · ${row.free} ${price && row.active ? "for sale" : "free"}` : "In a claim event"}
+          {row.inAuction
+            ? `${row.qty} owned · ${row.auctionQty} at auction · ${row.heldQty} on hold · ${row.free} ${price && row.active ? "for sale" : "free"}`
+            : "In a claim event"}
         </HatchTag>
       )}
     </div>
@@ -305,7 +320,12 @@ function Qty({ row }: { row: Row }) {
     });
   return (
     <>
-      <Stepper value={shown} min={row.inAuction ? row.heldQty + row.auctionQty : 0} label={`Quantity, ${row.name}`} onStep={step} />
+      <Stepper
+        value={shown}
+        min={row.inAuction ? row.heldQty + row.auctionQty : 0}
+        label={`Quantity, ${row.name}`}
+        onStep={step}
+      />
       {failed ? (
         <span className="text-sm font-semibold text-danger">Not saved.</span>
       ) : (

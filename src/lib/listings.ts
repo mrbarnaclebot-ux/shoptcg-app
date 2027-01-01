@@ -68,9 +68,17 @@ export type StockSort = "new" | "name" | "price-desc" | "price-asc" | "qty";
 
 /** Only a vendor can list fixed-price stock. Claims are exclusive. Each unreleased auction uses one copy. */
 export const canSellFixed = sql<boolean>`exists(select 1 from seller_access g join store s on s.owner_user_id=g.user_id where s.id=${listing.storeId} and g.vendor)`;
-export const auctionUnits = sql<number>`auction_units(${listing.id})`.mapWith(Number);
-const heldUnits = sql<number>`coalesce((select sum(${activeHold.qty}) from ${activeHold} where ${activeHold.listingId}=${listing.id}),0)`.mapWith(Number);
-export const freeUnits = sql<number>`(${listing.qty} - ${auctionUnits} - ${heldUnits})`.mapWith(Number);
+export const auctionUnits = sql<number>`auction_units(${listing.id})`.mapWith(
+  Number,
+);
+const heldUnits =
+  sql<number>`coalesce((select sum(${activeHold.qty}) from ${activeHold} where ${activeHold.listingId}=${listing.id}),0)`.mapWith(
+    Number,
+  );
+export const freeUnits =
+  sql<number>`(${listing.qty} - ${auctionUnits} - ${heldUnits})`.mapWith(
+    Number,
+  );
 const auctionReserved = sql<boolean>`${auctionUnits} > 0`;
 const inClaim = sql<boolean>`exists (
   select 1 from ${claimEventItem} join ${claimEvent} on ${claimEvent.id} = ${claimEventItem.eventId}
@@ -123,10 +131,7 @@ function filterConds(storeId: string, f: StockFilter) {
   if (f.forSale) conds.push(sql`not ${retailBlocked} and ${canSellFixed}`);
   if (f.inStock) conds.push(gt(listing.qty, 0));
   if (f.forAuction)
-    conds.push(
-      gt(listing.qty, 0),
-      sql`not ${inClaim} and ${freeUnits} > 0`,
-    );
+    conds.push(gt(listing.qty, 0), sql`not ${inClaim} and ${freeUnits} > 0`);
   if (f.q) {
     // Every word, any order, anywhere in the name, set or number.
     const number = pick(listing.number, catalogItem.number);
@@ -222,11 +227,7 @@ export async function listStock(db: Db, storeId: string, f: StockFilter = {}) {
     .where(where)
     .orderBy(
       // Nothing left to take: none in stock, or every copy on someone's hold.
-      ...(f.soldOutLast
-        ? [
-            sql`${freeUnits} <= 0`,
-          ]
-        : []),
+      ...(f.soldOutLast ? [sql`${freeUnits} <= 0`] : []),
       ...orderBy(f.sort, name, cols.market),
     )
     .limit(f.limit ?? PAGE_ROWS)
@@ -963,12 +964,7 @@ export async function promotionPreview(db: Db, storeId: string) {
       .innerJoin(store, eq(store.id, listing.storeId))
       .leftJoin(catalogItem, eq(catalogItem.id, listing.catalogItemId))
       .leftJoin(latest, eq(latest.catalogItemId, listing.catalogItemId))
-      .where(
-        and(
-          where,
-          sql`${price}>0 and ${freeUnits}>0`,
-        ),
-      )
+      .where(and(where, sql`${price}>0 and ${freeUnits}>0`))
       .orderBy(desc(listing.createdAt), listing.id)
       .limit(4),
   ]);

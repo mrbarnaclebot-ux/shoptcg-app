@@ -174,7 +174,7 @@ export function Room({
   return (
     <article className="grid pb-24 md:pb-0 min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-3 [overflow-wrap:anywhere] md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-8">
       <div className="grid min-w-0 gap-1 md:col-start-2">
-          <BackToStore slug={lot.slug} id={"lot-"+lot.id} />
+        <BackToStore slug={lot.slug} id={"lot-" + lot.id} />
         <div className="flex flex-wrap items-center justify-between gap-x-2">
           <Link
             href={"/" + lot.slug}

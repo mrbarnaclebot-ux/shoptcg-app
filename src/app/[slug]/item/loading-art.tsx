@@ -20,8 +20,13 @@ export function previousScan(id: string) {
 let returnTo:
   { id: string; path: string; query: string; top: number } | undefined;
 
-export function rememberGridPosition(id:string){
-  returnTo={id,path:location.pathname,query:location.search,top:window.scrollY};
+export function rememberGridPosition(id: string) {
+  returnTo = {
+    id,
+    path: location.pathname,
+    query: location.search,
+    top: window.scrollY,
+  };
 }
 
 // Only a click on this seller's own grid can provide a filtered destination.

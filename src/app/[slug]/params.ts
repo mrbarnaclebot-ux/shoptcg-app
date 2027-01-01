@@ -11,8 +11,8 @@ const one = <T extends z.ZodType>(t: T) =>
   );
 
 const filterSchema = z.object({
-  view: one(z.enum(["sale","auctions"])),
-  lotSort: one(z.enum(["new","count","opening"])),
+  view: one(z.enum(["sale", "auctions"])),
+  lotSort: one(z.enum(["new", "count", "opening"])),
   lotPage: one(z.coerce.number().int().min(2).max(10000)),
   item: one(z.uuid()),
   type: one(z.enum(["raw", "graded", "sealed", "other"])),
@@ -31,14 +31,14 @@ const filterSchema = z.object({
 
 export function parseFilter(raw: Raw): PublicFilter {
   const f = filterSchema.parse(raw);
-  const {lang, ...rest} = f;
+  const { lang, ...rest } = f;
   return { ...rest, langs: lang };
 }
 
 /** The store URL for a filter, with defaults left out so links stay short. */
 export function filterHref(slug: string, f: PublicFilter) {
   const p = new URLSearchParams();
-  if (f.view) p.set("view",f.view);
+  if (f.view) p.set("view", f.view);
   if (f.item) p.set("item", f.item);
   if (f.lotSort) p.set("lotSort", f.lotSort);
   if (f.lotPage && f.lotPage > 1) p.set("lotPage", String(f.lotPage));

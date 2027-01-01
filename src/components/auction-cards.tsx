@@ -61,8 +61,13 @@ function Photo({ lot }: { lot: Preview }) {
 }
 
 function OpenLabel() {
-  const {pending} = useLinkStatus();
-  return <span className="lot-action" data-pending={pending || undefined}>{pending?"Opening…":"View auction"} <ArrowRight size={18} aria-hidden /></span>;
+  const { pending } = useLinkStatus();
+  return (
+    <span className="lot-action" data-pending={pending || undefined}>
+      {pending ? "Opening…" : "View auction"}{" "}
+      <ArrowRight size={18} aria-hidden />
+    </span>
+  );
 }
 
 export function AuctionCards<T extends Preview>({
@@ -71,7 +76,7 @@ export function AuctionCards<T extends Preview>({
   watch,
 }: {
   lots: T[];
-  grid?:string;
+  grid?: string;
   watch?: (lot: T) => ReactNode;
 }) {
   const router = useRouter();
@@ -84,7 +89,13 @@ export function AuctionCards<T extends Preview>({
       1000,
     );
     const refresh = () => {
-      if (!document.hidden && !document.querySelector(".lot-action[data-pending], .lot-open:active, [data-browsing]")) router.refresh();
+      if (
+        !document.hidden &&
+        !document.querySelector(
+          ".lot-action[data-pending], .lot-open:active, [data-browsing]",
+        )
+      )
+        router.refresh();
     };
     const poll = setInterval(refresh, 15000);
     document.addEventListener("visibilitychange", refresh);
@@ -100,11 +111,18 @@ export function AuctionCards<T extends Preview>({
         <article className="lot-card" key={lot.id}>
           <Link
             className="lot-open"
-            id={"listing-lot-"+lot.id}
+            id={"listing-lot-" + lot.id}
             href={"/account/auction/" + lot.id}
             onClick={(event) => {
-              if(event.metaKey || event.ctrlKey || event.altKey || event.shiftKey ||event.button!==0)return;
-              if(grid)rememberGridPosition("lot-"+lot.id);
+              if (
+                event.metaKey ||
+                event.ctrlKey ||
+                event.altKey ||
+                event.shiftKey ||
+                event.button !== 0
+              )
+                return;
+              if (grid) rememberGridPosition("lot-" + lot.id);
               rememberAuction({
                 id: lot.id,
                 title: lot.title,
@@ -116,7 +134,9 @@ export function AuctionCards<T extends Preview>({
           >
             <span className="lot-photo">
               <Photo lot={lot} />
-              {grid && lot.phase==="live" && <span className="lot-live">Live</span>}
+              {grid && lot.phase === "live" && (
+                <span className="lot-live">Live</span>
+              )}
             </span>
             <span className="lot-info">
               <span className="lot-timing">

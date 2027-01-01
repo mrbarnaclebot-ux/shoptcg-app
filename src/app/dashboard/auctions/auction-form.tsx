@@ -278,9 +278,7 @@ export function AuctionForm({
                 Closes around <LocalTime value={end} />
               </p>
             )}
-            <p>
-              One copy will be reserved. {selected.qty - 1} remaining.
-            </p>
+            <p>One copy will be reserved. {selected.qty - 1} remaining.</p>
           </div>
         )}
         <label className="flex min-h-11 items-center gap-3">

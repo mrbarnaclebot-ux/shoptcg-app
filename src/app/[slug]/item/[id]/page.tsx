@@ -240,7 +240,14 @@ function Details({ item, store }: { item: PublicItem; store: PublicStore }) {
         </h1>
         <p className="num mt-2 text-muted-foreground">{metaLine(item)}</p>
       </div>
-      {item.auctionQty > 0 && <Link href={filterHref(store.slug,{view:"auctions",item:item.id})} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline">View auction copies ({item.auctionQty})</Link>}
+      {item.auctionQty > 0 && (
+        <Link
+          href={filterHref(store.slug, { view: "auctions", item: item.id })}
+          className="inline-flex min-h-11 items-center font-semibold text-brand-text underline"
+        >
+          View auction copies ({item.auctionQty})
+        </Link>
+      )}
       {item.qty > 0 && tag && (
         // The buyer's currency leads, as on the tiles; USD is the small print.
         <HangTag

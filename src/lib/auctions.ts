@@ -627,7 +627,9 @@ export async function lots(
   );
   const rows = await db
     .select({
-      total: filter.stock ? sql<number>`count(*) over()`.mapWith(Number) : sql<number>`0`,
+      total: filter.stock
+        ? sql<number>`count(*) over()`.mapWith(Number)
+        : sql<number>`0`,
       lot: {
         id: a.id,
         storeId: a.storeId,
@@ -732,7 +734,13 @@ export async function lots(
         filter.listingId ? eq(a.listingId, filter.listingId) : undefined,
         f?.type ? eq(listing.kind, f.type) : undefined,
         f?.langs?.length ? inArray(listing.language, f.langs) : undefined,
-        ...(f?.q ? wordConds(f.q, [a.title, a.description], sql`coalesce(${listing.number}, ${catalogItem.number})`) : []),
+        ...(f?.q
+          ? wordConds(
+              f.q,
+              [a.title, a.description],
+              sql`coalesce(${listing.number}, ${catalogItem.number})`,
+            )
+          : []),
         filter.owner ? eq(store.ownerUserId, filter.owner) : undefined,
         filter.stage === "live"
           ? sql`${a.result} is null and ${a.starts}<=now() and ${a.ends}>now()`
@@ -742,7 +750,12 @@ export async function lots(
               ? sql`(${a.result} is not null or ${a.ends}<=now())`
               : undefined,
         publicFeed
-          ? and(validSeller, filter.storeId && filter.listingId ? isNull(a.released) : and(isNull(a.result), sql`${a.ends}>now()`))
+          ? and(
+              validSeller,
+              filter.storeId && filter.listingId
+                ? isNull(a.released)
+                : and(isNull(a.result), sql`${a.ends}>now()`),
+            )
           : undefined,
         filter.tab === "watchlist"
           ? saved
@@ -756,9 +769,13 @@ export async function lots(
     .orderBy(
       ...(publicFeed
         ? [
-            ...(filter.sort === "new" ? [desc(a.createdAt)] :
-                filter.sort === "opening" ? [asc(a.currency), asc(a.opening)] :
-                filter.sort === "count" ? [sql`${b.seq} desc nulls last`] : [sql`${a.starts} > now()`]),
+            ...(filter.sort === "new"
+              ? [desc(a.createdAt)]
+              : filter.sort === "opening"
+                ? [asc(a.currency), asc(a.opening)]
+                : filter.sort === "count"
+                  ? [sql`${b.seq} desc nulls last`]
+                  : [sql`${a.starts} > now()`]),
             asc(a.ends),
           ]
         : filter.owner
@@ -780,7 +797,9 @@ export async function lots(
     return {
       ...r,
       ...lot,
-      description: lot.description.replace(/\bJA$/, "JP").replace(/\bZH$/, "CN"),
+      description: lot.description
+        .replace(/\bJA$/, "JP")
+        .replace(/\bZH$/, "CN"),
       now: time,
       phase: phase(lot, time),
       next: next > cap ? null : next,

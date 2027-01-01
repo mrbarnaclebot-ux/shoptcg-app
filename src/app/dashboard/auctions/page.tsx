@@ -51,7 +51,14 @@ async function Manager({ searchParams }: Props) {
   const [inventory, selection, auctions, timeZone] = await Promise.all([
     auctionOptions(db, store.id),
     chosen.success ? auctionOptions(db, store.id, { id: chosen.data }) : [],
-    lots(db, { owner: user.id, viewer: user.id, listingId, stage, offset, limit: 41 }),
+    lots(db, {
+      owner: user.id,
+      viewer: user.id,
+      listingId,
+      stage,
+      offset,
+      limit: 41,
+    }),
     sellerTimeZone(),
   ]);
   const date = (d: Date) =>
@@ -120,9 +127,7 @@ async function Manager({ searchParams }: Props) {
           </div>
         ) : !inventory.length ? (
           <div className="grid gap-3 p-4">
-            <p>
-              Choose a visible item with a free copy outside a claim event.
-            </p>
+            <p>Choose a visible item with a free copy outside a claim event.</p>
             <Link href="/dashboard/inventory" className={lineButton}>
               View inventory
             </Link>
@@ -147,7 +152,11 @@ async function Manager({ searchParams }: Props) {
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-bold">Your auctions</h2>
-        {listingId && <Link className="underline" href="/dashboard/auctions">Show all items</Link>}
+        {listingId && (
+          <Link className="underline" href="/dashboard/auctions">
+            Show all items
+          </Link>
+        )}
         <nav aria-label="Filter auctions" className="flex flex-wrap gap-1">
           {["all", "live", "scheduled", "ended"].map((v) => (
             <Link
@@ -289,14 +298,18 @@ async function Manager({ searchParams }: Props) {
 
       {offset > 0 && (
         <Link
-          href={"?stage=" + (stage ?? "all") + "&page=" + (offset / 40 - 1) + scope}
+          href={
+            "?stage=" + (stage ?? "all") + "&page=" + (offset / 40 - 1) + scope
+          }
         >
           Previous
         </Link>
       )}
       {auctions.length > 40 && (
         <Link
-          href={"?stage=" + (stage ?? "all") + "&page=" + (offset / 40 + 1) + scope}
+          href={
+            "?stage=" + (stage ?? "all") + "&page=" + (offset / 40 + 1) + scope
+          }
         >
           Next
         </Link>

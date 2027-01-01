@@ -111,7 +111,12 @@ export async function proxy(req: NextRequest) {
   if (typeof gone === "object" && gone) {
     if ("auction" in gone)
       return NextResponse.redirect(
-        new URL(gone.auction === "multiple" ? `/${slug}?view=auctions&item=${id}` : "/account/auction/" + gone.auction, req.url),
+        new URL(
+          gone.auction === "multiple"
+            ? `/${slug}?view=auctions&item=${id}`
+            : "/account/auction/" + gone.auction,
+          req.url,
+        ),
         307,
       );
     const to = req.nextUrl.clone();
