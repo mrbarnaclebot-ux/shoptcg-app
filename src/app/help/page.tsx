@@ -256,10 +256,10 @@ export default function HelpPage() {
               <p>
                 Verified vendors can open their store in online mode, then
                 choose Auction beside an item in Inventory or open Manage
-                auctions. Select a visible, available item with no holds. Upload
+                auctions. Select an item with a free copy. Upload
                 your own front and back photos of the exact copy. Make sure all
-                four corners and any damage are visible. Publishing reserves the
-                entire listing until cancellation, an unsold close or handoff
+                four corners and any damage are visible. Publishing reserves just
+                that copy until cancellation, an unsold close or handoff
                 resolution. Handoff deducts one copy. Cancel only before the
                 first bid.
               </p>

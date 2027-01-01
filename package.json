@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint && prettier --check .",
+    "lint": "pnpm typecheck && pnpm exec vitest run src/lib/auctions.test.ts src/lib/sales.test.ts src/lib/requests.test.ts && eslint && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",

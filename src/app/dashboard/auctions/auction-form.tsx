@@ -279,12 +279,7 @@ export function AuctionForm({
               </p>
             )}
             <p>
-              One copy for auction.{" "}
-              {selected.qty > 1
-                ? "All " +
-                  selected.qty +
-                  " copies on this listing will be reserved."
-                : "This copy will be reserved."}
+              One copy will be reserved. {selected.qty - 1} remaining.
             </p>
           </div>
         )}

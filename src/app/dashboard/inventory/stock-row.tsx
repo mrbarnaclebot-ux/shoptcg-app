@@ -72,7 +72,7 @@ export function StockRow(props: {
             {props.discount &&
               price &&
               !off &&
-              !row.inEvent &&
+              (!row.inEvent || row.inAuction) &&
               !row.fullyHeld && (
                 <p className="text-sm font-bold text-brand-text">
                   Sale · USD {salePrice(price, props.discount)!.toFixed(2)}
@@ -83,14 +83,7 @@ export function StockRow(props: {
             {LANGUAGE_LABEL[row.language]}
           </span>
           <div className="col-span-3 col-start-1 row-start-2 flex flex-wrap items-center gap-2 sm:col-span-2 sm:col-start-2 lg:col-span-1 lg:col-start-4 lg:row-start-1">
-            {row.inAuction ? (
-              <Link
-                href="/dashboard/auctions"
-                className="inline-flex min-h-11 items-center font-semibold text-brand-text underline"
-              >
-                Manage auction
-              </Link>
-            ) : removed ? (
+            {removed ? (
               <Restore row={row} />
             ) : (
               <>
@@ -98,7 +91,7 @@ export function StockRow(props: {
                 {row.active &&
                   row.qty > 0 &&
                   price !== null &&
-                  !row.inEvent && <Sell row={row} />}
+                  (!row.inEvent || (row.inAuction && row.free > 0)) && <Sell row={row} />}
               </>
             )}
           </div>
@@ -109,12 +102,12 @@ export function StockRow(props: {
               setEditing(true);
             }}
           />
-          {!removed && !row.inAuction && (
+          {!removed && (
             <div className="col-start-2 col-span-2 row-start-3 flex flex-wrap items-center gap-2 lg:col-span-1 lg:col-start-6 lg:row-start-1 lg:justify-end">
               {props.canAuction &&
                 !off &&
-                !row.inEvent &&
-                (row.held ? (
+                (!row.inEvent || row.inAuction) &&
+                (!row.free ? (
                   <span className="text-sm text-muted-foreground">On hold</span>
                 ) : (
                   <Link
@@ -127,7 +120,7 @@ export function StockRow(props: {
                     Auction
                   </Link>
                 ))}
-              <button
+              {row.inAuction ? <Link href={"/dashboard/auctions?listing="+row.id} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline">Manage {row.auctionQty===1?"auction":"auctions"}</Link> : <button
                 type="button"
                 aria-expanded={editing}
                 onClick={() => {
@@ -137,7 +130,7 @@ export function StockRow(props: {
                 className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 font-semibold underline decoration-brand decoration-[1.5px] underline-offset-[5px]"
               >
                 {editing ? "Close" : "Edit"}
-              </button>
+              </button>}
             </div>
           )}
         </div>
@@ -172,7 +165,7 @@ function Name({ row, price }: { row: Row; price: number | null }) {
       {!row.active && !row.removedAt && <HatchTag>Hidden from buyers</HatchTag>}
       {row.inEvent && (
         <HatchTag>
-          {row.inAuction ? "In an auction" : "In a claim event"}
+          {row.inAuction ? `${row.qty} owned · ${row.auctionQty} at auction · ${row.heldQty} on hold · ${row.free} free` : "In a claim event"}
         </HatchTag>
       )}
     </div>
@@ -312,7 +305,7 @@ function Qty({ row }: { row: Row }) {
     });
   return (
     <>
-      <Stepper value={shown} label={`Quantity, ${row.name}`} onStep={step} />
+      <Stepper value={shown} min={row.inAuction ? row.heldQty + row.auctionQty : 0} label={`Quantity, ${row.name}`} onStep={step} />
       {failed ? (
         <span className="text-sm font-semibold text-danger">Not saved.</span>
       ) : (

@@ -23,7 +23,7 @@ import {
 import { altPrice } from "@/lib/fx";
 import {
   countStock,
-  inOpenEvent,
+  retailBlocked,
   canSellFixed,
   listStock,
   type StockRow,
@@ -104,6 +104,10 @@ export async function getPublicStore(db: Db, slug: string) {
 export type Sort = "price-desc" | "price-asc" | "name" | "new";
 
 export type PublicFilter = {
+  view?: "sale" | "auctions";
+  lotSort?: "new" | "count" | "opening";
+  lotPage?: number;
+  item?: string;
   type?: "raw" | "graded" | "sealed" | "other";
   langs?: ("en" | "ja" | "zh")[];
   q?: string;
@@ -125,7 +129,7 @@ function toPublic(s: PublicStore, held: Held) {
     const hold = held.get(r.id);
     const price = salePrice(
       base,
-      r.qty > (hold?.qty ?? 0) ? s.promotionPct : null,
+      r.qty - r.auctionQty > (hold?.qty ?? 0) ? s.promotionPct : null,
     );
     return {
       id: r.id,
@@ -150,10 +154,11 @@ function toPublic(s: PublicStore, held: Held) {
       originalPrice: base !== price ? base : null,
       alt: altPrice(price, s.fxRate),
       underPct: underMarket(price, r.market),
-      qty: r.qty,
+      qty: r.qty - r.auctionQty,
+      auctionQty: r.auctionQty,
       // Listed in the last week: the tile flags it, the header counts them.
       isNew: +r.createdAt > Date.now() - NEW_MS,
-      available: Math.max(0, r.qty - (hold?.qty ?? 0)),
+      available: Math.max(0, r.qty - r.auctionQty - (hold?.qty ?? 0)),
       // Whole minutes until the hold lapses, at least 1; null when not held.
       holdMin: hold?.endsAt
         ? Math.max(1, Math.ceil((+hold.endsAt - Date.now()) / 60_000))
@@ -200,7 +205,7 @@ export async function storeSummary(db: Db, storeId: string) {
     eq(listing.storeId, storeId),
     eq(listing.active, true),
     isNull(listing.removedAt),
-    sql`not ${inOpenEvent}`,
+    sql`not ${retailBlocked}`,
     canSellFixed,
   );
   const [[{ items, fresh }], [{ updatedOn }]] = await Promise.all([
@@ -253,7 +258,7 @@ export async function publicAuctionForItem(
   id: string,
 ) {
   if (!UUID.test(id)) return null;
-  const [row] = await db
+  const rows = await db
     .select({ id: auction.id })
     .from(auction)
     .innerJoin(listing, eq(auction.listingId, listing.id))
@@ -269,12 +274,12 @@ export async function publicAuctionForItem(
         isNull(store.suspendedAt),
         eq(sellerAccess.vendor, true),
         eq(sellerAccess.auctioneer, true),
-        // Match auctionReserved through winner pickup and any runner-up offer.
+        // Match the reservation through winner pickup and any runner-up offer.
         isNull(auction.released),
       ),
     )
-    .limit(1);
-  return row?.id ?? null;
+    .limit(2);
+  return rows.length > 1 ? "multiple" : (rows[0]?.id ?? null);
 }
 
 /** Whether this store shows this listing: what getPublicItem finds, for the proxy's 404. */
@@ -289,7 +294,7 @@ export async function publicItemExists(db: Db, storeId: string, id: string) {
         eq(listing.storeId, storeId),
         eq(listing.active, true),
         isNull(listing.removedAt),
-        sql`not ${inOpenEvent}`,
+        sql`not ${retailBlocked}`,
         canSellFixed,
       ),
     )
