@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { Segmented } from "@/components/segmented";
 import { TicketButton } from "@/components/ticket-button";
 import { Input } from "@/components/ui/input";
@@ -9,13 +9,10 @@ import { Label } from "@/components/ui/label";
 import { usd } from "@/lib/format";
 import { createEventAction } from "../actions";
 
-type Stock = {
-  id: string;
-  name: string;
-  meta: string;
-  qty: number;
-  price: number | null;
-};
+import { stockPage } from "./stock";
+
+type Results = Awaited<ReturnType<typeof stockPage>>;
+type Stock = Results["items"][number];
 type Picked = { price: string; max: string };
 
 const LENGTHS = [
@@ -49,7 +46,7 @@ const whole = (v: string, min: number, max: number) => {
 };
 
 /** Name, when and how long, the rules, then which stock goes in. */
-export function NewEventForm({ stock }: { stock: Stock[] }) {
+export function NewEventForm({ initial }: { initial: Results }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -71,9 +68,23 @@ export function NewEventForm({ stock }: { stock: Stock[] }) {
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<Record<string, Picked>>({});
 
-  const shown = stock.filter((s) =>
-    `${s.name} ${s.meta}`.toLowerCase().includes(q.trim().toLowerCase()),
-  );
+  const [page, setPage] = useState(0);
+  const [results, setResults] = useState(initial);
+  const [failed, setFailed] = useState(false);
+  const query = q.trim();
+  const loading = results.q !== query || results.page !== page;
+  useEffect(() => {
+    if(!loading || failed) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      stockPage(query,page).then(
+        rows => { if(active) setResults(rows); },
+        () => { if(active) setFailed(true); },
+      );
+    }, 200);
+    return () => { active=false; clearTimeout(timer); };
+  }, [query,page,loading,failed]);
+  const shown = loading ? [] : results.items;
   const count = Object.keys(picked).length;
 
   const toggle = (s: Stock) =>
@@ -296,9 +307,10 @@ export function NewEventForm({ stock }: { stock: Stock[] }) {
           aria-label="Find in stock"
           placeholder="Find in stock"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+            maxLength={100}
+            onChange={(e) => { setFailed(false);setPage(0);setQ(e.target.value); }}
         />
-        {!stock.length && (
+        {failed ? <button className="min-h-11 underline" type="button" onClick={()=>setFailed(false)}>Couldn’t load stock. Try again</button> : loading ? <p role="status">Searching inventory…</p> : !shown.length && (query || page) ? <p>No matching items.</p> : !shown.length && (
           <p className="font-semibold">
             Nothing in stock to add. Add stock first.
           </p>
@@ -356,6 +368,11 @@ export function NewEventForm({ stock }: { stock: Stock[] }) {
             );
           })}
         </ul>
+        {(page>0 || results.more) && <nav aria-label="Stock pages" className="flex items-center gap-4">
+          <button type="button" className="min-h-11 underline disabled:opacity-50" disabled={loading || !page} onClick={()=>setPage(page-1)}>Previous</button>
+          <span role="status">Page {page+1} · {count} picked</span>
+          <button type="button" className="min-h-11 underline disabled:opacity-50" disabled={loading || !results.more} onClick={()=>setPage(page+1)}>Next</button>
+        </nav>}
       </fieldset>
 
       {error && (

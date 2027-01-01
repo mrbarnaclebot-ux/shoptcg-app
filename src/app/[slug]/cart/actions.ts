@@ -6,7 +6,12 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { getCurrentUser, purchaseGate } from "@/lib/session";
 import { ensureBuyerSid, readBuyerSid } from "@/lib/buyer-session";
-import { parseCheckout, storeOffer, type CheckoutErrors } from "@/lib/checkout";
+import {
+  checkoutKey,
+  parseCheckout,
+  storeOffer,
+  type CheckoutErrors,
+} from "@/lib/checkout";
 import { seedAllowed } from "@/lib/e2e-seed";
 import { previewing } from "@/lib/preview";
 import { pushNewRequest } from "@/lib/push";
@@ -17,7 +22,7 @@ import { getPublicStore } from "@/lib/storefront";
 import { addressHash } from "../address-hash";
 
 export type SendResult =
-  | { paymentChanged: true }
+  | { optionsChanged: true }
   | { accountChanged: true }
   | { repriced: true }
   | { ok: true; id: string; code: string }
@@ -80,7 +85,10 @@ export async function sendRequest(
   if (fields.success && !lines.success) return { empty: true };
   const db = getDb();
   const store = await getPublicStore(db, slug);
-  const checkout = store ? parseCheckout(storeOffer(store), raw) : null;
+  const offer = store && storeOffer(store);
+  if (offer && raw.offer !== checkoutKey(offer))
+    return { optionsChanged: true };
+  const checkout = offer ? parseCheckout(offer, raw) : null;
   // Every field's message at once, so the buyer fixes them in one go.
   if (!fields.success || (checkout && "errors" in checkout)) {
     const e = fields.success ? {} : z.flattenError(fields.error).fieldErrors;
@@ -94,9 +102,10 @@ export async function sendRequest(
   }
   if (
     checkout?.value &&
-    (checkout.value.payWith ?? "") !== String(raw.payWith ?? "")
+    ((checkout.value.payWith ?? "") !== String(raw.payWith ?? "") ||
+      (checkout.value.fulfil ?? "") !== String(raw.fulfil ?? ""))
   )
-    return { paymentChanged: true };
+    return { optionsChanged: true };
   if (!lines.success) return { empty: true };
   // The owner's preview sends a test request, open or not.
   const isTest = Boolean(store) && (await previewing(slug));
@@ -135,6 +144,7 @@ export async function sendRequest(
     throw new Error("Request not sent");
   }
   if (!r.ok) {
+    if ("optionsChanged" in r) return { optionsChanged: true };
     if ("repriced" in r) return { repriced: true };
     if ("closed" in r) return { closed: true };
     if ("reservations" in r)

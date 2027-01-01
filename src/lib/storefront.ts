@@ -26,6 +26,7 @@ import {
   retailBlocked,
   canSellFixed,
   listStock,
+  retailStock,
   type StockRow,
 } from "@/lib/listings";
 import { heldByListing, type Held } from "@/lib/request-reads";
@@ -245,7 +246,7 @@ export type Missing = "store" | "item" | "claim" | "request";
 export async function getPublicItem(db: Db, s: PublicStore, id: string) {
   if (!UUID.test(id)) return null;
   const [rows, held] = await Promise.all([
-    listStock(db, s.id, { id, forSale: true }),
+    retailStock(db, s.id, { id }),
     heldByListing(db, s.id, [id]),
   ]);
   return rows[0] ? toPublic(s, held)(rows[0]) : null;
@@ -327,7 +328,7 @@ export async function getPublicItems(db: Db, s: PublicStore, ids: string[]) {
   const ok = ids.filter((id) => UUID.test(id)).slice(0, 30);
   if (!ok.length) return [];
   const [rows, held] = await Promise.all([
-    listStock(db, s.id, { ids: ok, forSale: true }),
+    retailStock(db, s.id, { ids: ok }),
     heldByListing(db, s.id, ok),
   ]);
   return rows.map(toPublic(s, held));

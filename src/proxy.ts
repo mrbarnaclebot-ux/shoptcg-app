@@ -6,7 +6,7 @@ import { getAuth } from "@/lib/auth";
 import { BUYER_COOKIE } from "@/lib/buyer-session";
 import { canonicalRedirect } from "@/lib/canonical-host";
 import { eventExists } from "@/lib/claim-events";
-import { buyerRequest } from "@/lib/request-reads";
+import { ownsRequest } from "@/lib/request-reads";
 import { RESERVED_SLUGS, slugSchema } from "@/lib/slug";
 import {
   getPublicStore,
@@ -56,7 +56,7 @@ async function missing(
       ? guest
       : null;
   if (!sid || !UUID.test(id)) return "request";
-  return (await buyerRequest(db, id, sid))?.slug === slug ? null : "request";
+  return (await ownsRequest(db, store.id, id, sid)) ? null : "request";
 }
 
 /** A real 404. The page says what was missing and, in a store, links back. */
