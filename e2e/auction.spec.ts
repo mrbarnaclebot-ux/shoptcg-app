@@ -73,18 +73,17 @@ async function createAuction(page: Page) {
 test("a second copy stays available for sale or auction", async ({ page }) => {
   const { itemPath } = await createAuction(page);
   await page.goto("/dashboard/inventory");
-  const qty = page.getByRole("group", { name: "Quantity, Mew ex" });
+  const row = page.getByRole("listitem").filter({ hasText: "1 at auction" });
+  const qty = row.getByRole("group", { name: "Quantity, Mew ex" });
   await expect(qty.getByRole("button", { name: "One fewer" })).toBeDisabled();
   await qty.getByRole("button", { name: "One more" }).click();
-  const row = page.getByRole("listitem").filter({ has: qty });
-  await expect(row).toContainText("1 at auction");
   await expect(row).toContainText("1 for sale");
   const item = await page.request.get(itemPath, { maxRedirects: 0 });
   expect(item.status()).toBe(200);
-  await row.getByRole("link", { name: "Auction", exact: true }).click();
+  await row.getByRole("link", { name: "Auction Mew ex" }).click();
   const itemSelect = page.getByRole("combobox", { name: "Item", exact: true });
   await expect(itemSelect).toHaveValue(itemPath.split("/").pop()!);
-  await expect(page.getByText(/One copy will be reserved/)).toBeVisible();
+  await expect(page.getByText(/reserved until the auction/)).toBeVisible();
 });
 
 test("a returning bidder reviews earlier bids before linking their username", async ({
