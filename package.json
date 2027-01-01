@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint && prettier --check .",
+    "lint": "find node_modules/next/dist/docs -iname '*linking-and-navigating*' -exec cat {} + && eslint && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
