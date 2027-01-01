@@ -108,7 +108,7 @@ export function StockRow(props: {
                 !off &&
                 (!row.inEvent || row.inAuction) &&
                 (!row.free ? (
-                  <span className="text-sm text-muted-foreground">On hold</span>
+                  <span className="text-sm text-muted-foreground">{row.inAuction ? "All copies reserved" : "On hold"}</span>
                 ) : (
                   <Link
                     href={"/dashboard/auctions?item=" + row.id + "#new-auction"}
@@ -165,7 +165,7 @@ function Name({ row, price }: { row: Row; price: number | null }) {
       {!row.active && !row.removedAt && <HatchTag>Hidden from buyers</HatchTag>}
       {row.inEvent && (
         <HatchTag>
-          {row.inAuction ? `${row.qty} owned · ${row.auctionQty} at auction · ${row.heldQty} on hold · ${row.free} free` : "In a claim event"}
+          {row.inAuction ? `${row.qty} owned · ${row.auctionQty} at auction · ${row.heldQty} on hold · ${row.free} ${price && row.active ? "for sale" : "free"}` : "In a claim event"}
         </HatchTag>
       )}
     </div>

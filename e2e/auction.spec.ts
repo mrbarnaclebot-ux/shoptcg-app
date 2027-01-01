@@ -165,8 +165,38 @@ test("local currency, signed-in watch, confirmation and public bidder names", as
           .evaluate((img: HTMLImageElement) => img.naturalWidth),
       )
       .toBeGreaterThan(0);
-    await card.click();
+    await card.getByText("View auction", { exact: true }).click();
     await expect(buyer).toHaveURL(page.url());
+  }
+  const filtered = "/" + storeSlug + "?view=auctions&q=Mew";
+  await buyer.goto(filtered);
+  const tile = buyer.locator('article a[href="' + auctionPath + '"]');
+  for (const target of [tile.locator("img"), tile.locator(".lot-title")]) {
+    await target.click();
+    await expect(buyer).toHaveURL(page.url());
+    await buyer
+      .getByRole("link", { name: "Back to store", exact: true })
+      .click();
+    await expect(buyer).toHaveURL(filtered);
+  }
+  await tile.press("Enter");
+  await expect(buyer).toHaveURL(page.url());
+  {
+    const room = page.url();
+    await page.goto("/" + storeSlug);
+    await page
+      .getByRole("navigation", { name: "Browse store" })
+      .getByRole("link", { name: "For sale" })
+      .click();
+    await expect(page).toHaveURL("/" + storeSlug + "?view=sale");
+    await expect(page.locator(".lot-card")).toHaveCount(0);
+    await page
+      .getByRole("navigation", { name: "Browse store" })
+      .getByRole("link", { name: /Auctions/ })
+      .click();
+    await page.getByText("View auction", { exact: true }).click();
+    await expect(page).toHaveURL(room);
+    await expect(page.getByText("Manage auction")).toBeVisible();
   }
   await expect(
     buyer.getByRole("link", { name: "Sign in to bid" }),
