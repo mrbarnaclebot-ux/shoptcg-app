@@ -54,7 +54,12 @@ export function Controls(props: { slug: string; f: PublicFilter }) {
     (props.f.langs?.length ?? 0) +
     Number(Boolean(props.f.q));
   // A new filter or search starts again at the first page.
-  const f = { ...props.f, page: undefined };
+  const f = {
+    ...props.f,
+    page: undefined,
+    lotPage: undefined,
+    item: undefined,
+  };
   return (
     <div className="store-toolbar sticky top-0 z-10 -mx-4 border-b border-border bg-surface px-4 pt-3 pb-2.5 md:-mx-6 md:px-6 lg:mx-0 lg:flex lg:items-center lg:gap-4 lg:px-4">
       {/* A plain GET form until hydrated, then a client navigation. */}
@@ -67,6 +72,8 @@ export function Controls(props: { slug: string; f: PublicFilter }) {
           aria-hidden
           className="size-[18px] shrink-0 text-muted-foreground"
         />
+        {f.view && <input type="hidden" name="view" value={f.view} />}
+        {f.lotSort && <input type="hidden" name="lotSort" value={f.lotSort} />}
         {f.type && <input type="hidden" name="type" value={f.type} />}
         {f.langs?.map((l) => (
           <input key={l} type="hidden" name="lang" value={l} />
@@ -116,7 +123,11 @@ export function Controls(props: { slug: string; f: PublicFilter }) {
         ))}
         {selected > 0 && (
           <Link
-            href={filterHref(slug, { sort: f.sort })}
+            href={filterHref(slug, {
+              sort: f.sort,
+              view: f.view,
+              lotSort: f.lotSort,
+            })}
             scroll={false}
             className="shop-action inline-flex min-h-11 items-center gap-1 rounded px-2 text-sm font-semibold text-brand-text"
           >

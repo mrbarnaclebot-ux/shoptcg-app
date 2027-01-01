@@ -20,6 +20,15 @@ export function previousScan(id: string) {
 let returnTo:
   { id: string; path: string; query: string; top: number } | undefined;
 
+export function rememberGridPosition(id: string) {
+  returnTo = {
+    id,
+    path: location.pathname,
+    query: location.search,
+    top: window.scrollY,
+  };
+}
+
 // Only a click on this seller's own grid can provide a filtered destination.
 // Neither the original document referrer nor history length identifies it.
 export function listingOrigin(slug: string, id: string) {
@@ -98,12 +107,7 @@ export function TileLink({
           event.button !== 0
         )
           return;
-        returnTo = {
-          id,
-          path: location.pathname,
-          query: location.search,
-          top: window.scrollY,
-        };
+        rememberGridPosition(id);
         const image =
           event.currentTarget.querySelector<HTMLImageElement>("[data-art] img");
         preview = {

@@ -101,7 +101,7 @@ export function AuctionItemPicker({
           <strong>{selected.label}</strong>
           <p className="text-sm">
             {selected.qty > 1
-              ? `You’re auctioning one of ${selected.qty} copies. All copies on this listing will be unavailable for other sales until the auction and any handoff finish.`
+              ? `One of ${selected.qty} available copies will be reserved. The rest can still be sold or auctioned.`
               : "One copy will be reserved until the auction and any handoff finish."}
           </p>
         </div>

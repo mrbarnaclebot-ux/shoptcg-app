@@ -1,7 +1,8 @@
 "use client";
 import { AuctionPhoto } from "./auction-photo";
 import { rememberAuction } from "./auction-preview";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
+import { rememberGridPosition } from "@/app/[slug]/item/loading-art";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowRight, BadgeCheck, Clock3, ImageOff } from "lucide-react";
@@ -30,6 +31,7 @@ type Preview = Pick<
 >;
 
 function remaining(lot: Preview, now: number) {
+  if (lot.phase === "won") return "Awaiting handoff";
   const upcoming = lot.phase === "scheduled";
   const end = upcoming ? lot.starts : lot.ends;
   const seconds = Math.ceil((+new Date(end) - now) / 1000);
@@ -58,11 +60,23 @@ function Photo({ lot }: { lot: Preview }) {
   );
 }
 
+function OpenLabel() {
+  const { pending } = useLinkStatus();
+  return (
+    <span className="lot-action" data-pending={pending || undefined}>
+      {pending ? "Opening…" : "View auction"}{" "}
+      <ArrowRight size={18} aria-hidden />
+    </span>
+  );
+}
+
 export function AuctionCards<T extends Preview>({
   lots,
+  grid,
   watch,
 }: {
   lots: T[];
+  grid?: string;
   watch?: (lot: T) => ReactNode;
 }) {
   const router = useRouter();
@@ -75,7 +89,13 @@ export function AuctionCards<T extends Preview>({
       1000,
     );
     const refresh = () => {
-      if (!document.hidden) router.refresh();
+      if (
+        !document.hidden &&
+        !document.querySelector(
+          ".lot-action[data-pending], .lot-open:active, [data-browsing]",
+        )
+      )
+        router.refresh();
     };
     const poll = setInterval(refresh, 15000);
     document.addEventListener("visibilitychange", refresh);
@@ -86,24 +106,37 @@ export function AuctionCards<T extends Preview>({
     };
   }, [start, router]);
   return (
-    <div className={watch ? "lot-market" : "lot-shop"}>
+    <div className={watch ? "lot-market" : `lot-shop ${grid}`}>
       {lots.map((lot) => (
         <article className="lot-card" key={lot.id}>
           <Link
             className="lot-open"
+            id={"listing-lot-" + lot.id}
             href={"/account/auction/" + lot.id}
-            onClick={(event) =>
+            onClick={(event) => {
+              if (
+                event.metaKey ||
+                event.ctrlKey ||
+                event.altKey ||
+                event.shiftKey ||
+                event.button !== 0
+              )
+                return;
+              if (grid) rememberGridPosition("lot-" + lot.id);
               rememberAuction({
                 id: lot.id,
                 title: lot.title,
                 price: price(lot, lot.amount ?? lot.opening),
                 image:
                   event.currentTarget.querySelector("img")?.currentSrc ?? "",
-              })
-            }
+              });
+            }}
           >
             <span className="lot-photo">
               <Photo lot={lot} />
+              {grid && lot.phase === "live" && (
+                <span className="lot-live">Live</span>
+              )}
             </span>
             <span className="lot-info">
               <span className="lot-timing">
@@ -124,9 +157,7 @@ export function AuctionCards<T extends Preview>({
                 </span>
                 <strong>{price(lot, lot.amount ?? lot.opening)}</strong>
               </span>
-              <span className="lot-action">
-                View auction <ArrowRight size={18} aria-hidden />
-              </span>
+              <OpenLabel />
             </span>
           </Link>
           {watch && (

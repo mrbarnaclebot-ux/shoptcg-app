@@ -28,6 +28,8 @@ export async function create(
 ): Promise<{ error?: string }> {
   const { user, store } = await requireStore();
   const db = getDb();
+  const publication = z.uuid().safeParse(form.get("publicationId"));
+  if (!publication.success) return { error: "Reload before publishing." };
   const terms = validateTerms(Object.fromEntries(form));
   if ("error" in terms) return { error: terms.error };
   if (
@@ -62,6 +64,7 @@ export async function create(
       store.id,
       Object.fromEntries(form),
       photos,
+      publication.data,
     );
   } catch {
     // A lost acknowledgement may follow a committed transaction. Avoid deleting a live lot's images.

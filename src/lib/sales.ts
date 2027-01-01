@@ -15,7 +15,7 @@ import {
   type PaymentMethod,
 } from "@/db/schema";
 import { gradeLabel } from "@/lib/format";
-import { listStock, auctionReserved } from "@/lib/listings";
+import { listStock, auctionUnits } from "@/lib/listings";
 import { stockReason } from "@/lib/ledger";
 import { notifyLive } from "@/lib/live";
 import { fromCents, priceSale, toCents, type Discount } from "@/lib/money";
@@ -63,7 +63,7 @@ export async function coverage(db: Db, requestId: string, ids: string[]) {
   const rows = await db
     .select({
       id: listing.id,
-      qty: sql<number>`case when ${auctionReserved} then 0 else ${listing.qty} end`,
+      qty: sql<number>`${listing.qty} - ${auctionUnits}`,
     })
     .from(listing)
     .where(inArray(listing.id, ids));
@@ -193,17 +193,17 @@ async function recordSale(
       };
     }),
   );
+  // Confirmed releases the holds through the active_hold view.
+  await tx
+    .update(request)
+    .set({ status: "confirmed", decidedAt: sql`now()` })
+    .where(eq(request.id, input.requestId));
   await stockReason(tx, "sold", row.id);
   for (const l of input.lines)
     await tx
       .update(listing)
       .set({ qty: sql`${listing.qty} - ${l.qty}`, updatedAt: sql`now()` })
       .where(eq(listing.id, l.listingId));
-  // Confirmed releases the holds through the active_hold view.
-  await tx
-    .update(request)
-    .set({ status: "confirmed", decidedAt: sql`now()` })
-    .where(eq(request.id, input.requestId));
   // A table sale has no email: no customer record and no receipt to send.
   if (r.email) {
     await upsertCustomer(tx, {

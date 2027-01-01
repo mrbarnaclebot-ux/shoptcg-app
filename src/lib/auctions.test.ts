@@ -29,7 +29,9 @@ import {
   sweepAuctions,
 } from "./auctions";
 import { createStore, setSuspended, setStoreState } from "./stores";
-import { addToTableSale } from "./requests";
+import { confirmSale } from "./sales";
+import { publicAuctionForItem, publicItemExists } from "./storefront";
+import { addToTableSale, createRequest } from "./requests";
 import { listStock } from "./listings";
 import { decide, access } from "./access";
 import { deliverAlerts, queueReminders } from "./auction-alerts";
@@ -300,10 +302,83 @@ test("bid rules, idempotency, privacy, award and single stock decrement", async 
     await db.select().from(auctionAward).where(eq(auctionAward.auctionId, id)),
   ).toHaveLength(1);
 });
-test("a multi-copy listing is locked until handoff and only one copy leaves stock", async () => {
+const checkout = (storeId: string, listingId: string) => ({
+  storeId,
+  lines: [{ listingId, qty: 1, expectedCents: 1000 }],
+  buyerName: "Buyer",
+  buyerEmail: "buyer@example.test",
+  sessionId: randomUUID(),
+  promo: false,
+  holdMs: null,
+  ipHash: null,
+});
+
+test("retrying one form does not reserve a second copy", async () => {
+  const { item, storeId, owner } = await seed(db, 3);
+  const id = randomUUID();
+  const submit = () => publish(db, owner, storeId, input(item.id), photos, id);
+  expect(await submit()).toEqual({ id });
+  expect(await submit()).toHaveProperty("error");
+  expect(await listStock(db, storeId)).toMatchObject([
+    { free: 1, auctionQty: 2 },
+  ]);
+});
+
+test("two lots and a paid order share three copies without overselling", async () => {
+  const { item, id, storeId, owner } = await seed(db, 3);
+  const order = await createRequest(db, checkout(storeId, item.id));
+  if (!order.ok) throw Error("no hold");
+  const other = await publish(db, owner, storeId, input(item.id), photos);
+  if (!("id" in other)) throw Error(other.error);
+  expect(other.id).not.toBe(id);
+  expect(await listStock(db, storeId)).toMatchObject([
+    { free: 0, auctionQty: 2, heldQty: 1 },
+  ]);
+  expect(
+    await publish(db, owner, storeId, input(item.id), photos),
+  ).toHaveProperty("error");
+  expect(await createRequest(db, checkout(storeId, item.id))).toMatchObject({
+    taken: [item.id],
+  });
+  const sale = {
+    requestId: order.id,
+    lines: [{ listingId: item.id, qty: 1, unitPrice: "10.00" }],
+    method: "cash" as const,
+    discount: { kind: "none" as const },
+  };
+  expect(await confirmSale(db, storeId, sale)).toHaveProperty("ok");
+  expect(await confirmSale(db, storeId, sale)).toHaveProperty("retry");
+  expect(await publicItemExists(db, storeId, item.id)).toBe(false);
+  expect(await publicAuctionForItem(db, storeId, item.id)).toBe("multiple");
+  expect(
+    await lots(db, {
+      storeId,
+      stock: { q: "Mew", langs: ["en"] },
+      limit: 1,
+      offset: 1,
+    }),
+  ).toMatchObject([{ total: 2 }]);
+  expect(await lots(db, { storeId, stock: { langs: ["ja"] } })).toHaveLength(0);
+  expect(
+    await settle(db, other.id, { owner, action: "cancel", reason: "" }),
+  ).toBe(true);
+  expect(await listStock(db, storeId, { forSale: true })).toMatchObject([
+    { qty: 2, free: 1, auctionQty: 1 },
+  ]);
+  expect(await publicItemExists(db, storeId, item.id)).toBe(true);
+  expect(await publicAuctionForItem(db, storeId, item.id)).toBe(id);
+});
+test("a handoff deducts only its copy while another lot remains reserved", async () => {
   const { item, buyers, owner, id, storeId } = await seed(db, 3);
-  expect(await listStock(db, storeId, { forAuction: true })).toHaveLength(0);
-  expect(await listStock(db, storeId, { forSale: true })).toHaveLength(0);
+  expect(await listStock(db, storeId, { forAuction: true })).toMatchObject([
+    { free: 2 },
+  ]);
+  expect(await listStock(db, storeId, { forSale: true })).toMatchObject([
+    { free: 2 },
+  ]);
+  expect(
+    await publish(db, owner, storeId, input(item.id), photos),
+  ).toHaveProperty("id");
   expect(await bid(db, buyers[0], attempt(id, buyers[0]))).toEqual({
     accepted: 1,
   });
@@ -324,7 +399,7 @@ test("a multi-copy listing is locked until handoff and only one copy leaves stoc
     false,
   );
   expect(await listStock(db, storeId, { forAuction: true })).toMatchObject([
-    { id: item.id, qty: 2 },
+    { id: item.id, qty: 2, free: 1, auctionQty: 1 },
   ]);
   expect(
     await publish(db, buyers[0], storeId, input(item.id), photos),
@@ -668,6 +743,26 @@ test("a lapsed offer releases stock and alerts both parties exactly once", async
 describe.runIf(Boolean(process.env.DATABASE_URL))(
   "Postgres concurrency",
   () => {
+    test("simultaneous checkout and publication compete for one free copy", async () => {
+      const client = postgres(process.env.DATABASE_URL!, {
+        onnotice: () => {},
+      });
+      try {
+        const pg = drizzle(client, { schema });
+        const { owner, item, storeId } = await seed(pg, 2);
+        const [a, b, c] = await Promise.all([
+          publish(pg, owner, storeId, input(item.id), photos),
+          publish(pg, owner, storeId, input(item.id), photos),
+          createRequest(pg, checkout(storeId, item.id)),
+        ]);
+        expect(Number("id" in a) + Number("id" in b) + Number(c.ok)).toBe(1);
+        expect(await listStock(pg, storeId)).toMatchObject([
+          { qty: 2, free: 0 },
+        ]);
+      } finally {
+        await client.end();
+      }
+    });
     test("a lost transaction rolls back and a restarted worker finalizes exactly once", async () => {
       const conn = () =>
         postgres(process.env.DATABASE_URL!, { onnotice: () => {} });

@@ -511,7 +511,7 @@ export const auction = pgTable(
     createdAt: created(),
   },
   (t) => [
-    uniqueIndex("auction_reservation")
+    index("auction_reservation")
       .on(t.listingId)
       .where(sql`${t.released} is null`),
     index("auction_deadlines")
