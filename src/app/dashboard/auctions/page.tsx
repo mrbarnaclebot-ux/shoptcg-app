@@ -134,6 +134,7 @@ async function Manager({ searchParams }: Props) {
           </div>
         ) : (
           <AuctionForm
+            publicationId={crypto.randomUUID()}
             items={inventory}
             initial={selection[0]}
             storeId={store.id}

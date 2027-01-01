@@ -70,6 +70,23 @@ async function createAuction(page: Page) {
   );
   return { storeSlug, itemPath: "/" + storeSlug + "/item/" + id };
 }
+test("a second copy stays available for sale or auction", async ({ page }) => {
+  const { itemPath } = await createAuction(page);
+  await page.goto("/dashboard/inventory");
+  const qty = page.getByRole("group", { name: "Quantity, Mew ex" });
+  await expect(qty.getByRole("button", { name: "One fewer" })).toBeDisabled();
+  await qty.getByRole("button", { name: "One more" }).click();
+  const row = page.getByRole("listitem").filter({ has: qty });
+  await expect(row).toContainText("1 at auction");
+  await expect(row).toContainText("1 for sale");
+  const item = await page.request.get(itemPath, { maxRedirects: 0 });
+  expect(item.status()).toBe(200);
+  await row.getByRole("link", { name: "Auction", exact: true }).click();
+  const itemSelect = page.getByRole("combobox", { name: "Item", exact: true });
+  await expect(itemSelect).toHaveValue(itemPath.split("/").pop()!);
+  await expect(page.getByText(/One copy will be reserved/)).toBeVisible();
+});
+
 test("a returning bidder reviews earlier bids before linking their username", async ({
   page,
   browser,

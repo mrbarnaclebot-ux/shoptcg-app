@@ -313,6 +313,17 @@ const checkout = (storeId: string, listingId: string) => ({
   ipHash: null,
 });
 
+test("retrying one form does not reserve a second copy", async () => {
+  const { item, storeId, owner } = await seed(db, 3);
+  const id = randomUUID();
+  const submit = () => publish(db, owner, storeId, input(item.id), photos, id);
+  expect(await submit()).toEqual({ id });
+  expect(await submit()).toHaveProperty("error");
+  expect(await listStock(db, storeId)).toMatchObject([
+    { free: 1, auctionQty: 2 },
+  ]);
+});
+
 test("two lots and a paid order share three copies without overselling", async () => {
   const { item, id, storeId, owner } = await seed(db, 3);
   const order = await createRequest(db, checkout(storeId, item.id));

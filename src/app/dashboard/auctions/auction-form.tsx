@@ -13,14 +13,18 @@ import { AuctionItemPicker } from "./item-picker";
 const field =
   "block min-w-0 w-full rounded-lg p-3 border border-border-strong mt-2 bg-bg";
 export function AuctionForm({
+  publicationId,
   items,
   initial,
   storeId,
 }: {
+  publicationId: string;
   items: AuctionOption[];
   initial?: AuctionOption;
   storeId: string;
 }) {
+  // Keep this form’s ID across live bid refreshes and network retries.
+  const [id] = useState(publicationId);
   const [photos, setPhotos] = useState({ front: "", back: "" });
   const [selected, select] = useState(initial);
   const [now, setNow] = useState<number>();
@@ -64,6 +68,7 @@ export function AuctionForm({
       onReset={(event) => event.preventDefault()}
       className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 bg-surface p-4 rounded-xl"
     >
+      <input type="hidden" name="publicationId" value={id} />
       <fieldset
         disabled={pending}
         className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4"

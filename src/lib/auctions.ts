@@ -110,6 +110,7 @@ export async function publish(
   storeId: string,
   raw: unknown,
   photos: ConditionPhotos,
+  publicationId?: string,
 ) {
   const checked = validateTerms(raw);
   if ("error" in checked) return { error: checked.error! };
@@ -152,6 +153,7 @@ export async function publish(
     const [lot] = await tx
       .insert(a)
       .values({
+        id: publicationId,
         storeId,
         listingId,
         starts,
@@ -177,7 +179,9 @@ export async function publish(
         frontFileId: photos.front.fileId,
         backFileId: photos.back.fileId,
       })
+      .onConflictDoNothing({ target: a.id })
       .returning({ id: a.id });
+    if (!lot) return { error: "Already submitted. Check Your auctions." };
     return { id: lot.id };
   });
 }
