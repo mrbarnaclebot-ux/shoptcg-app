@@ -1,7 +1,12 @@
 import { randomInt } from "node:crypto";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db/open";
-import { fulfilOptions, payOptions, storeOffer, type Checkout } from "@/lib/checkout";
+import {
+  fulfilOptions,
+  payOptions,
+  storeOffer,
+  type Checkout,
+} from "@/lib/checkout";
 import { listing, request, requestLine, store } from "@/db/schema";
 import { retailStock } from "@/lib/listings";
 import { notifyLive } from "@/lib/live";

@@ -116,12 +116,22 @@ const ticketCols = {
 };
 
 /** The proxy only needs ownership and the route, never the order contents. */
-export async function ownsRequest(db: Db, storeId: string, id: string, sessionId: string) {
-  const [match] = await db.select({ id: request.id }).from(request).where(and(
-    eq(request.storeId, storeId),
-    eq(request.id, id),
-    eq(request.sessionId, sessionId),
-  ));
+export async function ownsRequest(
+  db: Db,
+  storeId: string,
+  id: string,
+  sessionId: string,
+) {
+  const [match] = await db
+    .select({ id: request.id })
+    .from(request)
+    .where(
+      and(
+        eq(request.storeId, storeId),
+        eq(request.id, id),
+        eq(request.sessionId, sessionId),
+      ),
+    );
   return !!match;
 }
 

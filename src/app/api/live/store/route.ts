@@ -7,9 +7,12 @@ import { sseResponse } from "@/lib/sse";
 export async function GET(req: Request) {
   const store = await storeOrNull();
   if (!store) return new Response(null, { status: 401 });
-  return sseResponse(req.signal, { key: `u:${store.ownerUserId}`, max: 5 }, (send) =>
-    subscribe(liveHub(getDb()), `s:${store.id}`, (e) =>
-      send({ t: e.t, r: e.r }),
-    ),
+  return sseResponse(
+    req.signal,
+    { key: `u:${store.ownerUserId}`, max: 5 },
+    (send) =>
+      subscribe(liveHub(getDb()), `s:${store.id}`, (e) =>
+        send({ t: e.t, r: e.r }),
+      ),
   );
 }

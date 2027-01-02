@@ -131,7 +131,7 @@ function filterConds(storeId: string, f: StockFilter) {
   if (f.ids) conds.push(inArray(listing.id, f.ids));
   if (f.forSale) conds.push(sql`not ${retailBlocked} and ${canSellFixed}`);
   if (f.inStock) conds.push(gt(listing.qty, 0));
-  if (f.forClaim) conds.push(gt(listing.qty,0),sql`not ${inOpenEvent}`);
+  if (f.forClaim) conds.push(gt(listing.qty, 0), sql`not ${inOpenEvent}`);
   if (f.forAuction)
     conds.push(gt(listing.qty, 0), sql`not ${inClaim} and ${freeUnits} > 0`);
   if (f.q) {
@@ -216,14 +216,25 @@ function columns(latest: ReturnType<typeof latestPrices>) {
 }
 
 /** Filter before paging so unavailable rows never crowd out the picker. */
-export const claimStock = (db: Db, storeId: string, q: string, offset: number, limit: number) =>
-  listStock(db,storeId,{q,forClaim:true,offset,limit});
+export const claimStock = (
+  db: Db,
+  storeId: string,
+  q: string,
+  offset: number,
+  limit: number,
+) => listStock(db, storeId, { q, forClaim: true, offset, limit });
 
-export const auctionStock = (db:Db,storeId:string,filter: Pick<StockFilter,"id"|"q"|"limit">) =>
-  listStock(db,storeId,{...filter,forAuction:true});
+export const auctionStock = (
+  db: Db,
+  storeId: string,
+  filter: Pick<StockFilter, "id" | "q" | "limit">,
+) => listStock(db, storeId, { ...filter, forAuction: true });
 
-export const retailStock = (db:Db,storeId:string,filter: Pick<StockFilter,"id"|"ids"|"q"|"inStock"|"limit">) =>
-  listStock(db,storeId,{...filter,forSale:true});
+export const retailStock = (
+  db: Db,
+  storeId: string,
+  filter: Pick<StockFilter, "id" | "ids" | "q" | "inStock" | "limit">,
+) => listStock(db, storeId, { ...filter, forSale: true });
 
 /** The store's stock with display fields resolved and the latest market price. */
 export async function listStock(db: Db, storeId: string, f: StockFilter = {}) {

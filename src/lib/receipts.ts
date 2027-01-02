@@ -81,7 +81,11 @@ export async function deliverReceipt(
 ) {
   const [slot] = await db
     .update(receiptEmail)
-    .set({status:"pending", attempts: sql`${receiptEmail.attempts} + 1`, updatedAt: sql`clock_timestamp()` })
+    .set({
+      status: "pending",
+      attempts: sql`${receiptEmail.attempts} + 1`,
+      updatedAt: sql`clock_timestamp()`,
+    })
     .where(
       and(
         eq(receiptEmail.saleId, saleId),
@@ -110,6 +114,11 @@ export async function deliverReceipt(
       lastError: error,
       updatedAt: sql`now()`,
     })
-    .where(and(eq(receiptEmail.saleId, saleId),eq(receiptEmail.attempts,slot.attempt)));
+    .where(
+      and(
+        eq(receiptEmail.saleId, saleId),
+        eq(receiptEmail.attempts, slot.attempt),
+      ),
+    );
   return !error;
 }

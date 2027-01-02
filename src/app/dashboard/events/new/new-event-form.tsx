@@ -1,7 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
 import { Segmented } from "@/components/segmented";
 import { TicketButton } from "@/components/ticket-button";
 import { Input } from "@/components/ui/input";
@@ -74,16 +79,23 @@ export function NewEventForm({ initial }: { initial: Results }) {
   const query = q.trim();
   const loading = results.q !== query || results.page !== page;
   useEffect(() => {
-    if(!loading || failed) return;
+    if (!loading || failed) return;
     let active = true;
     const timer = setTimeout(() => {
-      stockPage(query,page).then(
-        rows => { if(active) setResults(rows); },
-        () => { if(active) setFailed(true); },
+      stockPage(query, page).then(
+        (rows) => {
+          if (active) setResults(rows);
+        },
+        () => {
+          if (active) setFailed(true);
+        },
       );
     }, 200);
-    return () => { active=false; clearTimeout(timer); };
-  }, [query,page,loading,failed]);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [query, page, loading, failed]);
   const shown = loading ? [] : results.items;
   const count = Object.keys(picked).length;
 
@@ -307,13 +319,31 @@ export function NewEventForm({ initial }: { initial: Results }) {
           aria-label="Find in stock"
           placeholder="Find in stock"
           value={q}
-            maxLength={100}
-            onChange={(e) => { setFailed(false);setPage(0);setQ(e.target.value); }}
+          maxLength={100}
+          onChange={(e) => {
+            setFailed(false);
+            setPage(0);
+            setQ(e.target.value);
+          }}
         />
-        {failed ? <button className="min-h-11 underline" type="button" onClick={()=>setFailed(false)}>Couldn’t load stock. Try again</button> : loading ? <p role="status">Searching inventory…</p> : !shown.length && (query || page) ? <p>No matching items.</p> : !shown.length && (
-          <p className="font-semibold">
-            Nothing in stock to add. Add stock first.
-          </p>
+        {failed ? (
+          <button
+            className="min-h-11 underline"
+            type="button"
+            onClick={() => setFailed(false)}
+          >
+            Couldn’t load stock. Try again
+          </button>
+        ) : loading ? (
+          <p role="status">Searching inventory…</p>
+        ) : !shown.length && (query || page) ? (
+          <p>No matching items.</p>
+        ) : (
+          !shown.length && (
+            <p className="font-semibold">
+              Nothing in stock to add. Add stock first.
+            </p>
+          )
         )}
         {fieldError("items")}
         {/* One scroll: the page's, not a box inside it. */}
@@ -368,11 +398,29 @@ export function NewEventForm({ initial }: { initial: Results }) {
             );
           })}
         </ul>
-        {(page>0 || results.more) && <nav aria-label="Stock pages" className="flex items-center gap-4">
-          <button type="button" className="min-h-11 underline disabled:opacity-50" disabled={loading || !page} onClick={()=>setPage(page-1)}>Previous</button>
-          <span role="status">Page {page+1} · {count} picked</span>
-          <button type="button" className="min-h-11 underline disabled:opacity-50" disabled={loading || !results.more} onClick={()=>setPage(page+1)}>Next</button>
-        </nav>}
+        {(page > 0 || results.more) && (
+          <nav aria-label="Stock pages" className="flex items-center gap-4">
+            <button
+              type="button"
+              className="min-h-11 underline disabled:opacity-50"
+              disabled={loading || !page}
+              onClick={() => setPage(page - 1)}
+            >
+              Previous
+            </button>
+            <span role="status">
+              Page {page + 1} · {count} picked
+            </span>
+            <button
+              type="button"
+              className="min-h-11 underline disabled:opacity-50"
+              disabled={loading || !results.more}
+              onClick={() => setPage(page + 1)}
+            >
+              Next
+            </button>
+          </nav>
+        )}
       </fieldset>
 
       {error && (

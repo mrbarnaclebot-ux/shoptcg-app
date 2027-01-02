@@ -56,13 +56,21 @@ const custom = (over: Record<string, unknown> = {}) =>
 
 it("pages and searches claim inventory after filtering the whole store", async () => {
   const owner = await addStore(db, "claim-pages");
-  await db.insert(schema.listing).values(Array.from({length:1002},(_,i)=>({
-    storeId:owner,kind:"raw" as const,language:"en" as const,
-    name:i===0?"Rare find":"Other",qty:1,createdAt:new Date(1700000000000+i*1000),
-  })));
-  const tail = await claimStock(db,owner,"",1000,50);
-  expect(tail.map(row=>row.name)).toEqual(["Other","Rare find"]);
-  expect(await claimStock(db,owner,"Rare",0,50)).toMatchObject([{id:tail[1].id}]);
+  await db.insert(schema.listing).values(
+    Array.from({ length: 1002 }, (_, i) => ({
+      storeId: owner,
+      kind: "raw" as const,
+      language: "en" as const,
+      name: i === 0 ? "Rare find" : "Other",
+      qty: 1,
+      createdAt: new Date(1700000000000 + i * 1000),
+    })),
+  );
+  const tail = await claimStock(db, owner, "", 1000, 50);
+  expect(tail.map((row) => row.name)).toEqual(["Other", "Rare find"]);
+  expect(await claimStock(db, owner, "Rare", 0, 50)).toMatchObject([
+    { id: tail[1].id },
+  ]);
 });
 
 describe("ownership", () => {

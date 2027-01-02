@@ -73,24 +73,56 @@ function suite(name: string, open: () => Promise<Db>) {
 
     test("checkout rejects stale choices and freezes transfer instructions", async () => {
       const s = await shop(db);
-      await db.update(store).set({
-        sellingMode: "online", offerPickup: true, offerDelivery: false,
-        acceptTransfer: true, acceptCash: false, bankDetails: "Account A",
-      }).where(eq(store.id, s.storeId));
-      const input = ask(s, {holdMs: null,checkout:{
-        fulfil:"pickup",payWith:"transfer",buyerPhone:null,deliveryAddress:null
-      }});
-      for(const change of [{fulfil:"delivery" as const},{payWith:"cash" as const}]){
-        expect(await createRequest(db,{...input,checkout:{...input.checkout!,...change}})).toEqual({ok:false,optionsChanged:true});
+      await db
+        .update(store)
+        .set({
+          sellingMode: "online",
+          offerPickup: true,
+          offerDelivery: false,
+          acceptTransfer: true,
+          acceptCash: false,
+          bankDetails: "Account A",
+        })
+        .where(eq(store.id, s.storeId));
+      const input = ask(s, {
+        holdMs: null,
+        checkout: {
+          fulfil: "pickup",
+          payWith: "transfer",
+          buyerPhone: null,
+          deliveryAddress: null,
+        },
+      });
+      for (const change of [
+        { fulfil: "delivery" as const },
+        { payWith: "cash" as const },
+      ]) {
+        expect(
+          await createRequest(db, {
+            ...input,
+            checkout: { ...input.checkout!, ...change },
+          }),
+        ).toEqual({ ok: false, optionsChanged: true });
       }
       const result = await createRequest(db, input);
       if (!result.ok) throw Error("order failed");
-      await db.update(store).set({bankDetails:"Account B"}).where(eq(store.id,s.storeId));
-      expect(await buyerRequest(db,result.id,input.sessionId)).toMatchObject({bankDetails:"Account A"});
-      expect(await ownsRequest(db,s.storeId,result.id,input.sessionId)).toBe(true);
-      expect(await ownsRequest(db,randomUUID(),result.id,input.sessionId)).toBe(false);
-      expect(await ownsRequest(db,s.storeId,result.id,"someone else")).toBe(false);
-      expect(await buyerRequest(db,result.id,"someone else")).toBeNull();
+      await db
+        .update(store)
+        .set({ bankDetails: "Account B" })
+        .where(eq(store.id, s.storeId));
+      expect(await buyerRequest(db, result.id, input.sessionId)).toMatchObject({
+        bankDetails: "Account A",
+      });
+      expect(await ownsRequest(db, s.storeId, result.id, input.sessionId)).toBe(
+        true,
+      );
+      expect(
+        await ownsRequest(db, randomUUID(), result.id, input.sessionId),
+      ).toBe(false);
+      expect(await ownsRequest(db, s.storeId, result.id, "someone else")).toBe(
+        false,
+      );
+      expect(await buyerRequest(db, result.id, "someone else")).toBeNull();
     });
 
     test("two buyers race for the last copy: exactly one hold succeeds", async () => {

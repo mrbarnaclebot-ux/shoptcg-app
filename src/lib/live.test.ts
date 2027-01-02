@@ -33,23 +33,37 @@ test("a committed notify reaches subscribers, a rolled-back one never does", asy
   expect(got).toHaveLength(1);
 });
 
-test.runIf(!!process.env.DATABASE_URL)("two independent Postgres listeners deliver each update once to 200 subscribers", async () => {
-  const clients = Array.from({length:2},()=>postgres(process.env.DATABASE_URL!,{max:2,onnotice:()=>{}}));
-  const [a,b] = clients.map(client=>drizzle(client) as unknown as Db);
-  const store = randomUUID();
-  const hits = Array.from({length:200},()=>new Set<string>());
-  const hubs = [createHub(a),createHub(b)];
-  let received=0;
-  const off: (()=>void)[]=[];
-  try{
-    for(let i=0;i<hits.length;i++){
-      off.push(await subscribe(hubs[i%2],"s:"+store,e=>{received++;hits[i].add(e.r)}));
+test.runIf(!!process.env.DATABASE_URL)(
+  "two independent Postgres listeners deliver each update once to 200 subscribers",
+  async () => {
+    const clients = Array.from({ length: 2 }, () =>
+      postgres(process.env.DATABASE_URL!, { max: 2, onnotice: () => {} }),
+    );
+    const [a, b] = clients.map((client) => drizzle(client) as unknown as Db);
+    const store = randomUUID();
+    const hits = Array.from({ length: 200 }, () => new Set<string>());
+    const hubs = [createHub(a), createHub(b)];
+    let received = 0;
+    const off: (() => void)[] = [];
+    try {
+      for (let i = 0; i < hits.length; i++) {
+        off.push(
+          await subscribe(hubs[i % 2], "s:" + store, (e) => {
+            received++;
+            hits[i].add(e.r);
+          }),
+        );
+      }
+      await Promise.all(
+        Array.from({ length: 10 }, (_, i) =>
+          notifyLive(i % 2 ? a : b, { s: store, r: String(i), t: "new" }),
+        ),
+      );
+      await expect.poll(() => received).toBe(2000);
+      expect(hits.every((events) => events.size === 10)).toBe(true);
+    } finally {
+      for (const stop of off) stop();
+      await Promise.all(clients.map((c) => c.end({ timeout: 2 })));
     }
-    await Promise.all(Array.from({length:10},(_,i)=>notifyLive(i%2?a:b,{s:store,r:String(i),t:"new"})));
-    await expect.poll(()=>received).toBe(2000);
-    expect(hits.every(events=>events.size===10)).toBe(true);
-  }finally{
-    for(const stop of off)stop();
-    await Promise.all(clients.map(c=>c.end({timeout:2})));
-  }
-});
+  },
+);
