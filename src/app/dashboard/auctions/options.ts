@@ -1,3 +1,4 @@
+import { LANGUAGE_LABEL } from "@/lib/format";
 import type { Db } from "@/db";
 import { listStock } from "@/lib/listings";
 
@@ -13,7 +14,7 @@ export async function auctionOptions(
   });
   return rows.map((i) => ({
     id: i.id,
-    qty: i.qty,
+    qty: i.free,
     label: [
       i.name,
       i.setName,
@@ -21,7 +22,7 @@ export async function auctionOptions(
       i.condition,
       i.grader,
       i.grade,
-      i.language.toUpperCase(),
+      LANGUAGE_LABEL[i.language],
     ]
       .filter(Boolean)
       .join(" · "),

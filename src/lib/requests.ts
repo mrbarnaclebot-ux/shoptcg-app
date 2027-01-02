@@ -108,7 +108,7 @@ async function quote(tx: Db, s: StoreRow, lines: LineInput[]) {
         r.overridePrice,
       );
     const price = salePrice(base ?? null, s.promotionPct ?? null);
-    const left = r ? r.qty - (held.get(r.id)?.qty ?? 0) : 0;
+    const left = r ? r.qty - r.auctionQty - (held.get(r.id)?.qty ?? 0) : 0;
     // ponytail: an unpriced line counts as taken; buyers can't add those from the page anyway.
     if (price == null || l.qty > left) taken.push(l.listingId);
     else
@@ -439,7 +439,7 @@ export async function findFreeStock(db: Db, storeId: string, q: string) {
   return rows
     .map((r) => ({
       r,
-      free: r.qty - (held.get(r.id)?.qty ?? 0),
+      free: r.qty - r.auctionQty - (held.get(r.id)?.qty ?? 0),
       price: salePrice(
         vendorPrice(
           r.market,

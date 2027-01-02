@@ -66,13 +66,26 @@ export type StockFilter = {
 
 export type StockSort = "new" | "name" | "price-desc" | "price-asc" | "qty";
 
-/** Only a vendor can list fixed-price stock. Auctions share the event exclusion across all sales paths. */
+/** Only a vendor can list fixed-price stock. Claims are exclusive. Each unreleased auction uses one copy. */
 export const canSellFixed = sql<boolean>`exists(select 1 from seller_access g join store s on s.owner_user_id=g.user_id where s.id=${listing.storeId} and g.vendor)`;
-export const auctionReserved = sql<boolean>`exists(select 1 from auction a where a.listing_id=${listing.id} and a.released is null)`;
-export const inOpenEvent = sql<boolean>`(${auctionReserved} or exists (
+export const auctionUnits = sql<number>`auction_units(${listing.id})`.mapWith(
+  Number,
+);
+const heldUnits =
+  sql<number>`coalesce((select sum(${activeHold.qty}) from ${activeHold} where ${activeHold.listingId}=${listing.id}),0)`.mapWith(
+    Number,
+  );
+export const freeUnits =
+  sql<number>`(${listing.qty} - ${auctionUnits} - ${heldUnits})`.mapWith(
+    Number,
+  );
+const auctionReserved = sql<boolean>`${auctionUnits} > 0`;
+const inClaim = sql<boolean>`exists (
   select 1 from ${claimEventItem} join ${claimEvent} on ${claimEvent.id} = ${claimEventItem.eventId}
   where ${claimEventItem.listingId} = ${listing.id}
-    and ${claimEvent.endedAt} is null and ${claimEvent.endsAt} > now()))`;
+    and ${claimEvent.endedAt} is null and ${claimEvent.endsAt} > now())`;
+export const inOpenEvent = sql<boolean>`(${auctionReserved} or ${inClaim})`;
+export const retailBlocked = sql<boolean>`(${inClaim} or (${auctionReserved} and ${listing.qty} <= ${auctionUnits}))`;
 
 // The inventory pages through with `page`; other callers read the first page.
 // ponytail: the claim-event picker stops at this many rows; page it too if a store passes it.
@@ -115,13 +128,10 @@ function filterConds(storeId: string, f: StockFilter) {
   if (f.languages?.length) conds.push(inArray(listing.language, f.languages));
   if (f.id) conds.push(eq(listing.id, f.id));
   if (f.ids) conds.push(inArray(listing.id, f.ids));
-  if (f.forSale) conds.push(sql`not ${inOpenEvent} and ${canSellFixed}`);
+  if (f.forSale) conds.push(sql`not ${retailBlocked} and ${canSellFixed}`);
   if (f.inStock) conds.push(gt(listing.qty, 0));
   if (f.forAuction)
-    conds.push(
-      gt(listing.qty, 0),
-      sql`not ${inOpenEvent} and not exists (select 1 from ${activeHold} where ${activeHold.listingId}=${listing.id})`,
-    );
+    conds.push(gt(listing.qty, 0), sql`not ${inClaim} and ${freeUnits} > 0`);
   if (f.q) {
     // Every word, any order, anywhere in the name, set or number.
     const number = pick(listing.number, catalogItem.number);
@@ -190,8 +200,10 @@ function columns(latest: ReturnType<typeof latestPrices>) {
     removedAt: listing.removedAt,
     inEvent: inOpenEvent,
     inAuction: auctionReserved,
-    fullyHeld: sql<boolean>`${listing.qty}<=coalesce((select sum(${activeHold.qty}) from ${activeHold} where ${activeHold.listingId}=${listing.id}),0)`,
-    held: sql<boolean>`exists(select 1 from ${activeHold} where ${activeHold.listingId} = ${listing.id})`,
+    auctionQty: auctionUnits,
+    heldQty: heldUnits,
+    fullyHeld: sql<boolean>`${freeUnits} <= 0`,
+    held: sql<boolean>`${heldUnits} > 0`,
     createdAt: listing.createdAt,
     // At this listing's condition; nmMarket is the provider's Near Mint price.
     market: conditionMarket(latest.market),
@@ -215,11 +227,7 @@ export async function listStock(db: Db, storeId: string, f: StockFilter = {}) {
     .where(where)
     .orderBy(
       // Nothing left to take: none in stock, or every copy on someone's hold.
-      ...(f.soldOutLast
-        ? [
-            sql`${listing.qty} <= coalesce((select sum(${activeHold.qty}) from ${activeHold} where ${activeHold.listingId} = ${listing.id}), 0)`,
-          ]
-        : []),
+      ...(f.soldOutLast ? [sql`${freeUnits} <= 0`] : []),
       ...orderBy(f.sort, name, cols.market),
     )
     .limit(f.limit ?? PAGE_ROWS)
@@ -227,6 +235,7 @@ export async function listStock(db: Db, storeId: string, f: StockFilter = {}) {
   const num = (v: string | null) => (v === null ? null : Number(v));
   return rows.map((r) => ({
     ...r,
+    free: Math.max(0, r.qty - r.heldQty - r.auctionQty),
     overridePrice: num(r.overridePrice),
     cost: num(r.cost),
     market: num(r.market),
@@ -707,7 +716,7 @@ export async function stepQty(
   const rows = await db
     .update(listing)
     .set({
-      qty: sql`least(9999, greatest(0, ${listing.qty} + ${delta}))`,
+      qty: sql`least(9999, greatest(case when ${auctionReserved} then ${heldUnits} + ${auctionUnits} else 0 end, ${listing.qty} + ${delta}))`,
       updatedAt: sql`now()`,
     })
     .where(
@@ -955,12 +964,7 @@ export async function promotionPreview(db: Db, storeId: string) {
       .innerJoin(store, eq(store.id, listing.storeId))
       .leftJoin(catalogItem, eq(catalogItem.id, listing.catalogItemId))
       .leftJoin(latest, eq(latest.catalogItemId, listing.catalogItemId))
-      .where(
-        and(
-          where,
-          sql`${price}>0 and ${listing.qty}>coalesce((select sum(${activeHold.qty}) from ${activeHold} where ${activeHold.listingId}=${listing.id}),0)`,
-        ),
-      )
+      .where(and(where, sql`${price}>0 and ${freeUnits}>0`))
       .orderBy(desc(listing.createdAt), listing.id)
       .limit(4),
   ]);

@@ -36,6 +36,7 @@ async function Manager({ searchParams }: Props) {
   const {
     error,
     published,
+    listing: listingFilter,
     page,
     item,
     expired,
@@ -43,12 +44,21 @@ async function Manager({ searchParams }: Props) {
   } = await searchParams;
   const stage =
     raw === "live" || raw === "scheduled" || raw === "ended" ? raw : undefined;
+  const listingId = z.uuid().safeParse(listingFilter).data;
+  const scope = listingId ? "&listing=" + listingId : "";
   const chosen = z.uuid().safeParse(item);
   const offset = Math.max(0, Math.min(10000, Number(page) | 0)) * 40;
   const [inventory, selection, auctions, timeZone] = await Promise.all([
     auctionOptions(db, store.id),
     chosen.success ? auctionOptions(db, store.id, { id: chosen.data }) : [],
-    lots(db, { owner: user.id, viewer: user.id, stage, offset, limit: 41 }),
+    lots(db, {
+      owner: user.id,
+      viewer: user.id,
+      listingId,
+      stage,
+      offset,
+      limit: 41,
+    }),
     sellerTimeZone(),
   ]);
   const date = (d: Date) =>
@@ -117,16 +127,14 @@ async function Manager({ searchParams }: Props) {
           </div>
         ) : !inventory.length ? (
           <div className="grid gap-3 p-4">
-            <p>
-              Choose a visible item with stock and no holds, claims or other
-              auctions.
-            </p>
+            <p>Choose a visible item with a free copy outside a claim event.</p>
             <Link href="/dashboard/inventory" className={lineButton}>
               View inventory
             </Link>
           </div>
         ) : (
           <AuctionForm
+            publicationId={crypto.randomUUID()}
             items={inventory}
             initial={selection[0]}
             storeId={store.id}
@@ -145,11 +153,16 @@ async function Manager({ searchParams }: Props) {
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-bold">Your auctions</h2>
+        {listingId && (
+          <Link className="underline" href="/dashboard/auctions">
+            Show all items
+          </Link>
+        )}
         <nav aria-label="Filter auctions" className="flex flex-wrap gap-1">
           {["all", "live", "scheduled", "ended"].map((v) => (
             <Link
               key={v}
-              href={v === "all" ? "/dashboard/auctions" : "?stage=" + v}
+              href={"?stage=" + v + scope}
               aria-current={(stage ?? "all") === v ? "page" : undefined}
               className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold capitalize hover:bg-surface aria-[current=page]:bg-brand/15 aria-[current=page]:text-brand-text"
             >
@@ -286,14 +299,18 @@ async function Manager({ searchParams }: Props) {
 
       {offset > 0 && (
         <Link
-          href={"?stage=" + (stage ?? "all") + "&page=" + (offset / 40 - 1)}
+          href={
+            "?stage=" + (stage ?? "all") + "&page=" + (offset / 40 - 1) + scope
+          }
         >
           Previous
         </Link>
       )}
       {auctions.length > 40 && (
         <Link
-          href={"?stage=" + (stage ?? "all") + "&page=" + (offset / 40 + 1)}
+          href={
+            "?stage=" + (stage ?? "all") + "&page=" + (offset / 40 + 1) + scope
+          }
         >
           Next
         </Link>

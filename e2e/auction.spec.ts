@@ -70,6 +70,22 @@ async function createAuction(page: Page) {
   );
   return { storeSlug, itemPath: "/" + storeSlug + "/item/" + id };
 }
+test("a second copy stays available for sale or auction", async ({ page }) => {
+  const { itemPath } = await createAuction(page);
+  await page.goto("/dashboard/inventory");
+  const row = page.getByRole("listitem").filter({ hasText: "1 at auction" });
+  const qty = row.getByRole("group", { name: "Quantity, Mew ex" });
+  await expect(qty.getByRole("button", { name: "One fewer" })).toBeDisabled();
+  await qty.getByRole("button", { name: "One more" }).click();
+  await expect(row).toContainText("1 for sale");
+  const item = await page.request.get(itemPath, { maxRedirects: 0 });
+  expect(item.status()).toBe(200);
+  await row.getByRole("link", { name: "Auction Mew ex" }).click();
+  const itemSelect = page.getByRole("combobox", { name: "Item", exact: true });
+  await expect(itemSelect).toHaveValue(itemPath.split("/").pop()!);
+  await expect(page.getByText(/reserved until the auction/)).toBeVisible();
+});
+
 test("a returning bidder reviews earlier bids before linking their username", async ({
   page,
   browser,
@@ -165,8 +181,38 @@ test("local currency, signed-in watch, confirmation and public bidder names", as
           .evaluate((img: HTMLImageElement) => img.naturalWidth),
       )
       .toBeGreaterThan(0);
-    await card.click();
+    await card.getByText("View auction", { exact: true }).click();
     await expect(buyer).toHaveURL(page.url());
+  }
+  const filtered = "/" + storeSlug + "?view=auctions&q=Mew";
+  await buyer.goto(filtered);
+  const tile = buyer.locator('article a[href="' + auctionPath + '"]');
+  for (const target of [tile.locator("img"), tile.locator(".lot-title")]) {
+    await target.click();
+    await expect(buyer).toHaveURL(page.url());
+    await buyer
+      .getByRole("link", { name: "Back to store", exact: true })
+      .click();
+    await expect(buyer).toHaveURL(filtered);
+  }
+  await tile.press("Enter");
+  await expect(buyer).toHaveURL(page.url());
+  {
+    const room = page.url();
+    await page.goto("/" + storeSlug);
+    await page
+      .getByRole("navigation", { name: "Browse store" })
+      .getByRole("link", { name: "For sale" })
+      .click();
+    await expect(page).toHaveURL("/" + storeSlug + "?view=sale");
+    await expect(page.locator(".lot-card")).toHaveCount(0);
+    await page
+      .getByRole("navigation", { name: "Browse store" })
+      .getByRole("link", { name: /Auctions/ })
+      .click();
+    await page.getByText("View auction", { exact: true }).click();
+    await expect(page).toHaveURL(room);
+    await expect(page.getByText("Manage auction")).toBeVisible();
   }
   await expect(
     buyer.getByRole("link", { name: "Sign in to bid" }),

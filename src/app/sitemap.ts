@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { getDb } from "@/db";
 import { listing, store } from "@/db/schema";
-import { canSellFixed, inOpenEvent } from "@/lib/listings";
+import { canSellFixed, retailBlocked } from "@/lib/listings";
 import { appUrl } from "@/lib/deployed";
 import { storeState } from "@/lib/store-state";
 
@@ -25,7 +25,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         eq(listing.active, true),
         isNull(listing.removedAt),
         canSellFixed,
-        sql`not ${inOpenEvent}`,
+        sql`not ${retailBlocked}`,
       ),
     )
     .orderBy(store.slug, listing.id)
