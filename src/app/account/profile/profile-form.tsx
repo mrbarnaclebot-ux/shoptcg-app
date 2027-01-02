@@ -96,7 +96,7 @@ export function ProfileForm({
             Start with a letter. Use 2–32 characters and up to five digits.
             Examples include M. Chen and Mira.7.
           </p>
-        )
+        )}
       </div>
       <div className="grid min-w-0 gap-1.5">
         <label htmlFor="public-handle" className="font-semibold">

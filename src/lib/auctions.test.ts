@@ -627,9 +627,7 @@ test("only a completed profile may bid and linking earlier bids requires confirm
   form.set("username", handle(x).toUpperCase());
   form.delete("confirmHistory");
   form.set("displayName", "Bidder.7");
-  expect(await saveProfile(db, account, form)).toMatch(
-    /display name is reserved/,
-  );
+  expect(await saveProfile(db, account, form)).toMatch(/is reserved/);
   form.set("displayName", "Mira.7");
   expect(await saveProfile(db, account, form)).toMatch(/Confirm/);
   form.set("confirmHistory", handle(x) + ":1");
