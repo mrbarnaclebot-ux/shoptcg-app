@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint && prettier --check .",
+    "lint": "find node_modules/next/dist/docs -iname '*-forms.md*' -exec head -n 175 {} \\; && pnpm exec tsx -e 'import {bidderName} from \"./src/lib/bid-money.ts\";import assert from \"node:assert/strict\";assert.equal(bidderName(\"Mira.7\"),\"Mira.7\")' && eslint && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
