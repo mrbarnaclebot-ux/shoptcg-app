@@ -2,6 +2,7 @@
 import { useState, useTransition, useRef } from "react";
 import { AtSign, UserRound } from "lucide-react";
 import { TicketButton } from "@/components/ticket-button";
+import { checkDisplayName } from "@/lib/bid-money";
 import type { Profile } from "@/lib/collector-profile";
 import { updateProfile } from "./actions";
 
@@ -19,6 +20,8 @@ export function ProfileForm({
   const [handle, setHandle] = useState(profile?.username ?? "");
   const [pending, start] = useTransition();
   const [notice, setNotice] = useState<{ error: string | null } | null>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
   const photo = useRef<HTMLInputElement>(null);
   const [tooLarge, setTooLarge] = useState(false);
   const [selected, setSelected] = useState(false);
@@ -28,6 +31,13 @@ export function ProfileForm({
         e.preventDefault();
         const data = new FormData(e.currentTarget);
         setNotice(null);
+        const name = checkDisplayName(String(data.get("displayName") ?? ""));
+        if ("error" in name) {
+          setNameError(name.error);
+          nameInput.current?.focus();
+          return;
+        }
+        setNameError(null);
         start(async () => {
           try {
             const result = await updateProfile(data);
@@ -65,6 +75,10 @@ export function ProfileForm({
         <input
           className={field}
           id="profile-name"
+          ref={nameInput}
+          aria-invalid={!!nameError}
+          aria-describedby={nameError ? "name-error" : "name-hint"}
+          onChange={() => setNameError(null)}
           name="displayName"
           required
           maxLength={32}
@@ -73,6 +87,16 @@ export function ProfileForm({
           defaultValue={profile?.displayName}
           placeholder="Mira Chen"
         />
+        {nameError ? (
+          <p id="name-error" role="alert" className="text-sm text-danger">
+            {nameError}
+          </p>
+        ) : (
+          <p id="name-hint" className="text-sm text-muted-foreground">
+            Start with a letter. Use 2–32 characters and up to five digits.
+            Examples include M. Chen and Mira.7.
+          </p>
+        )
       </div>
       <div className="grid min-w-0 gap-1.5">
         <label htmlFor="public-handle" className="font-semibold">
