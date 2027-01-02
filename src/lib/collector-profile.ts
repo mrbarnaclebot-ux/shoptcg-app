@@ -1,7 +1,12 @@
 import { and, eq, count, inArray } from "drizzle-orm";
 import type { Db } from "@/db";
 import { collectorProfile as profiles, auctionBid } from "@/db/schema";
-import { anonymousTerms, perAuctionTerms, bidderName } from "./bid-money";
+import {
+  anonymousTerms,
+  perAuctionTerms,
+  bidderName,
+  checkDisplayName,
+} from "./bid-money";
 import { processImage, ImageError, MAX_IMAGE_BYTES } from "./store-image";
 
 export async function getProfile(db: Db, id: string) {
@@ -51,11 +56,11 @@ export async function saveProfile(
     .trim()
     .replace(/^@/, "")
     .toLowerCase();
-  const displayName = bidderName(
+  const checked = checkDisplayName(
     String(data.get("displayName") ?? "").slice(0, 65),
   );
-  if (!displayName)
-    return "Choose a name starting with a letter, 2–32 characters long, without contact details or reserved titles.";
+  if ("error" in checked) return checked.error;
+  const displayName = checked.value;
   if (!/^[a-z][a-z0-9_]{2,23}$/.test(username) || !bidderName(username))
     return "Choose another username. Start with a letter and use 3–24 characters with up to five digits. Reserved titles are unavailable.";
   const [existing] = await db

@@ -259,7 +259,7 @@ test("local currency, signed-in watch, confirmation and public bidder names", as
   const bidInput = buyer.getByLabel("Your bid in LKR");
   await expect(bidInput).toHaveCount(0);
   await buyer.getByRole("link", { name: "Complete profile to bid" }).click();
-  await buyer.getByLabel("Display name").fill("Mira Chen");
+  await buyer.getByLabel("Display name").fill("Mira.7");
   await buyer.getByLabel("Public username").fill(mira);
   if (process.env.ACCOUNT_SHOTS)
     await buyer.screenshot({ path: ".data/mobile-setup.png", fullPage: true });
@@ -349,7 +349,7 @@ test("local currency, signed-in watch, confirmation and public bidder names", as
     ],
   });
   expect(JSON.stringify(data)).not.toContain("@example.test");
-  expect(JSON.stringify(data)).not.toContain("Mira Chen");
+  expect(JSON.stringify(data)).not.toContain("Mira.7");
   if (process.env.ACCOUNT_SHOTS) {
     await page.screenshot({ path: ".data/live-vendor.png" });
     await buyer.screenshot({ path: ".data/live-buyer.png", fullPage: true });

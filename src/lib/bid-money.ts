@@ -48,22 +48,37 @@ export const perAuctionTerms = "2026-12-21-public-name-v1";
 export const bidTerms = "2026-12-21-profile-v1";
 
 // Accept names and collector handles, never an email or a contact number.
-export function bidderName(input: string) {
+export function checkDisplayName(
+  input: string,
+): { error: string } | { value: string } {
   const name = input.normalize("NFKC").trim().replace(/ +/g, " ");
-  if (
-    name.length < 2 ||
-    name.length > 32 ||
-    !/^\p{L}[\p{L}\p{M}\p{N} _'’\-]*$/u.test(name) ||
-    (name.match(/\p{N}/gu)?.length ?? 0) > 5
-  )
-    return null;
+  if (name.length < 2 || name.length > 32)
+    return { error: "Display name must be 2–32 characters long." };
+  if (!/^\p{L}/u.test(name))
+    return { error: "Start your display name with a letter." };
+  if (!/^[\p{L}\p{M}\p{N} ._'’-]+$/u.test(name))
+    return {
+      error:
+        "Use only letters, numbers, spaces, periods, underscores, apostrophes or hyphens in your display name.",
+    };
+  if (/\.(?![\p{N} ]|$)/u.test(name))
+    return {
+      error:
+        "In your display name, follow a period with a number or space, or put it at the end.",
+    };
+  if ((name.match(/\p{N}/gu)?.length ?? 0) > 5)
+    return { error: "Use at most five digits in your display name." };
   if (
     /^(?:you|me|formerbidder|bidder\d*|admin|moderator|seller|owner|tcgmart|support|auctioneer)$/i.test(
-      name.replace(/[ _'-]/g, ""),
+      name.replace(/[ ._'’-]/g, ""),
     )
   )
-    return null;
-  return name;
+    return { error: "That display name is reserved. Choose another name." };
+  return { value: name };
+}
+export function bidderName(input: string) {
+  const checked = checkDisplayName(input);
+  return "value" in checked ? checked.value : null;
 }
 export function auctionClock(seconds: number) {
   return [

@@ -15,7 +15,15 @@ for (const width of [390, 1440])
     const save = page.getByRole("button", { name: "Save and continue" });
     await expect(handle).toHaveValue("");
     await checkAuctionAccessibility(page);
-    await name.fill("Mira Chen");
+    await name.fill("Mira..7");
+    await handle.fill(username);
+    await save.click();
+    await expect(name).toBeFocused();
+    await expect(name).toHaveAttribute("aria-invalid", "true");
+    await expect(name).toHaveAccessibleDescription(/follow a period/);
+    await expect(handle).toHaveValue(username);
+    await name.fill("Mira.7");
+    await expect(name).toHaveAttribute("aria-invalid", "false");
     await handle.fill("admin");
     await save.click();
     await expect(
@@ -40,6 +48,7 @@ for (const width of [390, 1440])
       /^data:image\/webp;base64,/,
     );
     await avatar.click();
+    await expect(name).toHaveValue("Mira.7");
     await expect(handle).toHaveValue(username);
     await expect(handle).not.toBeEditable();
     await name.fill("Mira");
