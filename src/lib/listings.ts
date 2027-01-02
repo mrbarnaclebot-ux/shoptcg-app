@@ -54,6 +54,8 @@ export type StockFilter = {
   /** Only listings with stock on hand. */
   inStock?: true;
   forAuction?: true;
+  forClaim?: true;
+  offset?: number;
   /** Newest first unless set. */
   sort?: StockSort;
   /** Sold-out and fully held rows after the rest, as the store page shows them. */
@@ -88,7 +90,6 @@ export const inOpenEvent = sql<boolean>`(${auctionReserved} or ${inClaim})`;
 export const retailBlocked = sql<boolean>`(${inClaim} or (${auctionReserved} and ${listing.qty} <= ${auctionUnits}))`;
 
 // The inventory pages through with `page`; other callers read the first page.
-// ponytail: the claim-event picker stops at this many rows; page it too if a store passes it.
 export const PAGE_ROWS = 1000;
 
 function latestPrices(db: Db, storeId: string) {
@@ -130,6 +131,7 @@ function filterConds(storeId: string, f: StockFilter) {
   if (f.ids) conds.push(inArray(listing.id, f.ids));
   if (f.forSale) conds.push(sql`not ${retailBlocked} and ${canSellFixed}`);
   if (f.inStock) conds.push(gt(listing.qty, 0));
+  if (f.forClaim) conds.push(gt(listing.qty, 0), sql`not ${inOpenEvent}`);
   if (f.forAuction)
     conds.push(gt(listing.qty, 0), sql`not ${inClaim} and ${freeUnits} > 0`);
   if (f.q) {
@@ -213,6 +215,27 @@ function columns(latest: ReturnType<typeof latestPrices>) {
   };
 }
 
+/** Filter before paging so unavailable rows never crowd out the picker. */
+export const claimStock = (
+  db: Db,
+  storeId: string,
+  q: string,
+  offset: number,
+  limit: number,
+) => listStock(db, storeId, { q, forClaim: true, offset, limit });
+
+export const auctionStock = (
+  db: Db,
+  storeId: string,
+  filter: Pick<StockFilter, "id" | "q" | "limit">,
+) => listStock(db, storeId, { ...filter, forAuction: true });
+
+export const retailStock = (
+  db: Db,
+  storeId: string,
+  filter: Pick<StockFilter, "id" | "ids" | "q" | "inStock" | "limit">,
+) => listStock(db, storeId, { ...filter, forSale: true });
+
 /** The store's stock with display fields resolved and the latest market price. */
 export async function listStock(db: Db, storeId: string, f: StockFilter = {}) {
   const latest = latestPrices(db, storeId);
@@ -231,7 +254,7 @@ export async function listStock(db: Db, storeId: string, f: StockFilter = {}) {
       ...orderBy(f.sort, name, cols.market),
     )
     .limit(f.limit ?? PAGE_ROWS)
-    .offset(((f.page ?? 1) - 1) * PAGE_ROWS);
+    .offset(f.offset ?? ((f.page ?? 1) - 1) * PAGE_ROWS);
   const num = (v: string | null) => (v === null ? null : Number(v));
   return rows.map((r) => ({
     ...r,

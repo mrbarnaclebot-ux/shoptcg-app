@@ -1,9 +1,14 @@
 import { randomInt } from "node:crypto";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db/open";
-import type { Checkout } from "@/lib/checkout";
+import {
+  fulfilOptions,
+  payOptions,
+  storeOffer,
+  type Checkout,
+} from "@/lib/checkout";
 import { listing, request, requestLine, store } from "@/db/schema";
-import { listStock } from "@/lib/listings";
+import { retailStock } from "@/lib/listings";
 import { notifyLive } from "@/lib/live";
 import {
   lockSender,
@@ -70,6 +75,7 @@ export type CreateResult =
       total: number;
       retry?: true;
     }
+  | { ok: false; optionsChanged: true }
   | { ok: false; repriced: true }
   | { ok: false; taken: string[] }
   | { ok: false; closed: true }
@@ -91,7 +97,7 @@ type StoreRow = {
 async function quote(tx: Db, s: StoreRow, lines: LineInput[]) {
   const ids = lines.map((l) => l.listingId);
   const [rows, held] = await Promise.all([
-    listStock(tx, s.id, { ids, forSale: true }),
+    retailStock(tx, s.id, { ids }),
     heldByListing(tx, s.id, ids),
   ]);
   const by = new Map(rows.map((r) => [r.id, r]));
@@ -133,6 +139,11 @@ async function insertRequest(tx: Db, input: NewRequest): Promise<CreateResult> {
       id: store.id,
       state: storeState,
       mode: store.sellingMode,
+      offerDelivery: store.offerDelivery,
+      offerPickup: store.offerPickup,
+      acceptCash: store.acceptCash,
+      acceptTransfer: store.acceptTransfer,
+      bankDetails: store.bankDetails,
       promotionPct: store.promotionPct,
       promotionEnds: store.promotionEnds,
       promotionPaused: store.promotionPaused,
@@ -146,6 +157,16 @@ async function insertRequest(tx: Db, input: NewRequest): Promise<CreateResult> {
     return { ok: false, closed: true };
   if (!input.isTest && (s.mode === "online") !== (input.holdMs === null))
     return { closed: true, ok: false };
+  const options = storeOffer({ ...s, sellingMode: s.mode });
+  const { fulfil, payWith } = input.checkout ?? {};
+  const fulfils = fulfilOptions(options);
+  const pays = payOptions(options);
+  if (
+    (fulfil ? !fulfils.includes(fulfil) : fulfils.length > 0) ||
+    (payWith ? !pays.includes(payWith) : pays.length > 0) ||
+    (payWith === "transfer" && !s.bankDetails)
+  )
+    return { ok: false, optionsChanged: true };
   const onlineOrder = !input.isTest && s.mode === "online";
   if (!input.isTest) {
     const { duplicate, open } = await pendingReservations(
@@ -206,6 +227,7 @@ async function insertRequest(tx: Db, input: NewRequest): Promise<CreateResult> {
       isTest: input.isTest ?? false,
       promoOptIn: input.promo,
       ...input.checkout,
+      transferDetails: payWith === "transfer" ? s.bankDetails : null,
       termsVersion: TERMS_VERSION,
       onlineOrder,
       expiresAt: onlineOrder
@@ -425,9 +447,8 @@ export async function findFreeStock(db: Db, storeId: string, q: string) {
     })
     .from(store)
     .where(eq(store.id, storeId));
-  const rows = await listStock(db, storeId, {
+  const rows = await retailStock(db, storeId, {
     q,
-    forSale: true,
     inStock: true,
     limit: 12,
   });

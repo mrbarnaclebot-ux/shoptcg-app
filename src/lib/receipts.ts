@@ -81,14 +81,20 @@ export async function deliverReceipt(
 ) {
   const [slot] = await db
     .update(receiptEmail)
-    .set({ attempts: sql`${receiptEmail.attempts} + 1`, updatedAt: sql`now()` })
+    .set({
+      status: "pending",
+      attempts: sql`${receiptEmail.attempts} + 1`,
+      updatedAt: sql`clock_timestamp()`,
+    })
     .where(
       and(
         eq(receiptEmail.saleId, saleId),
         lt(receiptEmail.attempts, MAX_ATTEMPTS),
+        // Claim a send once across workers. A crashed worker eventually loses its lease.
+        sql`(${receiptEmail.attempts}=0 or ${receiptEmail.status}<>'pending' or ${receiptEmail.updatedAt}<clock_timestamp()-interval '2 minutes')`,
       ),
     )
-    .returning({ saleId: receiptEmail.saleId });
+    .returning({ attempt: receiptEmail.attempts });
   if (!slot) return false;
   let error: string | null = null;
   try {
@@ -108,6 +114,11 @@ export async function deliverReceipt(
       lastError: error,
       updatedAt: sql`now()`,
     })
-    .where(eq(receiptEmail.saleId, saleId));
+    .where(
+      and(
+        eq(receiptEmail.saleId, saleId),
+        eq(receiptEmail.attempts, slot.attempt),
+      ),
+    );
   return !error;
 }

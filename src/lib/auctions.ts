@@ -32,7 +32,7 @@ import { stockReason } from "@/lib/ledger";
 import { wordConds } from "./catalog";
 import { LANGUAGE_LABEL } from "./format";
 import type { PublicFilter } from "./storefront";
-import { listStock } from "@/lib/listings";
+import { auctionStock } from "@/lib/listings";
 import type { ConditionPhotos } from "./auction-photos";
 import { ownPhotoUrl } from "@/lib/pricing/images";
 import {
@@ -140,10 +140,7 @@ export async function publish(
       .from(listing)
       .where(and(eq(listing.id, listingId), eq(listing.storeId, storeId)))
       .for("update");
-    const [item] = await listStock(tx, storeId, {
-      id: listingId,
-      forAuction: true,
-    });
+    const [item] = await auctionStock(tx, storeId, { id: listingId });
     if (!item)
       return {
         error: "Choose an item with at least one free copy.",

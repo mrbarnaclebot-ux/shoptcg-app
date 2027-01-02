@@ -51,6 +51,15 @@ export const fulfilOptions = (s: CheckoutOffer) =>
 export const payOptions = (s: CheckoutOffer) =>
   PAY_WITH.filter((p) => (p === "cash" ? s.acceptCash : s.acceptTransfer));
 
+/** Keep the reviewed options together across the form, action and store lock. */
+export const offerKey = (
+  fulfils: readonly Fulfil[],
+  pays: readonly PayWith[],
+) => JSON.stringify([fulfils, pays]);
+
+export const checkoutKey = (s: CheckoutOffer) =>
+  offerKey(fulfilOptions(s), payOptions(s));
+
 export const FULFIL_LABEL: Record<Fulfil, string> = {
   delivery: "Delivery",
   pickup: "Pickup",

@@ -137,6 +137,7 @@ export const request = pgTable(
     // Phone and address are cleared 30 days on, sold or not (request-sweep.ts).
     fulfil: text("fulfil", { enum: FULFIL }),
     payWith: text("pay_with", { enum: PAY_WITH }),
+    transferDetails: text("transfer_details"),
     buyerPhone: text("buyer_phone"),
     deliveryAddress: text("delivery_address"),
     termsVersion: text("terms_version").notNull(),

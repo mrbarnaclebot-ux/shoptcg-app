@@ -209,9 +209,9 @@ export function CartReview(props: {
       const res = await sendRequest(store.slug, data).catch(() => null);
       if (!res)
         return setBanner("Couldn't send. Check your connection and try again.");
-      if ("paymentChanged" in res) {
+      if ("optionsChanged" in res) {
         setBanner(
-          "The store changed its payment options. Review the payment method and try again.",
+          "The store changed its options. Review delivery, pickup and payment before sending.",
         );
         router.refresh();
         return;
@@ -376,7 +376,7 @@ export function CartReview(props: {
         <PurchasePrompt gate={props.gate} next={"/" + store.slug + "/cart"} />
       ) : (
         <form
-          key={props.accountEmail + ":" + store.pays.join(",")}
+          key={JSON.stringify([props.accountEmail, store.fulfils, store.pays])}
           ref={form}
           noValidate
           className="flex flex-col gap-4"
