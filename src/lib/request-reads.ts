@@ -115,6 +115,26 @@ const ticketCols = {
   createdAt: request.createdAt,
 };
 
+/** The proxy only needs ownership and the route, never the order contents. */
+export async function ownsRequest(
+  db: Db,
+  storeId: string,
+  id: string,
+  sessionId: string,
+) {
+  const [match] = await db
+    .select({ id: request.id })
+    .from(request)
+    .where(
+      and(
+        eq(request.storeId, storeId),
+        eq(request.id, id),
+        eq(request.sessionId, sessionId),
+      ),
+    );
+  return !!match;
+}
+
 /** The buyer's own request, or null unless their cookie created it. */
 export async function buyerRequest(db: Db, id: string, sessionId: string) {
   const [row] = await db
@@ -133,7 +153,7 @@ export async function buyerRequest(db: Db, id: string, sessionId: string) {
       // Only for a buyer who chose transfer: the page shows it to nobody else.
       bankDetails: sql<
         string | null
-      >`case when ${request.payWith} = 'transfer' then ${store.bankDetails} end`,
+      >`case when ${request.payWith} = 'transfer' then ${request.transferDetails} end`,
       whatsapp: sql<
         string | null
       >`case when ${request.onlineOrder} or ${request.claimEventId} is not null then ${store.whatsapp} end`,

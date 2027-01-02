@@ -122,7 +122,12 @@ function suite(name: string, open: () => Promise<Db>) {
       const s = await shop(db, 1);
       await db
         .update(store)
-        .set({ sellingMode: "online" })
+        .set({
+          sellingMode: "online",
+          acceptTransfer: true,
+          acceptCash: true,
+          bankDetails: "Test account",
+        })
         .where(eq(store.id, s.storeId));
       const transfer = {
         holdMs: null,

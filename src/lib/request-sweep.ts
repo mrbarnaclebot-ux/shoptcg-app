@@ -46,14 +46,18 @@ export async function sweepRequests(db: Db) {
   // Where to deliver and who to call outlive no order: sold ones lose them too.
   await db
     .update(request)
-    .set({ buyerPhone: null, deliveryAddress: null })
+    .set({ buyerPhone: null, deliveryAddress: null, transferDetails: null })
     .where(
       and(
         lte(
           request.createdAt,
           sql`now() - make_interval(days => ${PURGE_DAYS})`,
         ),
-        or(isNotNull(request.buyerPhone), isNotNull(request.deliveryAddress)),
+        or(
+          isNotNull(request.buyerPhone),
+          isNotNull(request.deliveryAddress),
+          isNotNull(request.transferDetails),
+        ),
       ),
     );
   await sweepFloor(db);

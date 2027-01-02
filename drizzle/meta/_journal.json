@@ -344,6 +344,13 @@
       "when": 1798827392865,
       "tag": "0048_auction_copies",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798829102129,
+      "tag": "0049_transfer_details",
+      "breakpoints": true
     }
   ]
 }

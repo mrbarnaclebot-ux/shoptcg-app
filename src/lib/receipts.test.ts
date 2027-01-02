@@ -158,6 +158,37 @@ test("a provider refusal is recorded, never thrown, and a resend can recover", a
   expect(body.headers["List-Unsubscribe"]).toContain("/api/unsubscribe?t=");
 });
 
+test("a concurrent retry cannot send the same receipt twice", async () => {
+  const db = await migratedDb();
+  const id = await soldRequest(db);
+  vi.stubEnv("RESEND_API_KEY", "fake");
+  vi.stubEnv("BETTER_AUTH_URL", "https://tcgmart.test");
+  let started!: () => void;
+  let finish!: () => void;
+  const ready = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  const wait = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const send = vi.fn(async () => {
+    started();
+    await wait;
+    return new Response("{}", { status: 200 });
+  });
+  vi.stubGlobal("fetch", send);
+  const first = deliverReceipt(db, id);
+  await ready;
+  try {
+    expect(await deliverReceipt(db, id)).toBe(false);
+  } finally {
+    finish();
+  }
+  expect(await first).toBe(true);
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(await state(db, id)).toMatchObject({ attempts: 1, status: "sent" });
+});
+
 test("resends stop at the attempt cap", async () => {
   const db = await migratedDb();
   const id = await soldRequest(db);

@@ -6,6 +6,7 @@ import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   FULFIL_LABEL,
+  offerKey,
   payLabel,
   type CheckoutErrors,
   type Fulfil,
@@ -41,6 +42,7 @@ export function CheckoutFields(props: {
   const f = fulfil || null;
   return (
     <div className="flex flex-col gap-4">
+      <input type="hidden" name="offer" value={offerKey(fulfils, pays)} />
       {fulfils.length > 1 && (
         <div>
           <Segmented
@@ -55,7 +57,10 @@ export function CheckoutFields(props: {
         </div>
       )}
       {fulfils.length === 1 && (
-        <p className="font-semibold">{FULFIL_LABEL[fulfils[0]]} only</p>
+        <p className="font-semibold">
+          <input type="hidden" name="fulfil" value={fulfils[0]} />
+          {FULFIL_LABEL[fulfils[0]]} only
+        </p>
       )}
       {f === "delivery" && (
         <div className="flex flex-col gap-2">
