@@ -60,6 +60,7 @@ it("pages and searches claim inventory after filtering the whole store", async (
     Array.from({ length: 1002 }, (_, i) => ({
       storeId: owner,
       kind: "raw" as const,
+      condition: "NM" as const,
       language: "en" as const,
       name: i === 0 ? "Rare find" : "Other",
       qty: 1,
